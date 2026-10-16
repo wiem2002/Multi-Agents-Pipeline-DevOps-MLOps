@@ -33,4 +33,5 @@ py -3.11 -m venv .venv
 
 - Phase 1 : contrats Pydantic v2, horloge injectable, 9 fixtures.
 - Phase 2 : porte S01, idempotence S02 (SQLite), préflight S06 (verrou + fencing), exécuteur, reçu S10 minimal, démo D1 — **évalués sur mocks uniquement**.
-- Sans vérification S05 (Phase 3), une action exécutée finit en `HUMAN_REVIEW` / `INCONCLUSIVE` : A5 ne déclare jamais `RECOVERED` sans télémétrie.
+- Phase 3 : rollback S04 vers révision/digest épinglés, vérification S05 (`HealthVerifier` + faux Prometheus) — **évalués sur mocks**.
+- `RECOVERED` exige révision + digest (si épinglé) + replicas prêts + 3 fenêtres de télémétrie saines (échantillons et trafic suffisants). La démo D1 n'utilise pas la télémétrie : ses cas valides restent `HUMAN_REVIEW` / `INCONCLUSIVE`.

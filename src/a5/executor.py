@@ -230,9 +230,9 @@ class Executor:
         if not pb.applied:
             self._escalate(run, _S.RUNNING)
             return _Outcome(_S.ESCALATED, pb.reason_code, before_revision=pb.before_revision)
-        return self._verify(run, pb)
+        return self._verify(run, pb, token)
 
-    def _verify(self, run: _Op, pb: playbooks.PlaybookOutcome) -> _Outcome:
+    def _verify(self, run: _Op, pb: playbooks.PlaybookOutcome, token: int) -> _Outcome:
         self._move(run, _S.RUNNING, _S.VERIFYING)
         evidence = list(pb.evidence_ids)
         try:
@@ -244,6 +244,12 @@ class Executor:
             _log.warning("vérification impossible, verdict INCONCLUSIVE", exc_info=True)
             verdict = RecoveryVerdict.INCONCLUSIVE
             evidence.append("VERIF-ERROR")
+        if verdict is RecoveryVerdict.RECOVERED and not self._store.check_token(
+            target_key(run.action.target), token, self._clock.now()
+        ):
+            # Verrou perdu pendant l'observation : un autre worker a pu agir, RECOVERED n'est plus prouvé (D-029).
+            verdict = RecoveryVerdict.INCONCLUSIVE
+            evidence.append("LOCK-LOST-DURING-VERIFY")
         status = VERDICT_TO_STATUS[verdict]
         if status is _S.FAILED:
             self._escalate(run, _S.VERIFYING)

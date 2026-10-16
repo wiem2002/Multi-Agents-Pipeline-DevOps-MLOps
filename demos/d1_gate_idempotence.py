@@ -159,7 +159,10 @@ def main(runtime_dir: Path | None = None) -> int:
     if recovered:
         print(f"Incident résolu (verdict RECOVERED) : {', '.join(recovered)}.")
     else:
-        print("Incident résolu : NON PROUVÉ pour tous les scénarios (vérification S05 prévue en Phase 3).")
+        print(
+            "Incident résolu : NON PROUVÉ pour tous les scénarios "
+            "(D1 n'utilise pas la télémétrie ; la vérification S05 est démontrée par D2)."
+        )
     print(f"Résultat : {len(SCENARIOS) - failures}/{len(SCENARIOS)} scénarios conformes.")
     return 0 if failures == 0 else 1
 

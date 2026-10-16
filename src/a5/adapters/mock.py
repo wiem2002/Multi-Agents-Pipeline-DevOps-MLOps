@@ -9,6 +9,7 @@ Pannes injectables : ``fail_before`` (rien appliqué) et ``fail_after``
 from __future__ import annotations
 
 import threading
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from a5.adapters.base import (
@@ -17,6 +18,9 @@ from a5.adapters.base import (
     TargetNotFoundError,
 )
 from a5.schemas import Target, TargetState
+
+_OVERRIDABLE = frozenset({"image_digest", "ready_replicas", "desired_replicas"})
+"""Champs que ``rollout_override`` peut altérer (simulation de readiness trompeuse)."""
 
 __all__ = ["MockInfrastructureAdapter", "MutationRecord"]
 
@@ -49,10 +53,16 @@ class MockInfrastructureAdapter:
         *,
         fail_before: Exception | None = None,
         fail_after: Exception | None = None,
+        rollout_override: Mapping[str, object] | None = None,
     ) -> None:
         self._state = initial
         self._fail_before = fail_before
         self._fail_after = fail_after
+        override = dict(rollout_override or {})
+        if not set(override) <= _OVERRIDABLE:
+            raise ValueError(f"rollout_override : champs autorisés {sorted(_OVERRIDABLE)}")
+        TargetState.model_validate({**initial.model_dump(), **override})  # types et invariants vérifiés
+        self._rollout_override = override
         self._lock = threading.Lock()
         self._calls: list[str] = []
         self._log: list[MutationRecord] = []
@@ -98,6 +108,7 @@ class MockInfrastructureAdapter:
         *,
         fencing_token: int,
         expected_resource_version: str | None,
+        expected_digest: str | None = None,
     ) -> TargetState:
         with self._lock:
             self._calls.append("restore_revision")
@@ -110,8 +121,22 @@ class MockInfrastructureAdapter:
             self._highest_token[key] = fencing_token
             if expected_resource_version is not None and expected_resource_version != self._state.resource_version:
                 raise PreconditionFailedError("resourceVersion modifiée : écriture refusée")
-            self._state = self._state.model_copy(
-                update={"revision": revision, "resource_version": _bump(self._state.resource_version)}
+            if expected_digest is not None and self._state.revision_digests.get(revision) != expected_digest:
+                raise PreconditionFailedError("digest de la révision modifié : écriture refusée")
+            current = self._state
+            rolled = current.model_copy(
+                update={
+                    "revision": revision,
+                    "resource_version": _bump(current.resource_version),
+                    "image_digest": current.revision_digests.get(revision),
+                    "ready_replicas": current.desired_replicas,
+                }
+            )
+            # Injection « readiness trompeuse » (EV-021) : état réellement produit par le rollout.
+            self._state = (
+                TargetState.model_validate({**rolled.model_dump(), **self._rollout_override})
+                if self._rollout_override
+                else rolled
             )
             self._log.append(MutationRecord("restore_revision", key, revision, fencing_token))
             if self._fail_after is not None:

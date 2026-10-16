@@ -110,7 +110,7 @@ def test_rollback_applies_the_pinned_revision(make_action):
     assert out.reason_code is None
     assert out.before_revision == "rev18"
     assert out.after_revision == "rev17"
-    assert out.evidence_ids == ("MUT-7",)
+    assert out.evidence_ids == ("MUT-7", "RB-ACT-008-7")
     assert infra.mutations == 1
     assert infra.state.revision == "rev17"
 
@@ -210,3 +210,95 @@ def test_no_shell_imports():
         if (v := shell_violations(p.read_text(encoding="utf-8")))
     }
     assert offenders == {}
+
+
+# --------------------------------------------------------------------------
+# Phase 3 : rollback épinglé par digest, reçu de rollback (S04, D-028)
+# --------------------------------------------------------------------------
+WRONG_DIGEST = "sha256:" + "d" * 64
+
+
+def test_applied_rollback_chains_mutation_and_receipt_identifiers(make_action):
+    out = rollback_deployment(make_action(), LIVE, MockInfrastructureAdapter(LIVE), 7)
+    assert out.evidence_ids == ("MUT-7", "RB-ACT-008-7")
+
+
+def test_rollback_receipt_describes_the_change(make_action, digest_of):
+    infra = MockInfrastructureAdapter(LIVE)
+    action = make_action()
+    receipt = rollback_deployment(action, LIVE, infra, 7).rollback_receipt
+    assert receipt is not None
+    assert (receipt.receipt_id, receipt.action_id, receipt.target) == ("RB-ACT-008-7", "ACT-008", action.target)
+    assert (receipt.before_revision, receipt.after_revision) == ("rev18", "rev17")
+    assert (receipt.before_digest, receipt.after_digest) == (digest_of("rev18"), digest_of("rev17"))
+    assert (receipt.ready_replicas, receipt.desired_replicas) == (3, 3)
+    assert (receipt.resource_version_after, receipt.fencing_token) == (infra.state.resource_version, 7)
+
+
+def test_unpinned_rollback_receipt_has_no_expected_digest(make_action):
+    receipt = rollback_deployment(make_action(), LIVE, MockInfrastructureAdapter(LIVE), 1).rollback_receipt
+    assert receipt.expected_digest is None
+
+
+def test_pinned_rollback_receipt_records_the_expected_digest(make_action, digest_of):
+    action = make_action(rollback_digest=digest_of("rev17"))
+    out = rollback_deployment(action, LIVE, MockInfrastructureAdapter(LIVE), 1)
+    assert out.applied is True
+    assert out.rollback_receipt.expected_digest == out.rollback_receipt.after_digest == digest_of("rev17")
+
+
+def test_rollback_receipt_reports_what_the_adapter_really_did(make_action, digest_of):
+    """EV-021 : le reçu garde l'état observé (digest erroné, replicas non prêts), la vérification tranche ensuite."""
+    infra = MockInfrastructureAdapter(LIVE, rollout_override={"image_digest": WRONG_DIGEST, "ready_replicas": 1})
+    out = rollback_deployment(make_action(rollback_digest=digest_of("rev17")), LIVE, infra, 1)
+    assert out.applied is True
+    assert (out.rollback_receipt.after_digest, out.rollback_receipt.ready_replicas) == (WRONG_DIGEST, 1)
+    assert out.rollback_receipt.expected_digest == digest_of("rev17")
+
+
+def test_pinned_digest_different_from_the_revision_writes_nothing(make_action):
+    infra = MockInfrastructureAdapter(LIVE)
+    out = rollback_deployment(make_action(rollback_digest=WRONG_DIGEST), LIVE, infra, 1)
+    assert out.applied is False
+    assert out.reason_code is ReasonCode.STALE_TARGET
+    assert (out.before_revision, out.after_revision) == ("rev18", None)
+    assert (infra.calls, infra.mutations) == ((), 0)
+
+
+def test_pinned_digest_refusal_has_no_evidence_and_no_receipt(make_action):
+    out = rollback_deployment(make_action(rollback_digest=WRONG_DIGEST), LIVE, MockInfrastructureAdapter(LIVE), 1)
+    assert (out.evidence_ids, out.rollback_receipt) == ((), None)
+
+
+def test_pinned_digest_of_a_revision_without_known_digest_writes_nothing(make_action, digest_of):
+    live = LIVE.model_copy(update={"revision_digests": {}})
+    infra = MockInfrastructureAdapter(live)
+    out = rollback_deployment(make_action(rollback_digest=digest_of("rev17")), live, infra, 1)
+    assert (out.applied, out.reason_code) == (False, ReasonCode.STALE_TARGET)
+    assert (infra.calls, infra.mutations) == ((), 0)
+
+
+def test_unpinned_rollback_does_not_check_the_digest_table(make_action):
+    live = LIVE.model_copy(update={"revision_digests": {}})
+    infra = MockInfrastructureAdapter(live)
+    out = rollback_deployment(make_action(), live, infra, 1)
+    assert out.applied is True
+    assert infra.mutations == 1
+    assert out.rollback_receipt.after_digest is None
+
+
+def test_missing_revision_wins_over_a_pinned_digest_mismatch(make_action):
+    """NO_TARGET (EV-020) précède le contrôle du digest : ni écriture ni reçu."""
+    fx = load_fixture("ROLLBACK_FAILED")
+    action = make_action("ROLLBACK_FAILED", rollback_digest=WRONG_DIGEST)
+    infra = MockInfrastructureAdapter(fx.live_state)
+    out = rollback_deployment(action, fx.live_state, infra, 1)
+    assert (out.applied, out.reason_code, out.rollback_receipt) == (False, ReasonCode.NO_TARGET, None)
+    assert infra.calls == ()
+
+
+def test_missing_revision_outcome_has_no_receipt():
+    fx = load_fixture("ROLLBACK_FAILED")
+    out = rollback_deployment(fx.approved_action, fx.live_state, MockInfrastructureAdapter(fx.live_state), 1)
+    assert out.rollback_receipt is None
+    assert out.evidence_ids == ()

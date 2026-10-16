@@ -10,7 +10,10 @@ from a5.clock import Clock
 from a5.schemas import ApprovedAction, PreflightResult, PreflightStatus, TargetState
 from a5.store import SqliteStateStore, target_key
 
-__all__ = ["preflight"]
+__all__ = ["LOCK_GRACE_S", "preflight"]
+
+LOCK_GRACE_S = 30
+"""Marge du verrou au-delà de ``max_duration_s`` : la vérification S05 peut consommer tout le budget (D-029)."""
 
 
 def preflight(
@@ -23,7 +26,7 @@ def preflight(
         return PreflightResult(
             status=PreflightStatus.STALE, target=action.target, checks=("max_targets", "resource_version")
         )
-    token = store.acquire_lock(target_key(action.target), owner, action.max_duration_s, clock.now())
+    token = store.acquire_lock(target_key(action.target), owner, action.max_duration_s + LOCK_GRACE_S, clock.now())
     if token is None:
         return PreflightResult(
             status=PreflightStatus.BUSY, target=action.target, checks=("max_targets", "resource_version")

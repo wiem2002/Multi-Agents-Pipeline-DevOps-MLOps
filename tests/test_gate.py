@@ -90,6 +90,7 @@ def test_gate_check_names():
         "POLICY_UNKNOWN_REF", "ENV_OUT_OF_SCOPE", "NAMESPACE_OUT_OF_SCOPE", "TARGET_MISMATCH",
         "REVISION_CHANGED", "UID_CHANGED", "PAYLOAD_CHANGED", "RESOURCE_VERSION_CHANGED",
         "LOCK_LOST", "TARGET_NOT_FOUND", "DUPLICATE_IN_FLIGHT", "KEY_CONFLICT", "MAX_TARGETS",
+        "PINNED_DIGEST_MISMATCH",
     }
 
 
@@ -289,3 +290,82 @@ def test_refusal_is_immutable_contract():
     refusal = Refusal(status=OS.DENIED, reason_code=RC.DENIED, detail=GateCheck.TARGET_MISMATCH)
     with pytest.raises(Exception):  # noqa: B017 - ValidationError (modèle gelé)
         refusal.status = OS.EXPIRED
+
+
+# --------------------------------------------------------------------------
+# Phase 3 : digest épinglé (D-028 §1) -> STALE_TARGET / PINNED_DIGEST_MISMATCH
+# --------------------------------------------------------------------------
+WRONG_DIGEST = "sha256:" + "d" * 64
+
+
+def test_gate_check_has_the_pinned_digest_mismatch_member():
+    assert GateCheck.PINNED_DIGEST_MISMATCH.value == "PINNED_DIGEST_MISMATCH"
+
+
+def test_pinned_digest_matching_the_revision_gets_a_permit(make_action, digest_of):
+    assert isinstance(run(make_action(rollback_digest=digest_of("rev17"))), ExecutionPermit)
+
+
+def test_pinned_digest_different_from_the_revision_is_stale(make_action):
+    out = run(make_action(rollback_digest=WRONG_DIGEST))
+    assert_refusal(out, OS.STALE_TARGET, RC.STALE_TARGET, GateCheck.PINNED_DIGEST_MISMATCH)
+
+
+def test_pinned_digest_of_another_known_revision_is_stale(make_action, digest_of):
+    out = run(make_action(rollback_digest=digest_of("rev16")))
+    assert_refusal(out, OS.STALE_TARGET, RC.STALE_TARGET, GateCheck.PINNED_DIGEST_MISMATCH)
+
+
+def test_pinned_digest_with_no_known_digest_for_the_revision_is_stale(make_action, digest_of):
+    live = LIVE.model_copy(update={"revision_digests": {"rev18": digest_of("rev18")}})
+    out = run(make_action(rollback_digest=digest_of("rev17")), live)
+    assert_refusal(out, OS.STALE_TARGET, RC.STALE_TARGET, GateCheck.PINNED_DIGEST_MISMATCH)
+
+
+def test_pinned_digest_with_an_empty_digest_table_is_stale(make_action, digest_of):
+    live = LIVE.model_copy(update={"revision_digests": {}})
+    out = run(make_action(rollback_digest=digest_of("rev17")), live)
+    assert out.detail is GateCheck.PINNED_DIGEST_MISMATCH
+
+
+@pytest.mark.parametrize("table", [{}, {"rev17": WRONG_DIGEST}], ids=["empty-table", "other-digests"])
+def test_unpinned_action_ignores_the_digest_table(make_action, table):
+    live = LIVE.model_copy(update={"revision_digests": table})
+    assert isinstance(run(make_action(), live), ExecutionPermit)
+
+
+def test_pinned_digest_refusal_is_not_a_permit(make_action):
+    assert not isinstance(run(make_action(rollback_digest=WRONG_DIGEST)), ExecutionPermit)
+
+
+def test_pinned_digest_mismatch_does_not_hide_a_policy_refusal(make_action):
+    """La Policy passe avant le contrôle du digest : le premier échec gagne."""
+    out = run(make_action(rollback_digest=WRONG_DIGEST), policy=FakePolicyService(mode="revoked"))
+    assert out.detail is GateCheck.POLICY_REVOKED
+
+
+def test_recheck_passes_with_a_matching_pinned_digest(make_action, clock, digest_of):
+    action = make_action(rollback_digest=digest_of("rev17"))
+    permit = authorize(action, LIVE, FakePolicyService(), clock)
+    assert recheck(permit, action, LIVE, clock) is None
+
+
+def test_recheck_detects_a_digest_that_moved_after_the_gate(make_action, clock, digest_of):
+    action = make_action(rollback_digest=digest_of("rev17"))
+    permit = authorize(action, LIVE, FakePolicyService(), clock)
+    moved = LIVE.model_copy(update={"revision_digests": {**LIVE.revision_digests, "rev17": WRONG_DIGEST}})
+    out = recheck(permit, action, moved, clock)
+    assert_refusal(out, OS.STALE_TARGET, RC.STALE_TARGET, GateCheck.PINNED_DIGEST_MISMATCH)
+
+
+def test_recheck_detects_a_digest_that_disappeared(make_action, clock, digest_of):
+    action = make_action(rollback_digest=digest_of("rev17"))
+    permit = authorize(action, LIVE, FakePolicyService(), clock)
+    out = recheck(permit, action, LIVE.model_copy(update={"revision_digests": {}}), clock)
+    assert out.detail is GateCheck.PINNED_DIGEST_MISMATCH
+
+
+def test_recheck_ignores_the_digest_table_for_an_unpinned_action(make_action, clock):
+    action = make_action()
+    permit = authorize(action, LIVE, FakePolicyService(), clock)
+    assert recheck(permit, action, LIVE.model_copy(update={"revision_digests": {}}), clock) is None

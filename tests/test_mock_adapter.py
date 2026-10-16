@@ -237,3 +237,122 @@ def test_concurrent_restores_do_not_lose_updates(run_concurrently):
     assert infra.mutations == 8
     assert len(infra.mutation_log) == 8
     assert infra.state.resource_version == str(4711 + 8)
+
+
+# --------------------------------------------------------------------------
+# Phase 3 : effets du rollout (digest, replicas) et ``rollout_override``
+# --------------------------------------------------------------------------
+WRONG = "sha256:" + "d" * 64
+
+
+def test_restore_sets_the_digest_of_the_restored_revision():
+    infra = MockInfrastructureAdapter(LIVE)
+    after = restore(infra, revision="rev16")
+    assert after.image_digest == LIVE.revision_digests["rev16"]
+    assert after.image_digest != LIVE.image_digest
+
+
+def test_restore_makes_every_desired_replica_ready():
+    infra = MockInfrastructureAdapter(LIVE.model_copy(update={"ready_replicas": 1, "desired_replicas": 3}))
+    after = restore(infra)
+    assert (after.ready_replicas, after.desired_replicas) == (3, 3)
+
+
+def test_restore_keeps_unknown_replicas_unknown():
+    unknown = LIVE.model_copy(update={"ready_replicas": None, "desired_replicas": None})
+    after = restore(MockInfrastructureAdapter(unknown))
+    assert (after.ready_replicas, after.desired_replicas) == (None, None)
+
+
+def test_restore_of_a_revision_without_known_digest_leaves_the_digest_unknown():
+    infra = MockInfrastructureAdapter(LIVE.model_copy(update={"revision_digests": {"rev18": LIVE.image_digest}}))
+    assert restore(infra, revision="rev17").image_digest is None
+
+
+def test_restore_keeps_the_revision_digest_table():
+    after = restore(MockInfrastructureAdapter(LIVE))
+    assert after.revision_digests == LIVE.revision_digests
+
+
+def test_default_adapter_has_no_rollout_override():
+    infra = MockInfrastructureAdapter(LIVE)
+    assert restore(infra).image_digest == LIVE.revision_digests["rev17"]
+
+
+@pytest.mark.parametrize(
+    ("override", "field", "value"),
+    [
+        ({"image_digest": WRONG}, "image_digest", WRONG),
+        ({"ready_replicas": 1}, "ready_replicas", 1),
+        ({"ready_replicas": 0}, "ready_replicas", 0),
+    ],
+    ids=["wrong-digest", "one-ready", "none-ready"],
+)
+def test_rollout_override_is_applied_after_the_restore(override, field, value):
+    infra = MockInfrastructureAdapter(LIVE, rollout_override=override)
+    after = restore(infra)
+    assert getattr(after, field) == value
+    assert infra.state == after
+    assert infra.read_target(TARGET) == after
+
+
+def test_rollout_override_keeps_the_revision_and_bumps_the_version():
+    infra = MockInfrastructureAdapter(LIVE, rollout_override={"image_digest": WRONG})
+    after = restore(infra)
+    assert (after.revision, after.resource_version) == ("rev17", "4712")
+
+
+def test_rollout_override_only_replaces_the_given_fields():
+    infra = MockInfrastructureAdapter(LIVE, rollout_override={"ready_replicas": 1})
+    after = restore(infra)
+    assert after.image_digest == LIVE.revision_digests["rev17"]
+    assert after.desired_replicas == 3
+
+
+def test_rollout_override_is_one_journalised_mutation():
+    infra = MockInfrastructureAdapter(LIVE, rollout_override={"image_digest": WRONG})
+    restore(infra, token=4)
+    assert infra.mutations == 1
+    assert infra.mutation_log == (
+        MutationRecord(method="restore_revision", target_key=KEY, revision="rev17", fencing_token=4),
+    )
+
+
+def test_rollout_override_is_not_applied_before_a_restore():
+    infra = MockInfrastructureAdapter(LIVE, rollout_override={"image_digest": WRONG})
+    assert infra.read_target(TARGET) == LIVE
+    assert infra.mutations == 0
+
+
+def test_rollout_override_is_ignored_when_fail_before_refuses_the_restore():
+    infra = MockInfrastructureAdapter(
+        LIVE, rollout_override={"image_digest": WRONG}, fail_before=InfraUncertainError("avant")
+    )
+    with pytest.raises(InfraUncertainError):
+        restore(infra)
+    assert infra.state == LIVE
+    assert infra.mutations == 0
+
+
+def test_rollout_override_is_ignored_when_the_precondition_fails():
+    infra = MockInfrastructureAdapter(LIVE, rollout_override={"image_digest": WRONG})
+    with pytest.raises(PreconditionFailedError):
+        restore(infra, expected_rv="9999")
+    assert infra.state == LIVE
+    assert infra.mutations == 0
+
+
+def test_rollout_override_with_fail_after_is_applied_and_counted():
+    infra = MockInfrastructureAdapter(
+        LIVE, rollout_override={"image_digest": WRONG}, fail_after=InfraUncertainError("après")
+    )
+    with pytest.raises(InfraUncertainError):
+        restore(infra)
+    assert infra.mutations == 1
+    assert infra.state.image_digest == WRONG
+
+
+def test_rollout_override_is_applied_on_every_restore():
+    infra = MockInfrastructureAdapter(LIVE, rollout_override={"ready_replicas": 1})
+    restore(infra, token=1)
+    assert restore(infra, token=2).ready_replicas == 1

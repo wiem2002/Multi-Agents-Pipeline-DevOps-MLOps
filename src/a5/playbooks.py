@@ -18,6 +18,7 @@ from a5.schemas import (
     IdStr,
     ReasonCode,
     RollbackDeploymentAction,
+    RollbackReceipt,
     TargetState,
 )
 
@@ -44,6 +45,7 @@ class PlaybookOutcome(ContractModel):
     before_revision: IdStr | None
     after_revision: IdStr | None
     evidence_ids: tuple[IdStr, ...] = ()
+    rollback_receipt: RollbackReceipt | None = None
 
 
 @dataclass(frozen=True)
@@ -70,18 +72,40 @@ def rollback_deployment(
         return PlaybookOutcome(
             applied=False, reason_code=ReasonCode.NO_TARGET, before_revision=live.revision, after_revision=None
         )
+    pinned = action.rollback_digest
+    if pinned is not None and live.revision_digests.get(action.rollback_revision) != pinned:
+        # Défense en profondeur (la porte refuse déjà) : contenu de la révision ≠ approuvé.
+        return PlaybookOutcome(
+            applied=False, reason_code=ReasonCode.STALE_TARGET, before_revision=live.revision, after_revision=None
+        )
     after = infra.restore_revision(
         action.target,
         action.rollback_revision,
         fencing_token=fencing_token,
         expected_resource_version=action.expected_resource_version,
+        expected_digest=pinned,
+    )
+    receipt = RollbackReceipt(
+        receipt_id=f"RB-{action.action_id}-{fencing_token}",
+        action_id=action.action_id,
+        target=action.target,
+        before_revision=live.revision,
+        after_revision=after.revision,
+        before_digest=live.image_digest,
+        after_digest=after.image_digest,
+        expected_digest=pinned,
+        ready_replicas=after.ready_replicas,
+        desired_replicas=after.desired_replicas,
+        resource_version_after=after.resource_version,
+        fencing_token=fencing_token,
     )
     return PlaybookOutcome(
         applied=True,
         reason_code=None,
         before_revision=live.revision,
         after_revision=after.revision,
-        evidence_ids=(f"MUT-{fencing_token}",),
+        evidence_ids=(f"MUT-{fencing_token}", receipt.receipt_id),
+        rollback_receipt=receipt,
     )
 
 

@@ -16,6 +16,7 @@ from a5.schemas import (
     ContractModel,
     IdStr,
     OperationStatus,
+    RecoveryReport,
     RecoveryVerdict,
     TargetState,
 )
@@ -28,6 +29,7 @@ class VerificationOutcome(ContractModel):
 
     verdict: RecoveryVerdict
     evidence_ids: tuple[IdStr, ...] = ()
+    report: RecoveryReport | None = None
 
 
 class Verifier(Protocol):

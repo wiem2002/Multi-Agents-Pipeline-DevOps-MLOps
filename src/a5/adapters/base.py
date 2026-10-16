@@ -6,7 +6,8 @@ Deux familles d'erreurs, décisives pour la sûreté :
 - ``InfraUncertainError`` : l'effet est possible (timeout, réponse perdue) →
   l'exécuteur passe en ``UNKNOWN`` et ne relance jamais à l'aveugle (D-006).
 
-Toute méthode mutante reçoit le ``fencing_token`` (D-014, EV-015).
+Toute méthode mutante reçoit le ``fencing_token`` (D-014, EV-015) ; une écriture épinglée
+reçoit aussi ``expected_digest`` et doit être refusée si le contenu a changé (D-029).
 """
 
 from __future__ import annotations
@@ -62,4 +63,5 @@ class InfraAdapter(Protocol):
         *,
         fencing_token: int,
         expected_resource_version: str | None,
+        expected_digest: str | None = None,
     ) -> TargetState: ...

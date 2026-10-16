@@ -162,6 +162,9 @@ IdStr = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")]
 DnsLabel = Annotated[str, Field(pattern=r"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$")]
 """Nom de ressource DNS-1123 (env, namespace, deployment)."""
 
+ActionIdStr = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")]
+"""Identifiant d'action (≤ 100) : les identifiants dérivés ``RR-``/``RB-<id>-<jeton>`` restent des ``IdStr``."""
+
 PlaybookId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 """Identifiant de playbook (l'appartenance à l'allowlist est vérifiée en Phase 2)."""
 
@@ -307,7 +310,7 @@ class _ApprovedActionBase(ContractModel):
 
     schema_version: Literal["1.0"]
     incident_id: IdStr
-    action_id: IdStr
+    action_id: ActionIdStr
     target: Target
     approval_ref: IdStr
     approval_expires_at: UtcDatetime
@@ -335,6 +338,8 @@ class RollbackDeploymentAction(_ApprovedActionBase):
 
     action_type: Literal["ROLLBACK_DEPLOYMENT"]
     rollback_revision: IdStr
+    rollback_digest: Sha256Ref | None = None
+    """Digest épinglé par l'approbation (D-008, D-028) ; absent → digest non contrôlé."""
 
     @model_validator(mode="after")
     def _check_revisions(self) -> Self:
@@ -493,7 +498,11 @@ class PreflightResult(ContractModel):
 
 
 class TargetState(ContractModel):
-    """État live d'une cible, tel que lu par l'adaptateur d'infrastructure."""
+    """État live d'une cible, tel que lu par l'adaptateur d'infrastructure.
+
+    Champs de rollout (Phase 3, optionnels) : digest d'image servi, replicas prêts /
+    désirés et digest connu de chaque révision (contrôle du digest épinglé, D-028).
+    """
 
     env: DnsLabel
     namespace: DnsLabel
@@ -502,6 +511,16 @@ class TargetState(ContractModel):
     uid: IdStr
     resource_version: IdStr
     available_revisions: tuple[IdStr, ...] = Field(default=(), max_length=256)
+    image_digest: Sha256Ref | None = None
+    ready_replicas: StrictInt | None = Field(default=None, ge=0)
+    desired_replicas: StrictInt | None = Field(default=None, ge=1)
+    revision_digests: dict[IdStr, Sha256Ref] = Field(default_factory=dict, max_length=256)
+
+    @model_validator(mode="after")
+    def _check_replicas(self) -> Self:
+        if (self.ready_replicas is None) != (self.desired_replicas is None):
+            raise ValueError("ready_replicas et desired_replicas sont connus ensemble ou pas du tout")
+        return self
 
 
 class ActionReceipt(ContractModel):
@@ -529,6 +548,81 @@ class ActionReceipt(ContractModel):
     def _check_refusal(self) -> Self:
         if self.status in _REFUSAL_STATUSES and self.reason_code is None:
             raise ValueError("un refus exige un reason_code explicite")
+        return self
+
+
+# ---------------------------------------------------------------------------
+# S04 / S05 : reçu de rollback et rapport de rétablissement (Phase 3, D-028)
+# ---------------------------------------------------------------------------
+
+
+class RollbackReceipt(ContractModel):
+    """Reçu S04 : ce que le rollback a réellement produit (avant/après, digest, replicas)."""
+
+    receipt_id: IdStr
+    action_id: IdStr
+    target: Target
+    before_revision: IdStr | None = None
+    after_revision: IdStr | None = None
+    before_digest: Sha256Ref | None = None
+    after_digest: Sha256Ref | None = None
+    expected_digest: Sha256Ref | None = None
+    ready_replicas: StrictInt | None = Field(default=None, ge=0)
+    desired_replicas: StrictInt | None = Field(default=None, ge=1)
+    resource_version_after: IdStr | None = None
+    fencing_token: StrictInt = Field(ge=1)
+
+
+class HealthDeviation(StrEnum):
+    """Écart constaté par S05."""
+
+    NO_SLO = "NO_SLO"
+    BUDGET_EXCEEDED = "BUDGET_EXCEEDED"
+    READINESS_UNKNOWN = "READINESS_UNKNOWN"
+    NOT_READY = "NOT_READY"
+    REVISION_MISMATCH = "REVISION_MISMATCH"
+    DIGEST_MISMATCH = "DIGEST_MISMATCH"
+    LOW_SAMPLES = "LOW_SAMPLES"
+    ERROR_RATE = "ERROR_RATE"
+    P95 = "P95"
+    INTERMITTENT = "INTERMITTENT"
+    METRICS_ERROR = "METRICS_ERROR"
+
+
+class WindowCheck(ContractModel):
+    """Jugement d'une fenêtre d'observation."""
+
+    index: StrictInt = Field(ge=1)
+    sample: MetricsSample
+    healthy: StrictBool
+    deviations: tuple[HealthDeviation, ...] = ()
+
+
+class RecoveryReport(ContractModel):
+    """Rapport S05 : critères, état observé, fenêtres, écarts, verdict, preuves."""
+
+    report_id: IdStr
+    action_id: IdStr
+    target: Target
+    verdict: RecoveryVerdict
+    criteria: SloTargets | None = None
+    observed_revision: IdStr | None = None
+    expected_digest: Sha256Ref | None = None
+    observed_digest: Sha256Ref | None = None
+    ready_replicas: StrictInt | None = Field(default=None, ge=0)
+    desired_replicas: StrictInt | None = Field(default=None, ge=1)
+    stabilization_s: StrictInt = Field(default=0, ge=0)
+    windows: tuple[WindowCheck, ...] = Field(max_length=10)
+    deviations: tuple[HealthDeviation, ...] = ()
+    evidence_ids: tuple[IdStr, ...] = Field(default=(), max_length=64)
+    observed_at: UtcDatetime
+
+    @model_validator(mode="after")
+    def _check_recovered(self) -> Self:
+        if self.verdict is RecoveryVerdict.RECOVERED and (
+            self.deviations or not self.windows or not all(w.healthy for w in self.windows)
+        ):
+            raise ValueError("RECOVERED exige des fenêtres toutes saines et aucun écart (D-007)")
         return self
 
 

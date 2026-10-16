@@ -23,6 +23,7 @@ from a5.schemas import (
     ExecutionPermit,
     OperationStatus,
     ReasonCode,
+    RollbackDeploymentAction,
     TargetState,
     payload_hash,
 )
@@ -50,6 +51,7 @@ class GateCheck(StrEnum):
     DUPLICATE_IN_FLIGHT = "DUPLICATE_IN_FLIGHT"
     KEY_CONFLICT = "KEY_CONFLICT"
     MAX_TARGETS = "MAX_TARGETS"
+    PINNED_DIGEST_MISMATCH = "PINNED_DIGEST_MISMATCH"
 
 
 _REFUSAL_STATUSES = frozenset({OperationStatus.DENIED, OperationStatus.EXPIRED, OperationStatus.STALE_TARGET})
@@ -86,6 +88,12 @@ def _check_revision(action: ApprovedAction, live: TargetState) -> Refusal | None
         return _stale(GateCheck.REVISION_CHANGED)
     if action.expected_uid is not None and live.uid != action.expected_uid:
         return _stale(GateCheck.UID_CHANGED)
+    if isinstance(action, RollbackDeploymentAction) and action.rollback_digest is not None:
+        revision = action.rollback_revision
+        # Révision cible absente : laissée au playbook (NO_TARGET, EV-020) ; sinon le digest
+        # live de la révision doit être celui approuvé (D-008, D-028).
+        if revision in live.available_revisions and live.revision_digests.get(revision) != action.rollback_digest:
+            return _stale(GateCheck.PINNED_DIGEST_MISMATCH)
     return None
 
 

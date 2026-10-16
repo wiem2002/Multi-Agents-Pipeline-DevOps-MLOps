@@ -47,6 +47,8 @@ Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] 
 | D-025 | Contrats Phase 1 durcis après revues (types stricts, bornes, AuditStatus, CompensationStep, transitions) | Proposée | Revues `ecc:architect`, `ecc:python-reviewer`, `ecc:code-reviewer` |
 | D-026 | Phase 2 (D1) : cas valide = HUMAN_REVIEW/INCONCLUSIVE tant que S05 manque ; audit par receipt_id ; outbox SQLite | Proposée | Plan `ecc:planner` + Moi (Claude) |
 | D-027 | Phase 2 durcie après 4 revues (clé jamais orpheline, reçu jamais acquitté à tort, store multi-threads, Policy redemandée) | Proposée | Revues `ecc:*-reviewer` |
+| D-028 | Phase 3 : digest épinglé vérifié par la porte, verdict S05 multi-critères, readiness inconnue = INCONCLUSIVE | Proposée | Plan `ecc:planner` + Moi (Claude) |
+| D-029 | Phase 3 durcie (paramètres stricts, trafic minimal, digest revérifié à l'écriture, verrou avec marge) | Proposée | Revues `ecc:*-reviewer` |
 
 ---
 
@@ -287,6 +289,35 @@ otes` dans Obsidian.
   - faux BO05 : verrou intra-processus seulement ; intégrité de la base SQLite non signée (HMAC à envisager hors MVP) ;
   - pas de migrations de schéma (`user_version`) ; index secondaires absents (volumes de démo).
 - **Liens :** D-002, D-005, D-006, D-014, D-015, D-026 · [[journal]] Session 3 · [[evals]]
+
+## D-028 — Phase 3 : rollback épinglé (S04) et verdict de rétablissement (S05)
+- **Statut :** Proposée
+- **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` + arbitrages Moi (Claude)
+- **Contexte :** prouver le rétablissement sans jamais déclarer `RECOVERED` sur un simple statut d'outil (D-007), et refuser un rollback vers une révision dont le contenu ne correspond plus à ce qui a été approuvé (D-008).
+- **Décisions :**
+  1. **Digest épinglé** (`RollbackDeploymentAction.rollback_digest`, optionnel) : s'il diffère du digest live de la révision cible → **refus par la porte S01** (`STALE_TARGET`, `GateCheck.PINNED_DIGEST_MISMATCH`), zéro mutation, aussi revérifié avant RUNNING ; le playbook garde le contrôle en défense en profondeur. Absent → pas de contrôle (`DIGEST-UNPINNED`), compatibilité ; à rendre obligatoire plus tard (D-008).
+  2. **S05 = `HealthVerifier`** branché sur le port `Verifier` : contrôles sans métrique d'abord (SLO absents, budget de temps, révision, digest, replicas), puis stabilisation + N fenêtres via `Clock.sleep` (aucune attente réelle). Constantes : `MIN_SAMPLES=30`, `REQUIRED_WINDOWS=3`, `WINDOW_S=30`, `STABILIZATION_S=30`.
+  3. **Agrégation prudente** : `FAILED` (5xx) > `INCONCLUSIVE` (télémétrie insuffisante) > `PARTIAL` (p95 hors SLO) > `WATCH` (fenêtres saines non consécutives) > `RECOVERED`. Égalité au seuil = sain. Readiness inconnue = `INCONCLUSIVE` (fail closed). Readiness « OK » + mauvais digest = `FAILED` (EV-021).
+  4. Port `InfraAdapter` inchangé (pas de `wait_ready` en Phase 3 : mock synchrone ; polling réel = S08).
+  5. `RecoveryReport` et `RollbackReceipt` restent en mémoire ; seuls leurs identifiants (`RR-…`, `RB-…`) entrent dans `ActionResult` et le reçu (persistance complète : Phase 5).
+- **Conséquences :** la vérification consomme le budget de 120 s des fixtures (30 + 3×30) ; un `max_duration_s` plus court donne `INCONCLUSIVE/BUDGET_EXCEEDED`. Le xfail strict `RECOVERED` (D-026) devient un test vert avec `HealthVerifier`.
+- **Liens :** [[architecture]] §7 S04/S05 · D-007, D-008, D-026 · [[evals]] EV-001, EV-016..021 · [[journal]] Session 4
+
+## D-029 — Phase 3 durcie après 3 revues (S05 non trompable, digest revérifié à l'écriture)
+- **Statut :** Proposée
+- **Date :** 2026-10-16 · **Origine :** revues `ecc:security-reviewer` (1 HIGH), `ecc:python-reviewer` (2 HIGH), `ecc:code-reviewer` (APPROVE, 1 MEDIUM) — 0 CRITICAL
+- **Décisions (tests écrits avant le code) :**
+  1. **Paramètres de `HealthVerifier` = entiers stricts** (ni bool, ni float, ni NaN) : `min_samples=nan` désactivait le contrôle d'échantillons → faux RECOVERED (HIGH sécurité).
+  2. **Trafic minimal** : `MIN_REQUESTS = 30` par fenêtre ; sans trafic, l'absence d'erreur ne prouve rien → `LOW_SAMPLES` → INCONCLUSIVE.
+  3. **Échantillon revalidé** : une source défectueuse (NaN via `model_construct`) = panne de métriques (`METRICS_ERROR`), jamais une mesure saine.
+  4. **Digest revérifié par l'adaptateur au moment d'écrire** : le port `InfraAdapter.restore_revision` gagne `expected_digest` (défaut `None`, rétro-compatible) ; une écriture épinglée dont le contenu a changé est refusée (`PreconditionFailedError`, 0 mutation).
+  5. **Verrou** : TTL = `max_duration_s + LOCK_GRACE_S` (30 s) — la vérification S05 consomme tout le budget ; le jeton est revérifié après la vérification : verrou perdu ⇒ `RECOVERED` rétrogradé en `INCONCLUSIVE` (`LOCK-LOST-DURING-VERIFY`). Deux tests Phase 2 ajustés à ce TTL (spécification changée, pas affaiblie).
+  6. `action_id` ≤ 100 caractères (`ActionIdStr`) : les identifiants dérivés `RR-…`/`RB-…-<jeton>` restent valides.
+  7. Typage : `isinstance(action, RollbackDeploymentAction)` au lieu de `getattr` (gate, health) ; `HealthVerifier.verify` découpé (`_precheck`, `_observe`, `_classify`, `_aggregate`, `_report`) ; `rollout_override` du mock validé (champs autorisés, types).
+- **Écart assumé au pseudocode §7 S05 :** `[saine, p95, saine]` → `WATCH` (+ P95, INTERMITTENT) et non `PARTIAL` ; `PARTIAL` seulement si aucune fenêtre saine (plus prudent, cohérent EV-016/018).
+- **Question ouverte (à trancher par l'utilisateur) :** sans `rollback_digest`, le digest servi n'est pas contrôlé (`DIGEST-UNPINNED`) et un rollback peut finir `RECOVERED` ; Policy ne lie pas le payload (seulement `approval_ref`). Options : (a) rendre `rollback_digest` obligatoire pour un rollback ; (b) plafonner à `WATCH` sans digest épinglé ; (c) garder (compatibilité). Les fixtures actuelles sont non épinglées.
+- **Limites restantes :** l'état `after` est lu avant les fenêtres (non relu à la fin) ; `RecoveryReport`/`RollbackReceipt` non persistés (identifiants seulement) ; paramètres du vérificateur absents du rapport.
+- **Liens :** D-007, D-008, D-014, D-028 · [[journal]] Session 4 · [[evals]]
 
 ---
 

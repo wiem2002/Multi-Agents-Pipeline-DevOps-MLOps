@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from a5.fixtures import load_fixture
-from a5.preflight import preflight
+from a5.preflight import LOCK_GRACE_S, preflight
 from a5.schemas import PreflightResult, PreflightStatus
 from a5.store import target_key
 
@@ -67,10 +67,10 @@ def test_missing_expected_resource_version_skips_the_check(store, make_action, c
     assert preflight(action, live, store, clock, "w1").status is PS.READY
 
 
-def test_lock_ttl_is_max_duration(store, make_action, clock):
-    action = make_action()  # max_duration_s = 120
+def test_lock_ttl_is_max_duration_plus_grace(store, make_action, clock):
+    action = make_action()  # max_duration_s = 120, marge LOCK_GRACE_S (D-029)
     preflight(action, LIVE, store, clock, "w1")
-    clock.advance(timedelta(seconds=action.max_duration_s - 1))
+    clock.advance(timedelta(seconds=action.max_duration_s + LOCK_GRACE_S - 1))
     assert preflight(action, LIVE, store, clock, "w2").status is PS.BUSY
     clock.advance(timedelta(seconds=2))
     assert preflight(action, LIVE, store, clock, "w2").status is PS.READY
@@ -79,7 +79,7 @@ def test_lock_ttl_is_max_duration(store, make_action, clock):
 def test_expired_lock_takeover_issues_a_higher_token(store, make_action, clock):
     action = make_action()
     first = preflight(action, LIVE, store, clock, "w1")
-    clock.advance(timedelta(seconds=action.max_duration_s + 1))
+    clock.advance(timedelta(seconds=action.max_duration_s + LOCK_GRACE_S + 1))
     second = preflight(action, LIVE, store, clock, "w2")
     assert second.fencing_token == first.fencing_token + 1
 

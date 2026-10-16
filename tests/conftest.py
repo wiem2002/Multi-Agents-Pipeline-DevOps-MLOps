@@ -30,6 +30,9 @@ from a5.schemas import (
     parse_approved_action,
 )
 
+_UNSET: Any = object()
+"""Sentinelle : « argument non fourni » (distincte de ``None``, qui est une valeur valide)."""
+
 _RUNTIME_ROOT = Path(__file__).resolve().parents[1] / "data" / "runtime" / "pytest"
 AUDIT_FILE_NAME = "bo05_audit.jsonl"
 
@@ -63,12 +66,30 @@ class StaticVerifier:
         return VerificationOutcome(verdict=self.verdict, evidence_ids=self.evidence_ids)
 
 
+WRONG_DIGEST = "sha256:" + "d" * 64
+"""Digest bien formé mais qui ne correspond à aucune révision des fixtures."""
+
+
+@pytest.fixture
+def digest_of() -> Callable[[str], str]:
+    """Digest d'une révision, lu dans ``live_state.revision_digests`` de ``AUTH_VALID`` (jamais codé en dur)."""
+
+    def _digest(revision: str) -> str:
+        digest = load_fixture("AUTH_VALID").live_state.revision_digests[revision]
+        assert digest != WRONG_DIGEST
+        return digest
+
+    return _digest
+
+
 @pytest.fixture
 def make_action() -> Callable[..., ApprovedAction]:
     """Fabrique d'``ApprovedAction`` : part d'une fixture, applique ``overrides``, retire ``drop``."""
 
     def _make(name: str = "AUTH_VALID", *, drop: tuple[str, ...] = (), **overrides: Any) -> ApprovedAction:
-        raw = load_fixture(name).approved_action.model_dump(mode="json")
+        # exclude_defaults : un champ optionnel propre à un type (ex. rollback_digest) ne doit pas
+        # suivre l'action quand un test change son action_type.
+        raw = load_fixture(name).approved_action.model_dump(mode="json", exclude_defaults=True)
         for key in drop:
             raw.pop(key)
         raw.update(overrides)
@@ -113,8 +134,12 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
 
     Paramètres nommés : ``policy_mode``, ``audit_available``, ``verdict`` / ``verifier``
     (défaut : ``NoTelemetryVerifier``), ``policy``, ``infra``, ``live``, ``db_path``,
-    ``sink``, ``owner``, ``fail_before``, ``fail_after``, ``drop``. Tout autre
-    argument nommé est un override de champ de l'``ApprovedAction``.
+    ``sink``, ``owner``, ``fail_before``, ``fail_after``, ``drop``, ``health``,
+    ``metrics``. Tout autre argument nommé est un override de champ de l'``ApprovedAction``.
+
+    ``health=True`` branche le vrai S05 : ``HealthVerifier(FakePrometheus(metrics), clock)``,
+    exposé dans ``env.extras["prometheus"]``. ``metrics`` vaut par défaut ``fixture.metrics``
+    (``None`` est une valeur valide : source sans fenêtre). Import paresseux de ``a5.health``.
     """
     from a5.adapters.mock import MockInfrastructureAdapter
     from a5.audit import JsonlAuditSink
@@ -142,6 +167,8 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
         fail_before: Exception | None = None,
         fail_after: Exception | None = None,
         drop: tuple[str, ...] = (),
+        health: bool = False,
+        metrics: Any = _UNSET,
         **overrides: Any,
     ) -> Env:
         n = next(counter)
@@ -161,6 +188,15 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
         path = db_path or (a5_tmp / f"state-{n}.db")
         store = SqliteStateStore(path)
         stores.append(store)
+        extras: dict[str, Any] = {}
+        if health:
+            if verifier is not None or verdict is not None:
+                raise ValueError("health=True est exclusif de verifier / verdict")
+            from a5.health import FakePrometheus, HealthVerifier  # paresseux : module absent en phase RED
+
+            prometheus = FakePrometheus(fixture.metrics if metrics is _UNSET else metrics)
+            verifier = HealthVerifier(prometheus, clock)
+            extras["prometheus"] = prometheus
         if verifier is None:
             verifier = StaticVerifier(verdict) if verdict is not None else NoTelemetryVerifier()
         executor = Executor(
@@ -183,7 +219,7 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
             fixture=fixture,
             db_path=path,
             audit_dir=audit_dir,
-            extras={"verifier": verifier},
+            extras={"verifier": verifier, **extras},
         )
 
     try:

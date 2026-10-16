@@ -259,3 +259,36 @@ def test_duplicate_keys_in_fixture_file_rejected(a5_tmp):
     (a5_tmp / "AUTH_VALID.json").write_text(content, encoding="utf-8")
     with pytest.raises(ValueError, match="dupliqu"):
         load_fixture("AUTH_VALID", base_dir=a5_tmp)
+
+
+# --------------------------------------------------------------------------
+# Phase 3 : fixtures de rétablissement enrichies (replicas, digests)
+# --------------------------------------------------------------------------
+RECOVERY_FIXTURES = ["AUTH_VALID", "DUPLICATE", "AUDIT_DOWN", "METRICS_MISSING"]
+
+
+@pytest.mark.parametrize("name", RECOVERY_FIXTURES)
+def test_recovery_fixtures_declare_replicas_and_digests(name):
+    """Sans replicas connus S05 est INCONCLUSIVE (fail closed) : ces fixtures doivent les déclarer."""
+    live = load_fixture(name).live_state
+    assert (live.desired_replicas, live.ready_replicas) == (3, 3)
+    assert {"rev16", "rev17", "rev18"} <= set(live.revision_digests)
+    assert live.image_digest == live.revision_digests["rev18"]
+
+
+@pytest.mark.parametrize("name", RECOVERY_FIXTURES)
+def test_recovery_fixtures_use_distinct_digests_per_revision(name):
+    digests = load_fixture(name).live_state.revision_digests
+    assert len({digests[r] for r in ("rev16", "rev17", "rev18")}) == 3
+
+
+@pytest.mark.parametrize("name", RECOVERY_FIXTURES)
+def test_recovery_fixtures_keep_the_rollback_unpinned(name):
+    """Les actions des fixtures ne changent pas : le digest épinglé n'est pas renseigné."""
+    assert load_fixture(name).approved_action.rollback_digest is None
+
+
+@pytest.mark.parametrize("name", RECOVERY_FIXTURES)
+def test_recovery_fixtures_digests_cover_the_available_revisions(name):
+    live = load_fixture(name).live_state
+    assert set(live.available_revisions) <= set(live.revision_digests)

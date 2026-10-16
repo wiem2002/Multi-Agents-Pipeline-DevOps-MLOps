@@ -30,6 +30,7 @@ from a5.audit import flush_outbox
 from a5.executor import InvalidActionError
 from a5.fixtures import FIXTURE_NOW, load_fixture
 from a5.policy_client import PolicyDecision
+from a5.preflight import LOCK_GRACE_S
 from a5.schemas import (
     ActionResult,
     AuditStatus,
@@ -200,10 +201,9 @@ def test_recovered_requires_a_recovered_verdict(make_env):
     assert env.execute().status is not OS.RECOVERED
 
 
-@pytest.mark.xfail(strict=True, reason="S05 Phase 3 : RECOVERED exige la télémétrie")
 def test_auth_valid_matches_fixture_expected(make_env):
-    """La cible Phase 3 : ``fixture.expected`` (RECOVERED) n'est atteignable qu'avec S05."""
-    env = make_env("AUTH_VALID")
+    """EV-001 : ``fixture.expected`` (RECOVERED) est atteint avec S05 (``HealthVerifier`` + fake Prometheus)."""
+    env = make_env("AUTH_VALID", health=True)
     result = env.execute()
     expected = env.fixture.expected
     assert (result.status, result.reason_code, result.verdict) == (
@@ -562,7 +562,7 @@ def test_stale_fencing_token_at_commit_time_is_rejected(make_env):
 
     def steal(count):
         if count == 2:  # relecture juste avant RUNNING
-            env.clock.advance(env.action.max_duration_s + 1)
+            env.clock.advance(env.action.max_duration_s + LOCK_GRACE_S + 1)
             assert env.store.acquire_lock(TKEY, "voleur", 120, env.clock.now()) == 2
 
     spy.on_read = steal

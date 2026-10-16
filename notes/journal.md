@@ -20,10 +20,55 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 | # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
 |---|---|---|---|---|
+| 4 | 2026-10-16 | 3 — Rollback + vérification | S04 digest épinglé, S05 HealthVerifier + FakePrometheus ; 3 revues | 1114/1114 |
 | 3 | 2026-10-16 | 2 — Démo D1 | porte S01, idempotence S02, préflight S06, exécuteur, audit S10, démo D1 ; 4 revues | 823/823 + 1 xfail |
 | 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
 | 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
 | 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 4 — Phase 3 : rollback épinglé (S04) + vérification (S05) (2026-10-16)
+
+- **Phase :** 3 · **Composants :** S04, S05, fake Prometheus
+- **Objectif :** prouver le rétablissement par la télémétrie, jamais sur un simple statut d'outil.
+- **Environnement :** Windows 11 · Python 3.11.9 · départ commit `edaa93c` (Phase 2, accord utilisateur).
+
+### Fait (faits constatés)
+- Commit `edaa93c feat(a5): phase 2 - D1 gate + idempotence demo` (accord : « OK commit phase 2, puis phase 3 »).
+- `ecc:planner` : spécification Phase 3 (contrats additifs) → arbitrages [[decisions]] D-028 (digest épinglé contrôlé **par la porte**).
+- `ecc:tdd-guide` : tests RED (+268) ; sortie réelle `155 failed, 852 passed, 84 errors` (module `a5.health` absent, nouveaux champs absents).
+- GREEN : `health.py` (nouveau), `schemas.py`, `verifier.py`, `gate.py`, `playbooks.py`, `adapters/mock.py` ; 4 fixtures enrichies (replicas, digests) ; xfail strict EV-001 devenu un test vert → `1091 passed`.
+- Ajustement de test (outillage) : `make_action` exclut les valeurs par défaut (sinon `rollback_digest: None` suivait un changement d'`action_type`).
+- Revues : `security-reviewer` (1 HIGH : `min_samples=nan` → faux RECOVERED), `python-reviewer` (2 HIGH : `getattr`, `verify` trop long), `code-reviewer` (APPROVE, 1 MEDIUM : verrou expirant pendant la vérification). Corrigés en TDD (RED : collecte en échec sur `LOCK_GRACE_S`) → [[decisions]] D-029.
+
+### Commandes lancées / sorties notables
+- `.venv\Scripts\python -m pytest -q` (PowerShell) :
+  ```
+  TOTAL                          1339      2    234      3    99%
+  Required test coverage of 80.0% reached. Total coverage: 99.68%
+  1114 passed in 12.48s
+  ```
+- `.venv\Scripts\python demos\d1_gate_idempotence.py` → `Résultat : 9/9 scénarios conformes.` (exit 0).
+
+### Tests
+- Avant : 823 + 1 xfail · Après : 1114 (0 xfail) · Couverture 99,68 % (branches).
+
+### Décisions prises
+- [[decisions]] D-028, D-029 (Proposées) ; **question ouverte** : digest non épinglé (D-029).
+
+### Blocages rencontrés
+- [[blockers]] B-003 (GateGuard : 33 refus cumulés). Un Edit refusé a laissé un script à moitié modifié (sed passé, Edit refusé) → `NameError`, aucune fixture écrite ; corrigé.
+
+### Ce qui m'a surpris (→ candidat pour [[learnings]])
+- `nan < 1` est faux : une validation par comparaison laisse passer NaN ; la revue sécurité l'a trouvé, pas les tests RED.
+
+### Reste à faire / prochaine session
+- Trancher la question du digest non épinglé ; valider D-028/D-029.
+- Commit Phase 3 (en attente d'accord). Phase 4 — S03 canary → démo D2 (après OK).
+
+### Commit(s)
+- aucun pour la Phase 3 (en attente d'accord)
 
 ---
 
