@@ -25,16 +25,20 @@ from a5 import playbooks, saga
 from a5.health import REQUIRED_WINDOWS, STABILIZATION_S, WINDOW_S, MetricsSource
 from a5.adapters.base import (
     AccessDeniedError,
+    DryRunUnsupportedError,
+    SnapshotIntegrityError,
     ImageNotFoundError,
     InfraAdapter,
     InfraPermanentError,
     InfraUncertainError,
     TargetNotFoundError,
 )
+from a5.adapters.ci import CiAdapter
 from a5.audit import AuditSink, build_receipt, deliver, receipt_id
 from a5.clock import Clock
+from a5.circuit import CircuitBreaker
 from a5.gate import GateCheck, Refusal, authorize, recheck
-from a5.policy_client import PolicyService
+from a5.policy_client import PolicyDecision, PolicyService
 from a5.preflight import LOCK_GRACE_S, preflight
 from a5.retry import (
     JitterSource,
@@ -48,6 +52,8 @@ from a5.schemas import (
     ActionResult,
     ApprovedAction,
     AuditStatus,
+    CancelReceipt,
+    CiRunStatus,
     CanaryDecision,
     CanaryOutcome,
     CanaryRolloutAction,
@@ -55,12 +61,16 @@ from a5.schemas import (
     ExecutionPermit,
     OperationStatus,
     PreflightStatus,
+    PreviewResult,
     ReasonCode,
     RecoveryVerdict,
     TERMINAL_STATES,
+    RerunCiJobAction,
     RestoreConfigAction,
     RollbackDeploymentAction,
     SagaStepStatus,
+    StopRequest,
+    StopStatus,
     TargetState,
     parse_approved_action,
     payload_hash,
@@ -155,6 +165,8 @@ class _Outcome:
     before_revision: str | None = None
     after_revision: str | None = None
     evidence_ids: tuple[str, ...] = ()
+    no_effect: bool = False
+    """Issue certaine sans aucun effet (précondition refusée) : jamais comptée comme échec par le coupe-circuit."""
 
 
 def _gate_evidence(detail: GateCheck | None) -> tuple[str, ...]:
@@ -177,7 +189,11 @@ class Executor:
         metrics: MetricsSource | None = None,
         rng: JitterSource | None = None,
         retry_policy: RetryPolicy | None = None,
+        circuit: CircuitBreaker | None = None,
+        ci: CiAdapter | None = None,
     ) -> None:
+        self._ci = ci
+        self._circuit = circuit
         self._metrics = metrics
         self._rng = rng if rng is not None else random.Random()  # noqa: S311 - jitter, pas de cryptographie
         self._retry_policy = retry_policy if retry_policy is not None else RetryPolicy()
@@ -226,17 +242,180 @@ class Executor:
         gate = authorize(approved, live, self._policy, self._clock)
         if isinstance(gate, Refusal):
             return self._close_refusal(run, _S.VALIDATING, gate.status, gate.reason_code, gate.detail)
+        if isinstance(approved, RerunCiJobAction) and self._ci is None:
+            # B01 : sans port CI, refus avant verrou et RUNNING (jamais un UNKNOWN trompeur).
+            return self._close_refusal(run, _S.VALIDATING, _S.DENIED, ReasonCode.DENIED, GateCheck.CI_UNAVAILABLE)
 
-        pre = preflight(approved, live, self._store, self._clock, self._owner)
-        if pre.status is not PreflightStatus.READY or pre.fencing_token is None:
-            status, reason, detail = _PREFLIGHT_REFUSALS[pre.status]
-            return self._close_refusal(run, _S.VALIDATING, status, reason, detail)
-
-        token = pre.fencing_token
+        # B03 : après la porte (Policy consultée), avant le préflight et le verrou.
+        family: str | None = None
+        if self._circuit is not None:
+            family = self._circuit.family_key(approved)
+            try:
+                refused = self._circuit.admit(family, run.op_id) is not None
+            except Exception:  # noqa: BLE001 - coupe-circuit illisible : fail closed
+                _log.warning("coupe-circuit illisible, refus", exc_info=True)
+                refused = True
+            if refused:
+                return self._close_refusal(
+                    run, _S.VALIDATING, _S.DENIED, ReasonCode.CIRCUIT_OPEN, GateCheck.CIRCUIT_OPEN
+                )
         try:
-            return self._run_locked(run, gate, token)
+            pre = preflight(approved, live, self._store, self._clock, self._owner)
+            if pre.status is not PreflightStatus.READY or pre.fencing_token is None:
+                status, reason, detail = _PREFLIGHT_REFUSALS[pre.status]
+                return self._close_refusal(run, _S.VALIDATING, status, reason, detail)
+
+            token = pre.fencing_token
+            try:
+                return self._run_locked(run, gate, token)
+            finally:
+                self._store.release_lock(target_key(approved.target), self._owner, token)
         finally:
-            self._store.release_lock(target_key(approved.target), self._owner, token)
+            if family is not None and not self._reached_running(run.op_id):
+                self._circuit_release(family, run.op_id)
+            self._settle_stop_if_final(run.op_id)
+
+    # ------------------------------------------------------------------ aperçu B02
+    def preview(self, action: object) -> PreviewResult:
+        """B02 : porte complète puis dry-run côté serveur ; **aucune** écriture (ni store, ni infra, ni audit).
+
+        Méthode séparée d'``execute`` (Q3) : aucun chemin d'écriture partagé, aucun cache.
+        """
+        if not isinstance(action, _ACTION_TYPES):
+            raise InvalidActionError("A5 n'agit que sur un ApprovedAction (D-003)")
+        approved: ApprovedAction = action  # type: ignore[assignment]  # garanti par isinstance
+
+        def result(
+            reason: ReasonCode, detail: str | None = None, would: tuple[str, ...] = (), diff: tuple[Any, ...] = ()
+        ) -> PreviewResult:
+            return PreviewResult(
+                action_id=approved.action_id, reason_code=reason, detail=detail, would_change=would, diff=diff
+            )
+
+        try:
+            live = self._infra.read_target(approved.target)
+        except Exception:  # noqa: BLE001 - cible illisible : refus
+            _log.warning("lecture de la cible impossible pour l'aperçu", exc_info=True)
+            return result(ReasonCode.DENIED, GateCheck.TARGET_NOT_FOUND.value)
+        gate = authorize(approved, live, self._policy, self._clock)
+        if isinstance(gate, Refusal):
+            return result(gate.reason_code, gate.detail.value)
+        if isinstance(approved, RerunCiJobAction):
+            return result(ReasonCode.PREVIEW)  # le CI n'est pas l'infrastructure : rien à prévisualiser
+        if isinstance(approved, RestoreConfigAction):
+            try:
+                playbooks.verify_snapshot(approved, self._infra)
+            except SnapshotIntegrityError as exc:
+                return result(ReasonCode.INVALID, exc.reason)
+        planned = playbooks.planned_changes(approved, live)
+        try:
+            dry = self._infra.server_dry_run(approved.target, planned)
+        except DryRunUnsupportedError:
+            return result(ReasonCode.INVALID, "DRY_RUN_UNSUPPORTED")
+        except InfraPermanentError as exc:
+            return result(ReasonCode.INVALID, type(exc).__name__)
+        except Exception:  # noqa: BLE001 - dry-run en panne : jamais un aperçu « accepté »
+            _log.warning("dry-run en échec", exc_info=True)
+            return result(ReasonCode.INVALID, "DRY_RUN_ERROR")
+        if set(dry.changed_targets) - {target_key(approved.target)}:
+            return result(ReasonCode.DENIED, "PREVIEW_OUT_OF_SCOPE")
+        # Seuls les champs prévus sont rendus : un adaptateur ne peut pas faire fuiter un autre champ (secret…).
+        allowed = set(planned) - {"resource_version"}
+        diff = tuple(entry for entry in dry.diff if entry.field in allowed)
+        return result(ReasonCode.PREVIEW, None, dry.changed_targets, diff)
+
+    # ------------------------------------------------------------------ arrêt d'urgence B05
+    def request_stop(self, request: StopRequest) -> CancelReceipt:
+        """B05 : arrêt coopératif. Droit d'arrêt vérifié par Policy ; aucun appel à l'infrastructure.
+
+        Une écriture engagée n'est jamais interrompue ni « annulée » : l'arrêt est honoré au prochain
+        point sûr (avant RUNNING, entre deux paliers canary, entre les étapes de la saga), sinon le
+        résultat porte ``STOP-NOT-HONORED``.
+        """
+
+        def receipt(
+            status: StopStatus, op: str | None = None, detail: str | None = None, evidence: tuple[str, ...] = ()
+        ) -> CancelReceipt:
+            return CancelReceipt(
+                status=status, operation_id=op, action_id=request.action_id, detail=detail, evidence_ids=evidence
+            )
+
+        try:
+            decision = self._policy.verify_stop(request)
+        except Exception:  # noqa: BLE001 - fail closed : droit d'arrêt non vérifiable
+            _log.warning("Policy injoignable pour une demande d'arrêt, refus", exc_info=True)
+            return receipt(StopStatus.DENIED, detail="POLICY_UNREACHABLE")
+        if decision is not PolicyDecision.VALID:
+            return receipt(StopStatus.DENIED, detail=f"POLICY_{decision.value}")
+        record = self._store.lookup(request.idempotency_key)
+        if record is None:
+            return receipt(StopStatus.NOT_FOUND)
+        op = record.operation_id
+        if self._store.operation_action_id(op) != request.action_id:
+            # La demande vise une autre action que celle de la clé : refus, rien n'est révélé ni écrit.
+            return receipt(StopStatus.DENIED, detail="ACTION_MISMATCH")
+        status = self._store.get_status(op)
+        if record.state is KeyState.COMPLETED or status in TERMINAL_STATES:
+            evidence = record.result.evidence_ids if record.result is not None else ()
+            return receipt(StopStatus.ALREADY_FINISHED, op, "OPERATION_TERMINAL", evidence)
+        self._store.request_stop(op, request.stop_ref, request.requested_by, self._clock.now())
+        status = self._store.get_status(op)  # relu : l'opération a pu se terminer entre-temps
+        if status in TERMINAL_STATES:
+            self._store.settle_stop(op, "NOT_HONORED", self._clock.now())
+            return receipt(StopStatus.ALREADY_FINISHED, op, "OPERATION_TERMINAL")
+        before_running = status in (_S.RECEIVED, _S.VALIDATING, _S.READY)
+        return receipt(StopStatus.STOP_REQUESTED if before_running else StopStatus.STOP_PENDING, op)
+
+    def _honor_stop(self, run: _Op, pb: playbooks.PlaybookOutcome) -> _Outcome:
+        """Point sûr atteint après RUNNING : ``RUNNING → CANCELLED`` ; aucune compensation, aucun rollback (Q6)."""
+        self._move(run, _S.RUNNING, _S.CANCELLED)
+        self._store.settle_stop(run.op_id, "HONORED", self._clock.now())
+        # Des écritures ont eu lieu avant le point sûr : l'état partiel est laissé tel quel, et dit.
+        partial = ("STOP-PARTIAL-STATE-LEFT",) if pb.applied else ()
+        return _Outcome(
+            _S.CANCELLED, None, RecoveryVerdict.INCONCLUSIVE,
+            before_revision=pb.before_revision, after_revision=pb.after_revision,
+            evidence_ids=(*pb.evidence_ids, "STOP-HONORED", *partial),
+        )
+
+    def _settle_pending_stop(self, run: _Op, outcome: _Outcome) -> _Outcome:
+        """Demande encore en attente à la fin (aucun point sûr) : preuve ``STOP-NOT-HONORED``, statut réel conservé."""
+        if self._store.stop_state(run.op_id) != "REQUESTED":
+            return outcome
+        self._store.settle_stop(run.op_id, "NOT_HONORED", self._clock.now())
+        return replace(outcome, evidence_ids=(*outcome.evidence_ids, "STOP-NOT-HONORED"))
+
+    # ------------------------------------------------------------------ coupe-circuit B03
+    def _reached_running(self, operation_id: str) -> bool:
+        try:
+            return any(dst is _S.RUNNING for _, dst in self._store.events(operation_id))
+        except Exception:  # noqa: BLE001 - incertain : ne pas libérer l'essai (son bail expirera)
+            _log.exception("lecture des événements impossible")
+            return True
+
+    def _settle_stop_if_final(self, operation_id: str) -> None:
+        """Demande d'arrêt encore en attente sur une opération terminée (refus, etc.) : soldée NOT_HONORED."""
+        try:
+            if self._store.stop_state(operation_id) == "REQUESTED" and (
+                self._store.get_status(operation_id) in TERMINAL_STATES
+            ):
+                self._store.settle_stop(operation_id, "NOT_HONORED", self._clock.now())
+        except Exception:  # noqa: BLE001 - meilleur effort
+            _log.exception("impossible de solder la demande d'arrêt")
+
+    def _circuit_record(self, run: _Op, status: OperationStatus) -> None:
+        if self._circuit is None:
+            return
+        try:
+            self._circuit.record(self._circuit.family_key(run.action), run.op_id, status)
+        except Exception:  # noqa: BLE001 - meilleur effort : l'issue de l'opération n'en dépend pas
+            _log.exception("impossible d'enregistrer l'issue dans le coupe-circuit")
+
+    def _circuit_release(self, family: str, operation_id: str) -> None:
+        try:
+            self._circuit.release(family, operation_id)  # type: ignore[union-attr]  # appelé seulement si circuit
+        except Exception:  # noqa: BLE001 - meilleur effort ; l'essai reste HALF_OPEN (refus fail closed)
+            _log.exception("impossible de libérer l'essai half-open du coupe-circuit")
 
     # ------------------------------------------------------------------ reprise B08
     def reconcile(self, action: object) -> ActionResult:
@@ -282,10 +461,11 @@ class Executor:
             self._move(run, _S.UNKNOWN, _S.RECONCILING)  # persisté avant toute lecture (point de reprise)
         rounds = sum(1 for event in self._store.events(run.op_id) if event == (_S.UNKNOWN, _S.RECONCILING))
         try:
-            outcome = self._reconcile_outcome(run, token)
+            outcome = self._settle_pending_stop(run, self._reconcile_outcome(run, token))
             result = self._finalize(run, outcome, rid=f"{receipt_id(run.op_id)}-R{rounds}")
             state = KeyState.UNKNOWN if outcome.status is _S.UNKNOWN else KeyState.COMPLETED
             self._store.settle_unknown(run.key, run.op_id, result, state)
+            self._circuit_record(run, outcome.status)
             return result
         except BaseException:
             self._after_reconcile_error(run)
@@ -422,21 +602,30 @@ class Executor:
             if isinstance(checked, Refusal):
                 self._store.abandon(run.key, run.op_id)
                 return self._close_refusal(run, _S.READY, checked.status, checked.reason_code, checked.detail)
+            if self._store.stop_state(run.op_id) == "REQUESTED":
+                # Point sûr B05 avant toute mutation : clé libérée, opération annulée.
+                self._store.abandon(run.key, run.op_id)
+                self._store.settle_stop(run.op_id, "HONORED", self._clock.now())
+                self._move(run, _S.READY, _S.CANCELLED)
+                return self._finalize(run, _Outcome(_S.CANCELLED, evidence_ids=("STOP-HONORED",)))
             self._move(run, _S.READY, _S.RUNNING)  # persisté AVANT la mutation (point de reprise)
         except BaseException:
             self._store.abandon(run.key, run.op_id)
             raise
 
         try:  # mutation possible : tout échec laisse une clé UNKNOWN, jamais RESERVED
-            outcome = self._run_playbook(run, checked, token)
+            outcome = self._settle_pending_stop(run, self._run_playbook(run, checked, token))
             result = self._finalize(run, outcome)
             if outcome.status is _S.UNKNOWN:
                 self._store.mark_unknown(run.key, run.op_id, result)
             else:
                 self._store.complete(run.key, run.op_id, result)
+            # Une issue sans effet n'est pas un échec de la famille (et libère un éventuel essai HALF_OPEN).
+            self._circuit_record(run, _S.DENIED if outcome.no_effect else outcome.status)
             return result
         except BaseException:
             self._quarantine(run)
+            self._circuit_record(run, _S.UNKNOWN)
             raise
 
     def _recheck(
@@ -472,6 +661,8 @@ class Executor:
             retrier=self._retrier(run.action, token, deadline),
             journal=saga.StoreStepJournal(self._store, run.op_id, self._clock),
             resume_from=resume_from,
+            stop_requested=lambda: self._store.stop_state(run.op_id) == "REQUESTED",
+            ci=self._ci,
         )
 
     def _retrier(self, action: ApprovedAction, token: int, deadline: datetime, label: str | None = None) -> Retrier:
@@ -517,7 +708,16 @@ class Executor:
             _log.warning("digest d'image inconnu du registre, escalade sans effet")
             self._escalate(run, _S.RUNNING)
             return _Outcome(
-                _S.ESCALATED, ReasonCode.NO_TARGET, before_revision=live.revision, evidence_ids=("IMAGE-NOT-FOUND",)
+                _S.ESCALATED, ReasonCode.NO_TARGET, before_revision=live.revision, evidence_ids=("IMAGE-NOT-FOUND",),
+                no_effect=True,
+            )
+        except SnapshotIntegrityError as exc:
+            # B04 : refus avant toute écriture ; aucun contenu de snapshot dans le journal ni la preuve.
+            _log.warning("snapshot refusé (%s), escalade sans effet", exc.reason)
+            self._escalate(run, _S.RUNNING)
+            return _Outcome(
+                _S.ESCALATED, ReasonCode.DENIED, before_revision=live.revision,
+                evidence_ids=(exc.reason.replace("_", "-"),), no_effect=True,
             )
         except InfraPermanentError:
             # Certain : rien appliqué. Pas de compensation en Phase 2 → escalade.
@@ -534,13 +734,21 @@ class Executor:
         retried = _retry_evidence(ctx.retrier)
         if retried:
             pb = pb.model_copy(update={"evidence_ids": (*pb.evidence_ids, *retried)})
+        if pb.stopped:
+            return self._honor_stop(run, pb)
         if pb.canary is not None and isinstance(run.action, CanaryRolloutAction):
             return self._after_canary(run, run.action, live, pb, pb.canary, token, ctx)
         if pb.saga is not None and pb.saga.failed_step is not None and isinstance(run.action, RestoreConfigAction):
             return self._after_saga_failure(run, run.action, live, pb, token, ctx)
         if not pb.applied:
             self._escalate(run, _S.RUNNING)
-            return _Outcome(_S.ESCALATED, pb.reason_code, before_revision=pb.before_revision)
+            return _Outcome(
+                _S.ESCALATED, pb.reason_code, before_revision=pb.before_revision, evidence_ids=pb.evidence_ids,
+                no_effect=True,
+            )
+        if isinstance(run.action, RerunCiJobAction):
+            # B01 : le verdict vient du run CI, pas du vérificateur d'infrastructure.
+            return self._verify(run, pb, token, lambda _after: _ci_verdict(pb))
         return self._verify(run, pb, token, self._judge(run.action))
 
     # ------------------------------------------------------------------ canary (S03, D-031)
@@ -877,6 +1085,16 @@ class Executor:
             self._store, self._audit, receipt, rid or receipt_id(run.op_id), run.op_id, self._clock.now()
         )
         return self._build_result(run, outcome, audit_status, audit_ref)
+
+
+def _ci_verdict(pb: playbooks.PlaybookOutcome) -> VerificationOutcome:
+    """B01 : succès du run relancé → RECOVERED ; échec/annulation → FAILED ; non terminé → INCONCLUSIVE."""
+    run = pb.ci_run
+    if run is None or run.status is not CiRunStatus.COMPLETED:
+        return VerificationOutcome(verdict=RecoveryVerdict.INCONCLUSIVE, evidence_ids=("CI-NOT-COMPLETED",))
+    if run.conclusion == "success":
+        return VerificationOutcome(verdict=RecoveryVerdict.RECOVERED, evidence_ids=("CI-SUCCESS",))
+    return VerificationOutcome(verdict=RecoveryVerdict.FAILED, evidence_ids=(f"CI-{(run.conclusion or 'none').upper()}",))
 
 
 _STOPPED = frozenset({RetryOutcome.RETRY_EXHAUSTED, RetryOutcome.GUARD_STOPPED})

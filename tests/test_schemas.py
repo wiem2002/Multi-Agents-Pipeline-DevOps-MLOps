@@ -195,10 +195,10 @@ def test_reason_code_values_without_not_found():
     expected = {
         "DENIED", "EXPIRED", "STALE_TARGET", "BUSY", "KEY_CONFLICT", "NO_TARGET",
         "PAUSED", "RETRY_EXHAUSTED", "RECONCILE_FIRST", "PARTIAL", "COMPENSATED",
-        "CIRCUIT_OPEN", "STOP_PENDING", "INVALID", "PREVIEW",
+        "CIRCUIT_OPEN", "STOP_PENDING", "INVALID", "PREVIEW", "ALREADY_RUNNING",
     }
     assert {r.value for r in ReasonCode} == expected
-    assert len(ReasonCode) == 15
+    assert len(ReasonCode) == 16
     assert "NOT_FOUND" not in ReasonCode.__members__
 
 
@@ -217,7 +217,7 @@ def test_preflight_status_values():
 
 def test_action_type_values():
     assert {a.value for a in ActionType} == {
-        "ROLLBACK_DEPLOYMENT", "DEPLOY_IMAGE", "CANARY_ROLLOUT", "RESTORE_CONFIG",
+        "ROLLBACK_DEPLOYMENT", "DEPLOY_IMAGE", "CANARY_ROLLOUT", "RESTORE_CONFIG", "RERUN_CI_JOB",
     }
 
 

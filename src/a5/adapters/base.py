@@ -15,13 +15,17 @@ from __future__ import annotations
 import math
 from typing import Protocol
 
-from a5.schemas import Target, TargetState
+from collections.abc import Mapping
+
+from a5.schemas import DryRunResult, Target, TargetState
 
 __all__ = [
     "InfraAdapter",
     "InfraError",
     "InfraPermanentError",
     "AccessDeniedError",
+    "DryRunUnsupportedError",
+    "SnapshotIntegrityError",
     "ImageNotFoundError",
     "InfraTransientError",
     "InfraUncertainError",
@@ -79,6 +83,18 @@ class ImageNotFoundError(PreconditionFailedError):
     """Digest d'image inconnu du registre."""
 
 
+class DryRunUnsupportedError(InfraPermanentError):
+    """L'API ne sait pas faire de dry-run côté serveur (B02) : aperçu ``INVALID``."""
+
+
+class SnapshotIntegrityError(InfraPermanentError):
+    """Snapshot introuvable ou d'empreinte inattendue (B04). Le message ne contient **jamais** le contenu."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"snapshot refusé ({reason})")
+        self.reason = reason
+
+
 class InfraUncertainError(InfraError):
     """Effet incertain (timeout, réponse perdue) : inspecter avant toute relance."""
 
@@ -116,7 +132,13 @@ class InfraAdapter(Protocol):
         fencing_token: int,
         expected_resource_version: str | None,
         expected_config_digest: str,
-    ) -> TargetState: ...
+    ) -> TargetState:
+        """Applique la configuration **adressée par son digest** (store adressé par contenu).
+
+        Contrat (B04, TOCTOU) : un adaptateur réel doit appliquer exactement le contenu dont le SHA-256 vaut
+        ``config_digest`` (relu et re-haché juste avant l'écriture), jamais un contenu résolu par nom mutable.
+        """
+        ...
 
     def restart_rollout(
         self,
@@ -126,6 +148,10 @@ class InfraAdapter(Protocol):
         expected_resource_version: str | None,
         expected_config_digest: str,
     ) -> TargetState: ...
+
+    def server_dry_run(self, target: Target, changes: Mapping[str, str | int | None]) -> DryRunResult: ...
+
+    def read_snapshot(self, snapshot_ref: str) -> bytes: ...
 
     def set_traffic(
         self,

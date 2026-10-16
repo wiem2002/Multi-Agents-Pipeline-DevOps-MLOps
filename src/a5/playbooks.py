@@ -7,15 +7,24 @@ Aucune commande n'est construite à partir d'un texte.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from types import MappingProxyType
+from typing import TypeVar
 
 from a5 import health
-from a5.adapters.base import AccessDeniedError, InfraAdapter, InfraPermanentError
+from a5.adapters.base import (
+    AccessDeniedError,
+    InfraAdapter,
+    InfraPermanentError,
+    SnapshotIntegrityError,
+    TargetNotFoundError,
+)
+from a5.adapters.ci import CiAdapter
 from a5.clock import Clock
 from a5.retry import Retrier, RetryAbortedError, RetryExhaustedError
 from a5.saga import StepJournal
@@ -25,6 +34,8 @@ from a5.schemas import (
     CanaryOutcome,
     CanaryRolloutAction,
     CanaryStepResult,
+    CiRun,
+    CiRunStatus,
     DeployImageAction,
     DeploymentReceipt,
     HealthDeviation,
@@ -32,6 +43,7 @@ from a5.schemas import (
     ContractModel,
     IdStr,
     ReasonCode,
+    RerunCiJobAction,
     RestoreConfigAction,
     RollbackDeploymentAction,
     RollbackReceipt,
@@ -42,6 +54,7 @@ from a5.schemas import (
 )
 
 _log = logging.getLogger(__name__)
+_T = TypeVar("_T")
 
 __all__ = [
     "COMPENSATIONS",
@@ -57,6 +70,8 @@ __all__ = [
     "PlaybookSpec",
     "get",
     "is_allowed",
+    "planned_changes",
+    "rerun_ci_job",
     "restore_config",
     "rollback_deployment",
 ]
@@ -78,6 +93,14 @@ class PlaybookOutcome(ContractModel):
     canary: CanaryOutcome | None = None
     deployment_receipt: DeploymentReceipt | None = None
     saga: SagaOutcome | None = None
+    stopped: bool = False
+    ci_run: CiRun | None = None
+    """B01 : dernier état lu du run CI relancé (le verdict en découle)."""
+    """Arrêt coopératif honoré à un point sûr (B05) : aucune écriture suivante, aucun rollback automatique."""
+
+
+def _never() -> bool:
+    return False
 
 
 @dataclass(frozen=True)
@@ -92,9 +115,13 @@ class PlaybookContext:
     journal: StepJournal | None = None
     resume_from: int = 1
     """Étape de reprise d'une saga (B08) : 1 = depuis le début, 2 = redémarrage seul."""
+    stop_requested: Callable[[], bool] = _never
+    ci: CiAdapter | None = None
+    """B01 : port CI (absent → la relance CI est refusée avant tout appel)."""
+    """Arrêt d'urgence demandé (B05), consulté aux points sûrs seulement."""
 
 
-def _write(ctx: PlaybookContext | None, operation: str, fn: Callable[[], TargetState]) -> TargetState:
+def _write(ctx: PlaybookContext | None, operation: str, fn: Callable[[], _T]) -> _T:
     """Appel mutant : via le ``Retrier`` (S07) s'il est fourni, sinon une seule tentative."""
     if ctx is not None and ctx.retrier is not None:
         return ctx.retrier.call(operation, fn)
@@ -217,8 +244,14 @@ def canary_rollout(
     applied = 0
     decision = CanaryDecision.PROMOTED
     stop_reason: ReasonCode | None = None
+    stopped = False
     for index, step in enumerate(action.canary_plan.steps, start=1):
         pct, monitor = step.percent, step.monitor_sec
+        if index > 1 and ctx.stop_requested():
+            # Point sûr B05 : aucun palier suivant ; le trafic reste au palier courant (pas de canary_abort).
+            stopped = True
+            decision = CanaryDecision.PAUSED
+            break
         blocked = None
         if index > 1 and not ctx.lock_alive():
             blocked = HealthDeviation.LOCK_LOST
@@ -292,6 +325,7 @@ def canary_rollout(
     return PlaybookOutcome(
         applied=applied > 0,
         reason_code=stop_reason,
+        stopped=stopped,
         before_revision=live.revision,
         after_revision=current.revision,
         evidence_ids=tuple(evidence),
@@ -342,6 +376,101 @@ def deploy_image(
 
 
 _NOT_ID = re.compile(r"[^A-Za-z0-9._:-]")
+CI_POLL_S = 30
+"""B01 : intervalle de suivi d'un run CI relancé (``Clock.sleep``)."""
+
+
+def planned_changes(action: object, live: TargetState) -> dict[str, str | int | None]:
+    """B02 : changements que l'action demanderait (fonction pure) ; ``resource_version`` = précondition du dry-run."""
+    changes: dict[str, str | int | None] = {}
+    if isinstance(action, RollbackDeploymentAction):
+        changes = {"revision": action.rollback_revision, "image_digest": action.rollback_digest}
+    elif isinstance(action, DeployImageAction):
+        changes = {"revision": action.target.revision, "image_digest": action.image_digest}
+    elif isinstance(action, CanaryRolloutAction):
+        changes = {"canary_percent": action.canary_plan.steps[0].percent, "canary_digest": action.image_digest}
+    elif isinstance(action, RestoreConfigAction):
+        changes = {"config_digest": action.config_digest, "restart_generation": (live.restart_generation or 0) + 1}
+    expected_rv = getattr(action, "expected_resource_version", None)
+    if expected_rv is not None:
+        changes["resource_version"] = expected_rv
+    return changes
+
+
+def verify_snapshot(action: RestoreConfigAction, infra: InfraAdapter) -> None:
+    """B04 : le SHA-256 du snapshot doit égaler ``config_digest`` ; le contenu n'est jamais journalisé ni renvoyé."""
+    if action.snapshot_ref is None:
+        return
+    try:
+        content = infra.read_snapshot(action.snapshot_ref)
+    except TargetNotFoundError:
+        raise SnapshotIntegrityError("SNAPSHOT_NOT_FOUND") from None
+    except Exception as exc:  # noqa: BLE001 - lecture impossible : refus propre, message d'origine non propagé
+        _log.warning("lecture du snapshot impossible (%s)", type(exc).__name__)
+        raise SnapshotIntegrityError("SNAPSHOT_READ_ERROR") from None
+    if "sha256:" + hashlib.sha256(content).hexdigest() != action.config_digest:
+        raise SnapshotIntegrityError("SNAPSHOT_CORRUPT")
+
+
+def rerun_ci_job(
+    action: RerunCiJobAction,
+    live: TargetState,
+    infra: InfraAdapter,
+    fencing_token: int,
+    *,
+    ctx: PlaybookContext | None = None,
+) -> PlaybookOutcome:
+    """B01 : relance **un** run CI identifié, après contrôle du SHA, du workflow, de la ref et de l'état ; puis suivi.
+
+    Aucun shell, aucune commande construite : uniquement le port CI typé. L'infrastructure n'est pas touchée.
+    """
+    del infra
+    if ctx is None or ctx.ci is None:
+        raise ValueError("rerun_ci_job exige un adaptateur CI")
+    ci = ctx.ci
+
+    def refused(reason: ReasonCode, evidence: str) -> PlaybookOutcome:
+        return PlaybookOutcome(
+            applied=False, reason_code=reason, before_revision=live.revision, after_revision=live.revision,
+            evidence_ids=(evidence,),
+        )
+
+    run = ci.read_run(action.repo, action.run_id)
+    if run is None:
+        return refused(ReasonCode.NO_TARGET, "CI-RUN-NOT-FOUND")
+    if (run.sha, run.workflow, run.ref) != (action.approved_sha, action.workflow, action.ref):
+        return refused(ReasonCode.DENIED, "CI-RUN-MISMATCH")
+    if run.deploys_to_prod:
+        # Source de vérité = le service CI : un déploiement prod n'est jamais relancé, quel que soit le drapeau approuvé.
+        return refused(ReasonCode.DENIED, "CI-PROD-DEPLOY")
+    if run.status is not CiRunStatus.COMPLETED:
+        return refused(ReasonCode.ALREADY_RUNNING, "CI-ALREADY-RUNNING")
+    started = _write(ctx, "ci_rerun", lambda: ci.rerun(action.repo, action.run_id, fencing_token=fencing_token))
+    evidence = [f"CI-RERUN-{action.run_id}-{started.attempt}"]
+    current: CiRun | None = None
+    while True:
+        current = ci.read_run(action.repo, action.run_id)
+        if current is None:
+            evidence.append("CI-RUN-LOST")
+            break
+        # Une lecture de la tentative précédente (périmée) ne termine jamais le suivi.
+        if current.status is CiRunStatus.COMPLETED and current.attempt >= started.attempt:
+            break
+        if ctx.stop_requested():
+            # Point sûr B05 : le run relancé continue côté CI ; A5 cesse de le suivre (état partiel signalé).
+            return PlaybookOutcome(
+                applied=True, reason_code=None, before_revision=live.revision, after_revision=live.revision,
+                evidence_ids=tuple(evidence), ci_run=current, stopped=True,
+            )
+        if ctx.clock.now() + timedelta(seconds=CI_POLL_S) > ctx.deadline:
+            evidence.append("CI-POLL-TIMEOUT")
+            current = None  # aucune lecture (éventuellement périmée) ne fonde le verdict : INCONCLUSIVE
+            break
+        ctx.clock.sleep(CI_POLL_S)
+    return PlaybookOutcome(
+        applied=True, reason_code=None, before_revision=live.revision, after_revision=live.revision,
+        evidence_ids=tuple(evidence), ci_run=current,
+    )
 
 
 def _failure_cause(exc: BaseException) -> str:
@@ -376,6 +505,8 @@ def restore_config(
         raise ValueError("resume_from doit valoir 1 ou 2")
     if ctx.resume_from == 2 and not any(r.step_no == 1 and r.status is SagaStepStatus.DONE for r in journal.records()):
         raise ValueError("reprise à l'étape 2 sans étape 1 DONE au journal : refusée")
+    if action.snapshot_ref is not None and ctx.resume_from == 1:
+        verify_snapshot(action, infra)  # B04 : avant tout journal et toute écriture
     evidence: list[str] = []
     current = live
     step = ctx.resume_from
@@ -390,6 +521,17 @@ def restore_config(
             journal.finish(1, SagaStepStatus.DONE, rv_after=current.resource_version)
             evidence.append(f"MUT-{fencing_token}-1")
             step = 2
+        if evidence and ctx.stop_requested():
+            # Point sûr B05 : étape 1 faite, étape 2 jamais commencée ; aucune compensation automatique.
+            return PlaybookOutcome(
+                applied=True,
+                reason_code=None,
+                before_revision=live.revision,
+                after_revision=current.revision,
+                evidence_ids=tuple(evidence),
+                saga=SagaOutcome(steps=journal.records(), failed_step=None, failure_cause=None),
+                stopped=True,
+            )
         rv = current.resource_version
         journal.start(2, "restart_rollout", rv_before=rv, generation_before=current.restart_generation)
         current = _write(ctx, "restart_rollout", lambda: infra.restart_rollout(
@@ -522,6 +664,11 @@ REGISTRY: Mapping[str, PlaybookSpec] = MappingProxyType(
             action_type=ActionType.RESTORE_CONFIG,
             allowed_params=frozenset(),
             run=restore_config,
+        ),
+        "rerun_ci_job": PlaybookSpec(
+            action_type=ActionType.RERUN_CI_JOB,
+            allowed_params=frozenset(),
+            run=rerun_ci_job,
         ),
     }
 )

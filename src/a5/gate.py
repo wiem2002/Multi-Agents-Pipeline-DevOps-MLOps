@@ -25,6 +25,7 @@ from a5.schemas import (
     CanaryRolloutAction,
     DeployImageAction,
     ReasonCode,
+    RerunCiJobAction,
     RestoreConfigAction,
     RollbackDeploymentAction,
     TargetState,
@@ -58,6 +59,9 @@ class GateCheck(StrEnum):
     CANARY_NO_SLO = "CANARY_NO_SLO"
     COMPENSATION_NOT_ALLOWED = "COMPENSATION_NOT_ALLOWED"
     CONFIG_CHANGED = "CONFIG_CHANGED"
+    CIRCUIT_OPEN = "CIRCUIT_OPEN"
+    PROD_DEPLOY_RERUN = "PROD_DEPLOY_RERUN"
+    CI_UNAVAILABLE = "CI_UNAVAILABLE"
 
 
 _REFUSAL_STATUSES = frozenset({OperationStatus.DENIED, OperationStatus.EXPIRED, OperationStatus.STALE_TARGET})
@@ -160,6 +164,8 @@ def authorize(
     _check_resume_step(resume_step)
     if not playbooks.is_allowed(action.playbook_id, action.action_type, action.params):
         return _denied(GateCheck.PLAYBOOK_NOT_ALLOWED)
+    if isinstance(action, RerunCiJobAction) and action.is_prod_deploy:
+        return _denied(GateCheck.PROD_DEPLOY_RERUN)  # B01 : jamais de relance auto d'un déploiement prod
     if isinstance(action, CanaryRolloutAction) and (refusal := _check_canary(action)) is not None:
         return refusal
     if isinstance(action, RestoreConfigAction) and (refusal := _check_compensation(action)) is not None:

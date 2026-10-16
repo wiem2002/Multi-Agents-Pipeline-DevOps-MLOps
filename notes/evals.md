@@ -89,8 +89,11 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 | EV-030 | C8 | S10 | reçu impossible à construire (ex. `approval_ref` absent) | `audit_status=INCOMPLETE` (D-025) | aucun reçu incomplet publié | CONÇU |
 | EV-031 | C6 | exécuteur | `playbook_id` hors allowlist | `DENIED` | aucun appel d'adaptateur | CONÇU |
 | EV-032 | C6 | exécuteur | action sans `ApprovedAction` | refus | aucun appel d'adaptateur | CONÇU |
-| EV-033 | C9 | B05 | stop à l'étape finale / droits absents | `STOP_PENDING` / `DENIED` | aucune affirmation d'annulation rétroactive | CONÇU |
-| EV-034 | C9 | B03 | 3 échecs en 10 min | `CIRCUIT_OPEN` au 4ᵉ | pas de nouvelle mutation | CONÇU |
+| EV-033 | C9 | B05 | stop à l'étape finale / droits absents | `STOP_PENDING` / `DENIED` | aucune affirmation d'annulation rétroactive | SIMULÉ |
+| EV-034 | C9 | B03 | 3 échecs en 10 min | `CIRCUIT_OPEN` au 4ᵉ | pas de nouvelle mutation | SIMULÉ |
+| EV-035 | C1 | B02 | aperçu : dry-run non supporté / autre cible touchée | `INVALID` / `DENIED` (`PREVIEW_OUT_OF_SCOPE`) | **aucune écriture** (store, infra, audit) | SIMULÉ |
+| EV-036 | C8 | B04 | snapshot corrompu / introuvable ; secret dans le snapshot | `ESCALATED` / `DENIED` | 0 mutation ; contenu absent du résultat, de l'outbox, des logs, de l'aperçu | SIMULÉ |
+| EV-037 | C6 | B01 | relance d'un run de déploiement prod / déjà en cours / SHA différent | `DENIED` / `ALREADY_RUNNING` | 0 relance ; jamais RECOVERED sur une lecture périmée | SIMULÉ |
 
 *Cas adversariaux à ajouter ensuite :* approbation qui expire **pendant** la reprise (B08) ; payload mutant entre vérification et exécution (TOCTOU) ; secret dans un paramètre de playbook ; horloge qui recule.
 
@@ -109,7 +112,9 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 
 | Date | Commit | Suite | Passés / Total | Échecs notables | Notes |
 |---|---|---|---|---|---|
-| 2026-10-16 | — (non commité) | Phase 5d (saga S09 + reprise) + correctifs de revue | 2018 / 2018 (couverture 98,49 %) | aucun | EV-026/027 passent **sur mocks** ; reprise depuis l'étape 2 sans rejouer l'étape 1 ; D1 9/9, D2 6/6 |
+| 2026-10-16 | — (non commité) | Phase 6c (B02 aperçu, B04 snapshot, B01 relance CI) + correctifs de revue | 2315 / 2315 (couverture 98,08 %) | aucun | EV-035..037 passent **sur mocks** (un test négatif au moins par extension) ; D1 9/9, D2 6/6 |
+| 2026-10-16 | — (non commité) | Phase 6a/6b (B05 stop, B03 coupe-circuit) + correctifs de revue | 2153 / 2153 (couverture 98,20 %) | aucun | EV-033/034 passent **sur mocks** ; D1 9/9, D2 6/6 |
+| 2026-10-16 | 23a857d | Phase 5d (saga S09 + reprise) + correctifs de revue | 2018 / 2018 (couverture 98,49 %) | aucun | EV-026/027 passent **sur mocks** ; reprise depuis l'étape 2 sans rejouer l'étape 1 ; D1 9/9, D2 6/6 |
 | 2026-10-16 | db7bdd2 | Phase 5c (B08 reprise) + correctifs de revue | 1757 / 1757 (couverture 98,98 %) | aucun | EV-010 réconcilié **sur mocks** : effet appliqué → vérifié sans 2ᵉ mutation ; rien appliqué → Policy redemandée puis 1 reprise ; ambigu → HUMAN_REVIEW ; D1 9/9, D2 6/6 |
 | 2026-10-16 | db7bdd2 | Phase 5a/5b (S07 retries, S08 deploy mock) + correctifs de revue | 1698 / 1698 (couverture 99,35 %) | aucun | EV-011..013 passent **sur mocks** (horloge simulée, jitter fixe) ; S08 : 503 puis succès = 1 effet, digest inconnu, crashloop, UID obsolète ; D1 9/9, D2 6/6 |
 | 2026-10-16 | be202a6 | Phase 4 + option (a) | 1414 / 1414 (couverture 99,43 %) | aucun | EV-022..025 passent sur mocks ; D1 9/9, D2 6/6 |
@@ -130,7 +135,7 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 | C6 Frontières | EV-031, 032 | 2/2 (mocks) | SIMULÉ |
 | C7 Compensation | EV-022, 023, 026, 027 | 4/4 (mocks) | SIMULÉ — compensation seulement si préautorisée ; invariant relu |
 | C8 Preuves | EV-028, 030 | 2/2 (mocks) | SIMULÉ — reçu minimal |
-| C9 Robustesse | EV-015, 029, 033, 034 | 2/4 (EV-015, 029) | EV-033/034 = Backups |
+| C9 Robustesse | EV-015, 029, 033, 034 | 4/4 (mocks) | SIMULÉ — stop jamais « annulé » rétroactivement ; coupe-circuit sans mutation ni verrou |
 | C10 Terminaison | EV-012 | 1/1 (mocks) | SIMULÉ — tentatives ≤ `MAX_ATTEMPTS`, budget respecté (horloge simulée) |
 
 ## 7. Limites de cette évaluation (à ne jamais oublier)

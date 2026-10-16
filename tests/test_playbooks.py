@@ -39,7 +39,9 @@ SRC_DIR = Path(__file__).resolve().parents[1] / "src" / "a5"
 # --------------------------------------------------------------------------
 def test_registry_is_the_phase5_allowlist():
     """Allowlist de la Phase 5 : rollback + canary + deploy_image + restore_config ; les compensations n'y figurent pas (D-031)."""
-    assert set(REGISTRY) == {"rollback_deployment", "canary_rollout", "deploy_image", "restore_config"}
+    assert set(REGISTRY) == {
+        "rollback_deployment", "canary_rollout", "deploy_image", "restore_config", "rerun_ci_job",
+    }
 
 
 def test_registry_is_read_only():

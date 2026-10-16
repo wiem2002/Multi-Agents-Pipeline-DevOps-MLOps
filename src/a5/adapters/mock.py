@@ -13,12 +13,13 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 from a5.adapters.base import (
+    DryRunUnsupportedError,
     ImageNotFoundError,
     PreconditionFailedError,
     StaleFencingTokenError,
     TargetNotFoundError,
 )
-from a5.schemas import Target, TargetState
+from a5.schemas import DiffEntry, DryRunResult, Target, TargetState
 
 _OVERRIDABLE = frozenset({"image_digest", "ready_replicas", "desired_replicas"})
 """Champs que ``rollout_override`` peut altérer (simulation de readiness trompeuse)."""
@@ -41,6 +42,11 @@ def _key(t: Target | TargetState) -> str:
     return f"{t.env}/{t.namespace}/{t.deployment}"
 
 
+def _render(value: object) -> str | None:
+    """Valeur de diff : chaîne, ``None`` conservé."""
+    return None if value is None else str(value)
+
+
 def _bump(resource_version: str) -> str:
     """Incrémente une ``resourceVersion`` numérique, sinon ajoute un suffixe."""
     return str(int(resource_version) + 1) if resource_version.isdigit() else f"{resource_version}-1"
@@ -59,7 +65,13 @@ class MockInfrastructureAdapter:
         image_registry: Collection[str] | None = None,
         fail_on: Mapping[int, Exception] | None = None,
         fail_after_on: Mapping[int, Exception] | None = None,
+        dry_run_supported: bool = True,
+        dry_run_extra_targets: tuple[str, ...] = (),
+        snapshots: Mapping[str, bytes] | None = None,
     ) -> None:
+        self._dry_run_supported = dry_run_supported
+        self._dry_run_extra_targets = tuple(dry_run_extra_targets)
+        self._snapshots = dict(snapshots or {})
         self._image_registry = None if image_registry is None else frozenset(image_registry)
         self._fail_on = dict(fail_on or {})
         self._fail_after_on = dict(fail_after_on or {})
@@ -278,6 +290,32 @@ class MockInfrastructureAdapter:
             return self._commit(
                 self._with_override(restarted), MutationRecord("restart_rollout", key, target.revision, fencing_token), k
             )
+
+    def server_dry_run(self, target: Target, changes: Mapping[str, str | int | None]) -> DryRunResult:
+        """B02 : ce que l'écriture changerait, **sans rien muter** (aucun compteur de mutation, état intact)."""
+        with self._lock:
+            self._calls.append("server_dry_run")
+            if not self._dry_run_supported:
+                raise DryRunUnsupportedError("dry-run non supporté par l'API (simulé)")
+            self._check_target(target)
+            current = self._state
+            expected_rv = changes.get("resource_version")
+            if expected_rv is not None and expected_rv != current.resource_version:
+                raise PreconditionFailedError("resourceVersion modifiée : dry-run refusé")
+            diff = tuple(
+                DiffEntry(field=field, before=_render(getattr(current, field, None)), after=_render(value))
+                for field, value in changes.items()
+                if field != "resource_version"
+            )
+            return DryRunResult(changed_targets=(_key(target), *self._dry_run_extra_targets), diff=diff)
+
+    def read_snapshot(self, snapshot_ref: str) -> bytes:
+        """B04 : lecture seule d'un snapshot ; référence inconnue → ``TargetNotFoundError``."""
+        with self._lock:
+            try:
+                return self._snapshots[snapshot_ref]
+            except KeyError:
+                raise TargetNotFoundError("snapshot introuvable (simulé)") from None
 
     def set_traffic(
         self,

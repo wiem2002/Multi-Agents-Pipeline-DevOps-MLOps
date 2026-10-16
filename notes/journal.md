@@ -20,6 +20,8 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 | # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
 |---|---|---|---|---|
+| 10 | 2026-10-16 | 6c — B02 aperçu, B04 snapshot, B01 relance CI (mock) | aperçu sans écriture, snapshot vérifié par SHA-256, relance CI bornée ; 2 revues + contre-revue (2 HIGH corrigés) | 2315/2315 |
+| 9 | 2026-10-16 | 6a/6b — B05 Emergency Stop + B03 coupe-circuit | arrêt coopératif (droit distinct), coupe-circuit opt-in ; 3 revues (5 HIGH corrigés) + contre-revue (1 HIGH corrigé) | 2153/2153 |
 | 8 | 2026-10-16 | 5d — Saga S09 RESTORE_CONFIG | 2 étapes journalisées, compensation `config_revert`, reprise B08 à l'étape 2 ; architecte + 3 revues + contre-revue | 2018/2018 |
 | 7 | 2026-10-16 | 5c — Reprise B08 (`reconcile`) | réconciliation UNKNOWN, revalidation Policy, MAX_RESUMES=1 ; 3 revues, 2 MEDIUM corrigés | 1757/1757 |
 | 6 | 2026-10-16 | 5a/5b — Retries S07 + deploy S08 (mock) | retrier borné, `deploy_image`, 3 revues + contre-revue, 1 HIGH corrigé | 1698/1698 |
@@ -29,6 +31,78 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 | 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
 | 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
 | 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 10 — Phase 6c : B02 aperçu, B04 restauration depuis snapshot, B01 relance CI (2026-10-16)
+
+- **Phase :** 6, lot 6c, sur « continue » (interprété : Q3, Q4, Q5 de D-037 appliqués tels que proposés, « Proposée » ; aucun commit sans accord — 6a/6b non commités non plus).
+- **Environnement :** Windows 11 · Python 3.11.9 · base : commit `23a857d` + 6a/6b non commités.
+
+### Fait (faits constatés)
+- Spec `phase6c_spec.md` : 1ʳᵉ écriture refusée par GateGuard, détectée par le contrôle `ls` (L-003), réécrite et vérifiée avant `ecc:tdd-guide`.
+- RED (`ecc:tdd-guide`, rappels L-002 et verrou non réentrant du mock dans le prompt) : `tests/test_preview.py`, `tests/test_snapshot_restore.py`, `tests/test_ci_rerun.py` → `3 errors` (collecte) ; suite sans eux : `4 failed, 2149 passed` (énumérations figées, ajustements prévus).
+- GREEN : `Executor.preview` + `planned_changes` + `server_dry_run` (B02) ; `snapshot_ref` + `verify_snapshot` + `read_snapshot` (B04) ; `RerunCiJobAction`, `CiRun`, `src/a5/adapters/ci.py`, playbook `rerun_ci_job`, `Executor(ci=…)` (B01). 1 test de tdd-guide corrigé (retrait d'un champ avant application des overrides → `KeyError`) → `2306 passed`.
+- Revues : code (0 HIGH, 5 MEDIUM), sécurité (1 HIGH : `is_prod_deploy` auto-déclaré ; 3 MEDIUM). Correctifs en TDD (`tests/test_phase6c_review_fixes.py`, RED 8 échecs) ; contre-revue : 1 HIGH (succès périmé à l'échéance → faux RECOVERED) corrigé en TDD → [[decisions]] D-038.
+
+### Commandes lancées / sorties notables
+- `.venv\Scripts\python -m pytest -q -p no:cacheprovider` (PowerShell) :
+  ```
+  TOTAL                          2841     46    656     19    98%
+  Required test coverage of 80.0% reached. Total coverage: 98.08%
+  2315 passed in 38.39s
+  ```
+- Démo D1 : `Résultat : 9/9 scénarios conformes.` · Démo D2 : `Résultat : 6/6 scénarios conformes.`
+
+### Décisions prises
+- [[decisions]] D-038 (Proposée).
+
+### Blocages rencontrés
+- [[blockers]] B-003 : 69 refus GateGuard cumulés.
+
+### Reste à faire / prochaine session
+- Accord de commit 6a+6b+6c ; validation de D-037 (Q1, Q2, Q6) et D-038 (Q3, Q4, Q5). Phase 6 terminée côté périmètre (B05, B03, B02, B04, B01) ; B06-B10 hors périmètre.
+
+### Commit(s)
+- aucun (en attente d'accord)
+
+---
+
+## Session 9 — Phase 6a/6b : B05 Emergency Stop + B03 coupe-circuit (2026-10-16)
+
+- **Phase :** 6 (« OK commit 5d, puis go phase 6 »), lots 6a + 6b ; 6c (B02, B04, B01) en attente de validation Q3-Q5.
+- **Environnement :** Windows 11 · Python 3.11.9 · départ commit `23a857d` (5d, accord utilisateur).
+
+### Fait (faits constatés)
+- Commit `23a857d feat(a5): phase 5d - RESTORE_CONFIG saga (S09) with step journal and resume`.
+- `ecc:planner` → plan Phase 6 (lots 6a/6b/6c, questions Q1-Q6) ; Q1, Q2, Q6 appliquées en « Proposée » (D-037).
+- Spec `phase6ab_spec.md` : 1ʳᵉ écriture refusée par GateGuard, **détectée par le contrôle `ls`** (L-003) avant tout lancement d'agent ; réécrite puis vérifiée.
+- RED (`ecc:tdd-guide`, rappel L-002 dans le prompt) : `tests/test_stop.py`, `tests/test_circuit.py` → `74 failed, 1 passed, 47 errors` ; suite sans eux : `1 failed, 2017 passed` (`test_gate_check_names`).
+- GREEN : `src/a5/circuit.py`, contrats `StopRequest`/`CancelReceipt`/`StopStatus`/`CircuitState`, `Policy.verify_stop`, tables `stop_requests`/`circuits`/`circuit_events`, `Executor.request_stop`, points sûrs (avant RUNNING, paliers canary, entre étapes de saga), `Executor(circuit=…)` → `2140 passed`.
+- Incident : la suite complète a dépassé 600 s (interblocage) ; cause : un test de `test_circuit.py` lançait une exécution imbriquée depuis un crochet placé **sous** le verrou non réentrant du mock ; crochet déplacé hors du verrou (intention du test inchangée).
+- Revues : code (2 HIGH), sécurité (2 HIGH), base de données (2 HIGH) — recoupés : stop non lié à son action, essai HALF_OPEN sans issue, horodatages non normalisés UTC. Correctifs en TDD (`tests/test_phase6_review_fixes.py`, RED 12 échecs) ; contre-revue : 1 HIGH (essai lent > cooldown → 2ᵉ essai) corrigé (bail ≥ 930 s) → [[decisions]] D-037.
+
+### Commandes lancées / sorties notables
+- `.venv\Scripts\python -m pytest -q -p no:cacheprovider` (PowerShell) :
+  ```
+  TOTAL                          2578     39    588     16    98%
+  Required test coverage of 80.0% reached. Total coverage: 98.20%
+  2153 passed in 35.55s
+  ```
+- Démo D1 : `Résultat : 9/9 scénarios conformes.` · Démo D2 : `Résultat : 6/6 scénarios conformes.`
+
+### Décisions prises
+- [[decisions]] D-037 (Proposée).
+
+### Blocages rencontrés
+- [[blockers]] B-003 : 62 refus GateGuard cumulés.
+- Interblocage de test (voir ci-dessus) : résolu, cause racine identifiée.
+
+### Reste à faire / prochaine session
+- Validation Q3 (forme du dry-run), Q4 (B04 = extension de RESTORE_CONFIG), Q5 (B01 : nouvel `ActionType` RERUN_CI_JOB + mock CI) avant 6c ; accord de commit 6a/6b.
+
+### Commit(s)
+- aucun pour 6a/6b (en attente d'accord)
 
 ---
 

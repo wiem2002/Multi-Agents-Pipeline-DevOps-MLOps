@@ -161,6 +161,13 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
 
     Phase 5 (S07) : ``rng=`` (source de jitter, ex. ``FixedJitter``) et ``retry_policy=`` sont passés
     à l'``Executor`` en mots-clés **uniquement s'ils sont fournis** (jamais comme overrides d'action).
+    Phase 6b (B03) : ``circuit=`` est transmis à l'``Executor`` **uniquement s'il est fourni**. ``True`` ou un
+    ``dict`` (``threshold=``, ``window_s=``, ``cooldown_s=``) construit ``CircuitBreaker(store, clock, **dict)`` sur le
+    store de l'env ; un objet est transmis tel quel. Le coupe-circuit est exposé dans ``env.extras["circuit"]``.
+
+    Phase 6c (B01) : ``ci=`` (ex. ``MockCiAdapter``) est transmis à l'``Executor`` **uniquement s'il est fourni**
+    et exposé dans ``env.extras["ci"]``.
+
     Avec ``max_duration_s=120`` (défaut des fixtures) le budget de retry est nul (D-032) : les tests
     de retry de bout en bout surchargent ``max_duration_s`` (ex. 300).
     """
@@ -195,6 +202,8 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
         canary_metrics: Any = _UNSET,
         rng: Any = _UNSET,
         retry_policy: Any = _UNSET,
+        circuit: Any = _UNSET,
+        ci: Any = _UNSET,
         **overrides: Any,
     ) -> Env:
         n = next(counter)
@@ -236,6 +245,17 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
             extra_kwargs["rng"] = rng
         if retry_policy is not _UNSET:
             extra_kwargs["retry_policy"] = retry_policy
+        if circuit is not _UNSET:
+            if circuit is True or isinstance(circuit, dict):
+                from a5.circuit import CircuitBreaker  # paresseux : module absent en phase RED
+
+                circuit = CircuitBreaker(store, clock, **(circuit if isinstance(circuit, dict) else {}))
+            extra_kwargs["circuit"] = circuit
+            extras["circuit"] = circuit
+        if ci is not _UNSET:
+            # Phase 6c (B01) : faux service CI, transmis seulement s'il est fourni.
+            extra_kwargs["ci"] = ci
+            extras["ci"] = ci
         executor = Executor(
             policy=policy,
             infra=infra,
@@ -510,6 +530,48 @@ def hooked_config_infra(initial: TargetState | None = None, **kw: Any) -> Any:
             return self._run("restart_rollout", lambda: super(_Infra, self).restart_rollout(*args, **kwargs))
 
     return _Infra(initial if initial is not None else restore_live(), **kw)
+
+
+# --------------------------------------------------------------------------
+# Phase 6c (B01) : action RERUN_CI_JOB
+# --------------------------------------------------------------------------
+CI_REPO = "acme/prediction-api"
+CI_WORKFLOW = "ci.yml"
+CI_REF = "main"
+CI_RUN_ID = 4242
+CI_SHA = "a" * 40
+
+CI_DROP = ("rollback_revision", "rollback_digest")
+"""Champs propres au rollback, retirés d'une action RERUN_CI_JOB dérivée de ``AUTH_VALID``."""
+
+
+def ci_overrides(**extra: Any) -> dict[str, Any]:
+    """Overrides ``AUTH_VALID`` -> RERUN_CI_JOB (``target.revision = expected_current_revision``, comme la saga)."""
+    fixture = load_fixture("AUTH_VALID")
+    action = fixture.approved_action
+    target = action.target.model_dump(mode="json")
+    target["revision"] = action.expected_current_revision
+    base: dict[str, Any] = {
+        "action_type": "RERUN_CI_JOB",
+        "playbook_id": "rerun_ci_job",
+        "target": target,
+        "repo": CI_REPO,
+        "workflow": CI_WORKFLOW,
+        "ref": CI_REF,
+        "run_id": CI_RUN_ID,
+        "approved_sha": CI_SHA,
+    }
+    return {**base, **extra}
+
+
+@pytest.fixture
+def make_ci_action(make_action: Callable[..., ApprovedAction]) -> Callable[..., ApprovedAction]:
+    """``make_ci_action(**overrides)`` -> ``RerunCiJobAction`` dérivée de ``AUTH_VALID`` (sans champs de rollback)."""
+
+    def _make(**overrides: Any) -> ApprovedAction:
+        return make_action("AUTH_VALID", drop=CI_DROP, **ci_overrides(**overrides))
+
+    return _make
 
 
 @pytest.fixture

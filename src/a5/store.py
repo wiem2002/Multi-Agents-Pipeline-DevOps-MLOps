@@ -19,7 +19,7 @@ import weakref
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 from types import TracebackType
@@ -163,14 +163,49 @@ CREATE TABLE IF NOT EXISTS steps (
     updated_at        TEXT NOT NULL,
     UNIQUE (operation_id, step_no)
 );
+CREATE TABLE IF NOT EXISTS stop_requests (
+    operation_id TEXT PRIMARY KEY REFERENCES operations(operation_id),
+    stop_ref     TEXT NOT NULL,
+    requested_by TEXT NOT NULL,
+    state        TEXT NOT NULL CHECK (state IN ('REQUESTED', 'HONORED', 'NOT_HONORED')),
+    created_at   TEXT NOT NULL,
+    updated_at   TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS circuit_events (
+    family_key   TEXT NOT NULL,
+    operation_id TEXT NOT NULL,
+    outcome      TEXT NOT NULL CHECK (outcome IN ('FAILURE', 'SUCCESS')),
+    at           TEXT NOT NULL,
+    UNIQUE (family_key, operation_id, outcome)
+);
+CREATE INDEX IF NOT EXISTS circuit_events_family_at ON circuit_events(family_key, at);
+CREATE TABLE IF NOT EXISTS circuits (
+    family_key TEXT PRIMARY KEY,
+    state      TEXT NOT NULL CHECK (state IN ('CLOSED', 'OPEN', 'HALF_OPEN')),
+    opened_at  TEXT,
+    reset_at   TEXT,
+    trial_op   TEXT,
+    trial_at   TEXT
+);
 """
 
 
 def _ts(dt: datetime) -> str:
-    """Horodatage ISO 8601 ; un datetime naïf est refusé (comparaisons de TTL sûres)."""
+    """Horodatage ISO 8601 **UTC, format fixe** (microsecondes) : les comparaisons textuelles SQL sont sûres.
+
+    Un datetime naïf est refusé ; tout fuseau est converti en UTC (revue base de données, D-037).
+    """
     if dt.tzinfo is None or dt.utcoffset() is None:
         raise ValueError("datetime naïf refusé par le magasin d'état")
-    return dt.isoformat()
+    return dt.astimezone(UTC).isoformat(timespec="microseconds")
+
+
+def _parse_ts(value: str | None) -> datetime | None:
+    return datetime.fromisoformat(value) if value is not None else None
+
+
+def _opt_ts(value: datetime | None) -> str | None:
+    return _ts(value) if value is not None else None
 
 
 class SqliteStateStore:
@@ -457,6 +492,144 @@ class SqliteStateStore:
             )
             for no, name, status, rv_before, rv_after, generation in rows
         )
+
+    # ------------------------------------------------------------------ arrêt d'urgence (B05)
+    def request_stop(self, operation_id: str, stop_ref: str, requested_by: str, now: datetime) -> bool:
+        """Enregistre une demande d'arrêt ; la première gagne (idempotent). ``True`` si elle a été créée."""
+        with self._write() as conn:
+            cur = conn.execute(
+                "INSERT INTO stop_requests(operation_id, stop_ref, requested_by, state, created_at, updated_at)"
+                " VALUES (?, ?, ?, 'REQUESTED', ?, ?) ON CONFLICT(operation_id) DO NOTHING",
+                (operation_id, stop_ref, requested_by, _ts(now), _ts(now)),
+            )
+            return cur.rowcount == 1
+
+    def stop_state(self, operation_id: str) -> str | None:
+        row = self._conn().execute(
+            "SELECT state FROM stop_requests WHERE operation_id = ?", (operation_id,)
+        ).fetchone()
+        return row[0] if row is not None else None
+
+    def settle_stop(self, operation_id: str, state: str, now: datetime) -> None:
+        """``REQUESTED → HONORED | NOT_HONORED`` ; un état final n'est jamais modifié."""
+        if state not in ("HONORED", "NOT_HONORED"):
+            raise ValueError("état d'arrêt final inconnu")
+        with self._write() as conn:
+            conn.execute(
+                "UPDATE stop_requests SET state = ?, updated_at = ? WHERE operation_id = ? AND state = 'REQUESTED'",
+                (state, _ts(now), operation_id),
+            )
+
+    # ------------------------------------------------------------------ coupe-circuit (B03)
+    def circuit_row(self, family: str) -> tuple[str, datetime | None, datetime | None, str | None] | None:
+        row = self._conn().execute(
+            "SELECT state, opened_at, reset_at, trial_op FROM circuits WHERE family_key = ?", (family,)
+        ).fetchone()
+        if row is None:
+            return None
+        state, opened_at, reset_at, trial_op = row
+        return state, _parse_ts(opened_at), _parse_ts(reset_at), trial_op
+
+    def circuit_failures(self, family: str, window_start: datetime, reset_at: datetime | None) -> int:
+        """Échecs de la famille dans la fenêtre (``at > window_start``) et depuis la dernière fermeture."""
+        (count,) = self._conn().execute(
+            "SELECT COUNT(*) FROM circuit_events WHERE family_key = ? AND outcome = 'FAILURE' AND at > ?"
+            " AND (? IS NULL OR at >= ?)",
+            (family, _ts(window_start), _opt_ts(reset_at), _opt_ts(reset_at)),
+        ).fetchone()
+        return int(count)
+
+    def circuit_admit(
+        self, family: str, operation_id: str, now: datetime, cooldown: timedelta, trial_lease: timedelta | None = None
+    ) -> bool:
+        """``True`` = refusé. OPEN refroidi → HALF_OPEN avec **un** essai (transaction sérialisée).
+
+        L'essai a un bail d'un cooldown : un essai qui ne rend jamais compte (crash) n'immobilise pas la famille.
+        """
+        with self._write() as conn:
+            row = conn.execute(
+                "SELECT state, opened_at, trial_at FROM circuits WHERE family_key = ?", (family,)
+            ).fetchone()
+            if row is None or row[0] == "CLOSED":
+                return False
+            if row[0] == "HALF_OPEN":
+                trial_at = _parse_ts(row[2])
+                if trial_at is not None and now < trial_at + (trial_lease or cooldown):
+                    return True
+            else:
+                opened_at = _parse_ts(row[1])
+                if opened_at is None or now < opened_at + cooldown:
+                    return True
+            conn.execute(
+                "UPDATE circuits SET state = 'HALF_OPEN', trial_op = ?, trial_at = ? WHERE family_key = ?",
+                (operation_id, _ts(now), family),
+            )
+            return False
+
+    def operation_action_id(self, operation_id: str) -> str | None:
+        """``action_id`` d'une opération (lien d'une demande d'arrêt avec son action, B05)."""
+        row = self._conn().execute(
+            "SELECT action_id FROM operations WHERE operation_id = ?", (operation_id,)
+        ).fetchone()
+        return row[0] if row is not None else None
+
+    def circuit_record(
+        self, family: str, operation_id: str, outcome: str, now: datetime, threshold: int, window_start: datetime
+    ) -> None:
+        """Enregistre une issue ; ouvre (seuil atteint) ou conclut l'essai HALF_OPEN."""
+        with self._write() as conn:
+            # Purge : les événements hors fenêtre ne comptent plus (croissance bornée).
+            conn.execute(
+                "DELETE FROM circuit_events WHERE family_key = ? AND at <= ?", (family, _ts(window_start))
+            )
+            # Une opération compte une seule fois par issue (rejeu, réconciliation de la même opération).
+            conn.execute(
+                "INSERT INTO circuit_events(family_key, operation_id, outcome, at) VALUES (?, ?, ?, ?)"
+                " ON CONFLICT(family_key, operation_id, outcome) DO NOTHING",
+                (family, operation_id, outcome, _ts(now)),
+            )
+            row = conn.execute(
+                "SELECT state, reset_at, trial_op FROM circuits WHERE family_key = ?", (family,)
+            ).fetchone()
+            if row is not None and row[0] == "HALF_OPEN":
+                if row[2] != operation_id:
+                    return
+                if outcome == "SUCCESS":
+                    conn.execute(
+                        "UPDATE circuits SET state = 'CLOSED', opened_at = NULL, reset_at = ?, trial_op = NULL"
+                        " WHERE family_key = ?",
+                        (_ts(now), family),
+                    )
+                else:
+                    conn.execute(
+                        "UPDATE circuits SET state = 'OPEN', opened_at = ?, trial_op = NULL WHERE family_key = ?",
+                        (_ts(now), family),
+                    )
+                return
+            if outcome != "FAILURE" or (row is not None and row[0] == "OPEN"):
+                return
+            reset_at = row[1] if row is not None else None
+            (count,) = conn.execute(
+                "SELECT COUNT(*) FROM circuit_events WHERE family_key = ? AND outcome = 'FAILURE' AND at > ?"
+                " AND (? IS NULL OR at >= ?)",
+                (family, _ts(window_start), reset_at, reset_at),
+            ).fetchone()
+            if count >= threshold:
+                conn.execute(
+                    "INSERT INTO circuits(family_key, state, opened_at, reset_at, trial_op) VALUES (?, 'OPEN', ?, NULL, NULL)"
+                    " ON CONFLICT(family_key) DO UPDATE SET state = 'OPEN', opened_at = excluded.opened_at,"
+                    " trial_op = NULL",
+                    (family, _ts(now)),
+                )
+
+    def circuit_release(self, family: str, operation_id: str) -> None:
+        """Essai HALF_OPEN qui n'a pas atteint RUNNING : retour à OPEN, ``opened_at`` inchangé."""
+        with self._write() as conn:
+            conn.execute(
+                "UPDATE circuits SET state = 'OPEN', trial_op = NULL"
+                " WHERE family_key = ? AND state = 'HALF_OPEN' AND trial_op = ?",
+                (family, operation_id),
+            )
 
     # ------------------------------------------------------------------ verrous
     def acquire_lock(self, target_key: str, owner: str, ttl_s: int, now: datetime) -> int | None:

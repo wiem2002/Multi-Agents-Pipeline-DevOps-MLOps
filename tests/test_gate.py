@@ -93,6 +93,9 @@ def test_gate_check_names():
         "LOCK_LOST", "TARGET_NOT_FOUND", "DUPLICATE_IN_FLIGHT", "KEY_CONFLICT", "MAX_TARGETS",
         "PINNED_DIGEST_MISMATCH", "CANARY_NO_SLO", "COMPENSATION_NOT_ALLOWED",  # Phase 4 (D-031)
         "CONFIG_CHANGED",  # Phase 5d (D-036)
+        "CIRCUIT_OPEN",  # Phase 6b (D-037)
+        "PROD_DEPLOY_RERUN",  # Phase 6c (D-038)
+        "CI_UNAVAILABLE",  # Phase 6c, revue (D-038)
     }
 
 

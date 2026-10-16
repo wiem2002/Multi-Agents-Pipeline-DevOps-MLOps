@@ -53,6 +53,8 @@ Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] 
 | D-031 | Phase 4 : canary S03 (garde-fous prioritaires, 1 fenêtre/palier, compensation `canary_abort` préautorisée seulement) | Proposée | Plan `ecc:planner` + Moi (Claude) |
 | D-032 | Phase 4 durcie (aucun palier après expiration de l'approbation, budget S05 réservé, typage) | Proposée | Revues `ecc:*-reviewer` |
 | D-033 | Phase 5a/5b : retries bornés (transitoire seulement, jamais sur effet incertain) + déploiement vérifié ; découpage 5a-5d | Proposée ; **V2 et V4 Acceptées** (utilisateur, 2026-10-16) | Plan `ecc:planner` + Moi (Claude) |
+| D-038 | Phase 6c : B02 aperçu séparé sans écriture, B04 snapshot vérifié (SHA-256, contenu jamais exposé), B01 relance CI bornée (mock) | Proposée | Plan + revues `ecc:*-reviewer` |
+| D-037 | Phase 6a/6b : B05 arrêt coopératif (droit Policy distinct, points sûrs, jamais d'annulation rétroactive) + B03 coupe-circuit opt-in | Proposée | Plan `ecc:planner` + revues |
 | D-036 | Phase 5d : saga S09 RESTORE_CONFIG (2 étapes journalisées, `config_revert` préautorisée, reprise depuis l'étape 2) | Proposée | Plan + `ecc:architect` + revues |
 | D-035 | Phase 5c : reprise B08 (`reconcile(action)`, observation déterministe, Policy redemandée avant reprise, MAX_RESUMES=1) | Proposée | Plan + revues `ecc:*-reviewer` |
 | D-034 | Phase 5a/5b durcie (arrêt du retrier au palier ≥ 2 conservé, budget de compensation, entrées du retrier revalidées, RV obligatoire au déploiement) | Proposée | Revues `ecc:*-reviewer` |
@@ -403,6 +405,28 @@ otes` dans Obsidian.
 - **Écart avec architecture.md :** la table `steps` n'a pas les colonnes `proof` / `compensation_approved` : la preuve est `rv_after` + `generation_before`, l'autorisation de compenser vit dans l'action (D-009).
 - **Limites acceptées :** crash entre la mutation de l'étape 1 et son checkpoint DONE → DIVERGED (revue humaine) ; un redémarrage par un tiers d'exactement +1 génération est indiscernable de celui d'A5 ; la compensation ne redemande pas Policy (préautorisation de l'action, D-009) ; pas de versionnement du schéma SQLite (`user_version`) ; 2 branches défensives de `_compensate_saga` non couvertes (jugées inatteignables par la revue de code).
 - **Liens :** D-009, D-033, D-035 · [[evals]] EV-026, EV-027 · [[journal]] Session 8
+
+---
+
+## D-037 — Phase 6a/6b : B05 Emergency Stop et B03 coupe-circuit
+- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` (Q1, Q2, Q6) + revues code, sécurité, base de données (+ contre-revue)
+- **B05 :** `Executor.request_stop(StopRequest)` ; droit d'arrêt vérifié par `Policy.verify_stop` (**distinct** de l'`approval_ref`, Q1) ; la demande doit viser **l'action de la clé** (sinon `DENIED/ACTION_MISMATCH`) ; aucun appel à l'infrastructure. Arrêt coopératif aux points sûrs : avant RUNNING (clé abandonnée, `READY → CANCELLED`, 0 mutation), entre deux paliers canary, entre les étapes de la saga → `RUNNING → CANCELLED` + `STOP-HONORED` (+ `STOP-PARTIAL-STATE-LEFT` si des écritures ont eu lieu) ; **aucun** rollback ni compensation (Q6). Sans point sûr : statut réel conservé + `STOP-NOT-HONORED`. Une demande est toujours soldée (HONORED / NOT_HONORED), y compris après un refus ou une réconciliation.
+- **B03 :** `CircuitBreaker` opt-in (`Executor(circuit=…)`), famille = `action_type` + cible ; 3 échecs (FAILED, ESCALATED, HUMAN_REVIEW, UNKNOWN) en 600 s → `OPEN` (Q2) ; refus `DENIED/CIRCUIT_OPEN` **après** la porte (Policy consultée) et **avant** préflight/verrou ; après 600 s, **un** essai HALF_OPEN (bail ≥ 930 s : jamais deux essais) ; succès → CLOSED, échec → OPEN, essai sans issue comptée → libéré. Une opération compte une fois par issue ; événements hors fenêtre purgés ; panne du coupe-circuit → refus (fail closed).
+- **Store :** horodatages normalisés UTC au format fixe (comparaisons textuelles sûres, revue base de données).
+- **Limites acceptées :** pas de migration de schéma (tables nouvelles, pas de `user_version`) ; une base créée avant ce lot n'a pas `trial_at` ni la contrainte UNIQUE ; un acteur disposant d'approbations valides peut provoquer 3 échecs et suspendre une famille 600 s (déni de service borné, à surveiller) ; la Policy réelle devra lier le `stop_ref` à l'action ; pas de point sûr pendant une compensation, une vérification ou une réconciliation.
+- **À valider avant 6c :** Q3 dry-run = `Executor.preview()` séparé (sans verrou ni clé) ; Q4 B04 = extension de RESTORE_CONFIG (hash de snapshot, masquage des secrets) ; Q5 B01 = nouvel `ActionType` RERUN_CI_JOB + `ReasonCode.ALREADY_RUNNING` + mock CI.
+- **Liens :** D-002, D-009, D-036 · [[evals]] EV-033, EV-034 · [[journal]] Session 9
+
+---
+
+## D-038 — Phase 6c : B02 aperçu, B04 restauration depuis snapshot, B01 relance CI
+- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` (Q3, Q4, Q5) + revues code et sécurité (+ contre-revue)
+- **B02 (Q3) :** `Executor.preview(action)` **séparé** d'`execute` : porte complète (Policy comprise) puis `server_dry_run` ; aucune opération, clé, verrou, reçu ni mutation ; pas de cache. Refus si le dry-run touche une autre cible (`DENIED/PREVIEW_OUT_OF_SCOPE`) ; dry-run non supporté ou refusé → `INVALID`. Le diff rendu est **limité aux champs prévus** (`planned_changes`).
+- **B04 (Q4) :** extension de RESTORE_CONFIG : `snapshot_ref` optionnel ; avant toute écriture, SHA-256 du snapshot = `config_digest` ; sinon `ESCALATED/DENIED` + `SNAPSHOT-CORRUPT` / `SNAPSHOT-NOT-FOUND` / `SNAPSHOT-READ-ERROR`, 0 mutation, journal vide. Le contenu n'apparaît jamais (résultat, reçu, outbox, logs, aperçu, exceptions). Contrat du port : `apply_config` applique le contenu **adressé par son digest** (TOCTOU).
+- **B01 (Q5) :** `RerunCiJobAction` (repo/workflow/ref/run_id/approved_sha validés par motifs, aucune commande construite), port `CiAdapter` + `MockCiAdapter` (sans réseau ni token), `ReasonCode.ALREADY_RUNNING`. Refus : `is_prod_deploy` (porte, avant Policy) **et** run marqué `deploys_to_prod` **par le service CI** (source de vérité) ; run absent, SHA/workflow/ref différents, run en cours → 0 relance. Relance via le retrier S07 ; suivi toutes les 30 s jusqu'à l'échéance ; une lecture d'une tentative antérieure ne termine jamais le suivi et, à l'échéance, aucun verdict n'est tiré d'une lecture (→ `HUMAN_REVIEW/INCONCLUSIVE`). Sans adaptateur CI → refus avant verrou (`CI_UNAVAILABLE`). Point sûr B05 pendant le suivi.
+- **Coupe-circuit :** les issues **sans effet** (préconditions refusées : ALREADY_RUNNING, IMAGE-NOT-FOUND, snapshot refusé…) ne sont pas comptées comme échecs.
+- **Limites acceptées :** l'aperçu expose des détails de refus (oracle) sans limitation de débit ; un adaptateur CI réel devra valider le jeton de fencing ; un RERUN_CI_JOB en `UNKNOWN` part en revue humaine (pas de reprise automatique) ; le mock ne peut pas prouver l'absence de TOCTOU d'un adaptateur réel.
+- **Liens :** D-033, D-036, D-037 · [[evals]] EV-035, EV-036, EV-037 · [[journal]] Session 10
 
 ---
 

@@ -92,6 +92,7 @@ class ReasonCode(StrEnum):
     STOP_PENDING = "STOP_PENDING"
     INVALID = "INVALID"
     PREVIEW = "PREVIEW"
+    ALREADY_RUNNING = "ALREADY_RUNNING"
 
 
 class AuditStatus(StrEnum):
@@ -118,6 +119,7 @@ class ActionType(StrEnum):
     DEPLOY_IMAGE = "DEPLOY_IMAGE"
     CANARY_ROLLOUT = "CANARY_ROLLOUT"
     RESTORE_CONFIG = "RESTORE_CONFIG"
+    RERUN_CI_JOB = "RERUN_CI_JOB"
 
 
 # ---------------------------------------------------------------------------
@@ -394,6 +396,8 @@ class RestoreConfigAction(_ApprovedActionBase):
     """Configuration à appliquer, épinglée par l'approbation."""
     expected_config_digest: Sha256Ref
     """Configuration live attendue avant l'étape 1 (précondition ; restaurée par ``config_revert``)."""
+    snapshot_ref: IdStr | None = None
+    """B04 : snapshot source ; son SHA-256 doit égaler ``config_digest`` avant toute écriture (contenu jamais exposé)."""
 
     @model_validator(mode="after")
     def _check_config(self) -> Self:
@@ -406,8 +410,48 @@ class RestoreConfigAction(_ApprovedActionBase):
         return self
 
 
+RepoStr = Annotated[str, Field(pattern=r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")]
+"""Dépôt ``propriétaire/nom`` (ASCII, sans espace ni séparateur de commande)."""
+GitSha = Annotated[str, Field(pattern=r"^[0-9a-f]{40}$")]
+"""SHA de commit Git complet (40 hexadécimaux minuscules)."""
+
+
+class RerunCiJobAction(_ApprovedActionBase):
+    """B01 : relance d'un job CI identifié (dépôt, workflow, ref, run, SHA approuvé) ; jamais un déploiement prod."""
+
+    action_type: Literal["RERUN_CI_JOB"]
+    repo: RepoStr
+    workflow: IdStr
+    ref: IdStr
+    run_id: StrictInt = Field(ge=1)
+    approved_sha: GitSha
+    is_prod_deploy: StrictBool = False
+
+
+class CiRunStatus(StrEnum):
+    """État d'un run CI."""
+
+    QUEUED = "QUEUED"
+    IN_PROGRESS = "IN_PROGRESS"
+    COMPLETED = "COMPLETED"
+
+
+class CiRun(ContractModel):
+    """Run CI tel que lu par le port CI (B01)."""
+
+    run_id: StrictInt = Field(ge=1)
+    workflow: IdStr
+    ref: IdStr
+    sha: GitSha
+    status: CiRunStatus
+    conclusion: Literal["success", "failure", "cancelled"] | None = None
+    attempt: StrictInt = Field(ge=1)
+    deploys_to_prod: StrictBool = False
+    """Lu à la source (service CI), pas déclaré par l'approbation : un run qui déploie en prod n'est jamais relancé."""
+
+
 ApprovedAction = Annotated[
-    RollbackDeploymentAction | DeployImageAction | CanaryRolloutAction | RestoreConfigAction,
+    RollbackDeploymentAction | DeployImageAction | CanaryRolloutAction | RestoreConfigAction | RerunCiJobAction,
     Field(discriminator="action_type"),
 ]
 
@@ -772,6 +816,88 @@ class SagaOutcome(ContractModel):
     steps: tuple[SagaStepRecord, ...] = Field(max_length=2)
     failed_step: StrictInt | None = Field(default=None, ge=1, le=2)
     failure_cause: IdStr | None = None
+
+
+# ---------------------------------------------------------------------------
+# B05 Emergency Stop et B03 coupe-circuit (Phase 6, D-037)
+# ---------------------------------------------------------------------------
+class StopRequest(ContractModel):
+    """Demande d'arrêt coopératif : ``stop_ref`` est un droit d'**arrêt**, distinct de ``approval_ref``."""
+
+    action_id: ActionIdStr
+    idempotency_key: IdStr
+    stop_ref: IdStr
+    requested_by: IdStr
+
+
+class StopStatus(StrEnum):
+    """Réponse à une demande d'arrêt (jamais « annulé » pour une mutation terminée)."""
+
+    STOP_REQUESTED = "STOP_REQUESTED"
+    STOP_PENDING = "STOP_PENDING"
+    ALREADY_FINISHED = "ALREADY_FINISHED"
+    NOT_FOUND = "NOT_FOUND"
+    DENIED = "DENIED"
+
+
+class CancelReceipt(ContractModel):
+    """Reçu d'une demande d'arrêt ; ``evidence_ids`` = preuves du résultat stocké pour ALREADY_FINISHED."""
+
+    status: StopStatus
+    operation_id: IdStr | None
+    action_id: ActionIdStr
+    detail: IdStr | None = None
+    evidence_ids: tuple[IdStr, ...] = Field(default=(), max_length=64)
+
+
+DiffValue = Annotated[str, Field(max_length=200)]
+
+
+class DiffEntry(ContractModel):
+    """Une ligne de diff d'aperçu (B02) : champ, valeur live, valeur prévue (chaînes ; jamais un secret)."""
+
+    field: IdStr
+    before: DiffValue | None = None
+    after: DiffValue | None = None
+
+
+class DryRunResult(ContractModel):
+    """Réponse d'un dry-run côté serveur (B02) : cibles touchées et diff."""
+
+    changed_targets: tuple[str, ...] = Field(default=(), max_length=16)
+    diff: tuple[DiffEntry, ...] = Field(default=(), max_length=32)
+
+
+class PreviewResult(ContractModel):
+    """Aperçu (B02) : ce que l'action changerait, sans rien changer ni rien écrire."""
+
+    action_id: ActionIdStr
+    reason_code: ReasonCode
+    detail: IdStr | None = None
+    would_change: tuple[str, ...] = Field(default=(), max_length=16)
+    diff: tuple[DiffEntry, ...] = Field(default=(), max_length=32)
+
+
+class CircuitStatus(StrEnum):
+    """État d'un coupe-circuit de famille d'actions."""
+
+    CLOSED = "CLOSED"
+    OPEN = "OPEN"
+    HALF_OPEN = "HALF_OPEN"
+
+
+FamilyKey = Annotated[str, Field(pattern=r"^[A-Z_]{1,40}:[a-z0-9-]{1,63}/[a-z0-9-]{1,63}/[a-z0-9-]{1,63}$")]
+"""Famille d'actions : ``ACTION_TYPE:env/namespace/deployment``."""
+
+
+class CircuitState(ContractModel):
+    """Diagnostic d'un coupe-circuit : état, échecs dans la fenêtre, ouverture et prochain essai."""
+
+    family_key: FamilyKey
+    state: CircuitStatus
+    failures: StrictInt = Field(ge=0)
+    opened_at: UtcDatetime | None = None
+    next_check_at: UtcDatetime | None = None
 
 
 # ---------------------------------------------------------------------------
