@@ -1,0 +1,99 @@
+{
+  "fixture_id": "CANARY_BAD",
+  "description": "Canary rev19 : à 20 %, 5xx et p95 hors SLO sur 2 fenêtres ; aucune compensation préautorisée -> arrêt + escalade, pas de rollback.",
+  "now": "2026-10-16T17:30:00Z",
+  "approved_action": {
+    "schema_version": "1.0",
+    "incident_id": "INC-042",
+    "action_id": "ACT-009",
+    "action_type": "CANARY_ROLLOUT",
+    "target": {
+      "env": "staging",
+      "namespace": "mlops",
+      "deployment": "prediction-api",
+      "revision": "rev19"
+    },
+    "approval_ref": "AUTH-552",
+    "approval_expires_at": "2026-10-16T18:00:00Z",
+    "expected_current_revision": "rev18",
+    "idempotency_key": "ACT-009",
+    "max_duration_s": 600,
+    "playbook_id": "canary_rollout",
+    "scope": {
+      "envs": [
+        "staging"
+      ],
+      "namespaces": [
+        "mlops"
+      ],
+      "max_targets": 1
+    },
+    "expected_uid": "uid-prediction-api-0001",
+    "expected_resource_version": "4711",
+    "slo_targets": {
+      "max_error_rate": 0.01,
+      "max_p95_ms": 500
+    },
+    "image_digest": "sha256:10d0b9fbd5a0ae239560c9f4682396ea5577b28c92cc2f16486606e53f7f81a0",
+    "canary_plan": {
+      "steps": [
+        {
+          "percent": 5,
+          "monitor_sec": 60
+        },
+        {
+          "percent": 20,
+          "monitor_sec": 60
+        },
+        {
+          "percent": 100,
+          "monitor_sec": 120
+        }
+      ]
+    },
+    "compensation_pre_authorized": false
+  },
+  "calls": 1,
+  "live_state": {
+    "env": "staging",
+    "namespace": "mlops",
+    "deployment": "prediction-api",
+    "revision": "rev18",
+    "uid": "uid-prediction-api-0001",
+    "resource_version": "4711",
+    "available_revisions": [
+      "rev16",
+      "rev17",
+      "rev18"
+    ]
+  },
+  "policy": "valid",
+  "metrics": [
+    {
+      "samples": 60,
+      "requests": 600,
+      "error_rate": 0.004,
+      "p95_ms": 320.0
+    },
+    {
+      "samples": 60,
+      "requests": 610,
+      "error_rate": 0.08,
+      "p95_ms": 950.0
+    },
+    {
+      "samples": 60,
+      "requests": 605,
+      "error_rate": 0.09,
+      "p95_ms": 980.0
+    }
+  ],
+  "audit_available": true,
+  "expected": {
+    "status": "ESCALATED",
+    "reason_code": null,
+    "verdict": "FAILED",
+    "mutations": 2,
+    "audit_status": "DELIVERED"
+  }
+}

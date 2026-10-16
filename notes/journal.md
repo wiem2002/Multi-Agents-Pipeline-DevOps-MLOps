@@ -1,0 +1,214 @@
+---
+title: A5 — Journal de sessions
+projet: AgentDeploy
+composant: A5
+tags: [agentdeploy, a5, journal]
+---
+
+# Journal de sessions
+
+> **Rôle :** la **trace factuelle** de chaque session de travail. Ce qui s'est passé, pas ce que j'en pense.
+> **Règles :**
+> - **Append-only** : on ajoute des entrées, on ne réécrit pas l'histoire. Une erreur se corrige par une entrée de correction.
+> - **Factuel** : commandes lancées, fichiers touchés, résultats de tests **copiés tels quels** (pas résumés de mémoire). Si ce n'a pas été exécuté, ne pas écrire que c'est fait.
+> - **Les interprétations vont ailleurs** : leçons → [[learnings]] ; choix → [[decisions]] ; problèmes → [[blockers]] ; mesures → [[evals]].
+> - La plus récente session est **en haut**.
+
+Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]] · [[evals]]
+
+## Index des sessions
+
+| # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
+|---|---|---|---|---|
+| 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
+| 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
+| 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 2 — Phase 1 : contrats (2026-10-16)
+
+- **Phase :** 1 (voir [[architecture]] §14.2) · **Composants :** contrats transverses (S01–S10 consommateurs futurs)
+- **Objectif :** contrats Pydantic v2, horloge injectable, 9 fixtures chargeables, revue d'architecture.
+- **Environnement :** Windows 11 · Python 3.11.9 · pydantic 2.14.1 · pytest 8.4.2 · pytest-cov 7.1.0 · dépôt git initialisé, **aucun commit**.
+
+### Fait (faits constatés)
+- Accord utilisateur (« OK phase 1, renomme notes, ajoute pytest-cov, git init ») : `notes A5/` renommé `notes/` (D-022 Acceptée) ; `pytest-cov==7.1.0` ajouté (seuil 80 %, branches) ; `git init` → `Initialized empty Git repository in D:/A5/.git/`.
+- `ecc:planner` : plan Phase 1 (9 points à trancher) → [[decisions]] D-024.
+- `ecc:tdd-guide` : tests RED écrits seuls (3 fichiers), collecte en échec sur `ModuleNotFoundError: No module named 'a5.fixtures'` / `ImportError: cannot import name 'schemas'`.
+- 9 fixtures générées (script jetable du scratchpad, données fictives, `now = 2026-10-16T17:30:00Z`).
+- GREEN v1 : `304 passed`, couverture 100 %.
+- Revues : `ecc:architect` (0 CRITICAL, 4 HIGH : KEY_CONFLICT/BUSY sans état, audit mélangé au `reason_code`, compensation sans paramètres, COMPENSATING sans HUMAN_REVIEW), `ecc:python-reviewer` (2 HIGH : coercitions lax bool/int), `ecc:code-reviewer` (2 HIGH : `IdStr` acceptant `--all`/`..`, `params` non bornés). Tous corrigés en TDD (tests d'abord, RED constaté : `ImportError: cannot import name 'AuditStatus'`) → [[decisions]] D-025.
+- Contre-revue `ecc:code-reviewer` : 11/13 points corrigés, 0 CRITICAL/HIGH ; MEDIUM M1 (epoch en chaîne), M3 (`RecursionError`), M4 (`READY` sans sortie de refus) + L4 (horloge) corrigés en TDD (RED : `16 failed, 412 passed`).
+- `ecc:security-reviewer` et `ecc:database-reviewer` **non lancés** : pas de porte, playbook, verrou ni SQLite en Phase 1 (prévus Phase 2).
+
+### Fichiers touchés
+- `src/a5/schemas.py`, `src/a5/clock.py`, `src/a5/fixtures.py` (créés)
+- `tests/test_schemas.py`, `tests/test_clock.py`, `tests/test_fixtures.py` (créés par `tdd-guide`, complétés après revues)
+- `data/fixtures/*.json` (9 créés)
+- `pyproject.toml`, `requirements-lock.txt`, `Claude.md`, `README.md`, `.gitignore` (modifiés : pytest-cov, chemins `notes/`)
+- `notes/decisions.md` (D-022 acceptée, D-023 màj, D-024, D-025), `notes/evals.md`, `notes/blockers.md`, `notes/learnings.md` (L-002), `notes/journal.md`
+
+### Commandes lancées / sorties notables
+- GREEN v1 : `304 passed in 1.39s` · TOTAL 289 stmts, 100 %
+- après corrections de revue : `411 passed in 1.61s` · TOTAL 360 stmts, 100 %
+- après contre-revue (`.venv/Scripts/python.exe -m pytest -q`) :
+  ```
+  src\a5\schemas.py               294      0     38      0   100%
+  TOTAL                           372      0     46      0   100%
+  Required test coverage of 80.0% reached. Total coverage: 100.00%
+  429 passed in 2.28s
+  ```
+
+### Tests
+- Avant : 3/3 · Après : 429/429 · Nouveaux : `test_schemas.py`, `test_clock.py`, `test_fixtures.py` (tests de **forme** ; aucun cas EV-xxx exécuté).
+
+### Décisions prises
+- [[decisions]] D-022 (Acceptée), D-024, D-025 (Proposées).
+
+### Blocages rencontrés
+- [[blockers]] B-003 (GateGuard, 17 refus cumulés, contourné).
+- Deux erreurs d'édition par heredoc (parse bash ; `\n` transformé en vrai saut de ligne → `SyntaxError`) → [[learnings]] L-002.
+
+### Ce qui m'a surpris (→ candidat pour [[learnings]])
+- La 1ʳᵉ version « 100 % couverte » laissait passer `compensation_pre_authorized="yes"` → `True` : la couverture ne mesure pas la rigueur des types (confirme l'intérêt des revues).
+
+### Reste à faire / prochaine session
+- Valider D-024 / D-025 (notamment retrait de `health_status`, `AuditStatus`, ajouts de transitions).
+- Phase 2 — D1 (après OK).
+
+### Commit(s)
+- aucun (en attente d'accord)
+
+---
+
+## Session 1 — Phase 0 : scaffolding (2026-10-16)
+
+- **Phase :** 0 (voir [[architecture]] §14.2) · **Composants :** aucun (structure seulement)
+- **Objectif :** environnement Python reproductible + `pytest` qui s'exécute.
+- **Environnement :** Windows 11 · `py --version` → `Python 3.11.9` · Node `v22.16.0` · pas de dépôt git (pas de `git init`, en attente d'accord).
+
+### Fait (faits constatés)
+- Les 6 notes lues en entier. Constat : le vault est `D:\A5\notes A5\` et non `notes\` → [[decisions]] D-022 (renommage à valider).
+- `ecc:planner` consulté pour le plan Phase 0 ; plan retenu : pas de modules vides, versions figées, pytest strict → [[decisions]] D-023.
+- `.venv` créé (`py -3.11 -m venv .venv`) ; installation **dans le venv uniquement** : `pydantic==2.14.1`, `pytest==8.4.2` ; `pip install -e .[dev]` OK.
+- `ecc:python-reviewer` sur le scaffolding : **0 CRITICAL, 0 HIGH**, 3 MEDIUM, 7 LOW. Appliqués : version dynamique (`attr = a5.__version__`), test tautologique simplifié, comparaison `int`, marqueur `sys_platform == "win32"` sur `colorama` dans le lock, entrées `.gitignore` (`.env*`, caches). Non appliqués : hashes dans le lock (exige `pip-tools`, dépendance hors liste), retrait de `pythonpath` (gardé volontairement : pytest fonctionne même sans install éditable).
+- `Claude.md` réécrit (mission, frontière, règles, méthode ECC, protocole mémoire, commandes) ; ses 5 lignes d'origine sont reprises en pointant `notes A5/`.
+
+### Fichiers touchés
+- `pyproject.toml` (créé) — package, pins, config pytest
+- `requirements-lock.txt` (créé) — sous-dépendances figées
+- `src/a5/__init__.py`, `src/a5/adapters/__init__.py` (créés) — packages vides
+- `tests/test_smoke.py` (créé) — test de fumée
+- `data/fixtures/.gitkeep`, `demos/.gitkeep` (créés)
+- `.gitignore`, `README.md` (créés) · `Claude.md` (réécrit)
+- `notes A5/decisions.md`, `blockers.md`, `learnings.md`, `journal.md`, `evals.md` (modifiés)
+
+### Commandes lancées / sorties notables
+- `.venv\Scripts\python -m pytest -q` (PowerShell) →
+  ```
+  ...                                                                      [100%]
+  3 passed in 0.08s
+  ```
+- Après corrections de revue (`.venv/Scripts/python.exe -m pytest -q`) →
+  ```
+  ...                                                                      [100%]
+  3 passed in 0.09s
+  ```
+- `importlib.metadata.version('a5')` → `a5 version (metadata): 0.0.0`
+
+### Tests
+- Avant : 0/0 · Après : 3/3 · Nouveaux tests : `test_package_exposes_version`, `test_adapters_subpackage_importable`, `test_pydantic_major_version_is_2` (fumée, aucune logique métier).
+
+### Décisions prises
+- [[decisions]] D-022, D-023 (Proposées).
+
+### Blocages rencontrés
+- [[blockers]] B-003 (GateGuard, contourné). B-001 non observé dans cette session (pas visible depuis l'agent).
+
+### Ce qui m'a surpris (→ candidat pour [[learnings]])
+- GateGuard refuse seulement la 1ʳᵉ édition d'un fichier dans un lot parallèle → index/corps désynchronisés (→ L-001).
+
+### Reste à faire / prochaine session
+- Valider D-022 (renommer `notes A5` → `notes` ?) et D-023 (autoriser `pytest-cov` pour la couverture ≥ 80 %).
+- Phase 1 — Contrats (après OK).
+
+### Commit(s)
+- aucun (pas de dépôt git)
+
+---
+
+## Session 0 — Cadrage et mise en place (2026-10-15 soir → 2026-10-16)
+
+- **Phase :** 0 — cadrage (aucun code A5 écrit)
+- **Durée :** non consignée
+- **Objectif :** installer l'outillage mémoire et préparer le développement d'A5.
+- **Environnement :** Windows · Obsidian 1.14.4 · plugin Smart Connections (v3.1.1 affiché) · Claude Code v2.1.301 (abonnement Claude Pro, modèle Opus 5.5) · plugin ECC installé · dossier de travail `D:\A5`.
+
+### Fait (faits constatés)
+- Smart Connections ouvert dans Obsidian : pas de champ « Claude API Key » (voir [[blockers]] B-002).
+- Claude Code lancé dans `D:\PIDS5BO6` puis dans `D:\A5` ; connexion via le compte Claude Pro.
+- Message `SessionStart:startup hook error` constaté dans les deux dossiers (voir [[blockers]] B-001).
+- `/reload-plugins` dans `D:\PIDS5BO6` : « Reloaded: 2 plugins · 410 skills · 77 agents · 27 hooks · 1 plugin MCP server · 0 plugin LSP servers ».
+- Dossier A5 (`.docx`) lu en entier ; architecture réécrite dans [[architecture]].
+- Gabarits créés : [[decisions]] (21 décisions pré-remplies, **Proposées**), [[learnings]], [[blockers]], [[journal]], [[evals]].
+
+### Fichiers touchés
+- `notes/architecture.md`, `notes/decisions.md`, `notes/learnings.md`, `notes/blockers.md`, `notes/journal.md`, `notes/evals.md` (créés).
+
+### Commandes lancées / sorties notables
+- `cd D:\A5` puis `claude` (sortie : voir ci-dessus).
+
+### Tests
+- Aucun (aucun code).
+
+### Décisions prises
+- Aucune validée. 21 décisions **proposées** dans [[decisions]] (D-001 → D-021), dont 6 ajoutées par la réécriture pour lever des ambiguïtés du dossier (D-013, D-016 à D-020).
+
+### Blocages rencontrés
+- [[blockers]] B-001 (ouvert), B-002 (résolu, sans objet).
+
+### Reste à faire / prochaine session
+- Placer les 6 notes dans `D:\A5\notes\` et ouvrir ce dossier comme coffre Obsidian.
+- Créer `CLAUDE.md` à la racine (règles de mémoire).
+- Phase 0 : scaffolding (`pyproject.toml`, structure `src/a5`, pytest vert à vide).
+- Valider avec l'équipe/l'enseignante les points listés dans [[architecture]] §18.
+
+---
+
+## Gabarit — nouvelle session
+
+```markdown
+## Session N — Titre (AAAA-MM-JJ, HH:MM → HH:MM)
+
+- **Phase :** 0..7 (voir [[architecture]] §14.2) · **Composants :** S0x / B0x
+- **Objectif :** une phrase.
+- **Environnement :** OS, Python, branche/commit de départ.
+
+### Fait (faits constatés)
+- …
+
+### Fichiers touchés
+- `src/a5/...` (créé | modifié) — raison en 5 mots
+
+### Commandes lancées / sorties notables
+- `pytest -q` → coller la sortie réelle (ex. `12 passed, 1 failed`)
+
+### Tests
+- Avant : x/y · Après : x/y · Nouveaux tests : …
+
+### Décisions prises
+- [[decisions]] D-0XX (ou « aucune »)
+
+### Blocages rencontrés
+- [[blockers]] B-0XX (ou « aucun »)
+
+### Ce qui m'a surpris (→ candidat pour [[learnings]])
+- …
+
+### Reste à faire / prochaine session
+- …
+
+### Commit(s)
+- hash — message
+```

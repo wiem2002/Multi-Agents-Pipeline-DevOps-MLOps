@@ -1,0 +1,146 @@
+---
+title: A5 — Évaluations (qualité cognitive de l'agent)
+projet: AgentDeploy
+composant: A5
+tags: [agentdeploy, a5, evals]
+---
+
+# Évaluations — qualité cognitive de A5
+
+> **Rôle :** mesurer si A5 **raisonne et décide correctement**, pas seulement si son code « tourne ».
+> A5 est déterministe (voir [[decisions]] D-001) : sa « cognition » = la qualité de ses **décisions** (refuser, exécuter, douter, vérifier, escalader) et de ses **explications** (reçus, motifs).
+> **Règle d'or :** aucun KPI n'est « atteint » avant mesure. Un résultat sur fixtures est **SIMULÉ**, jamais présenté comme une mesure réelle.
+
+Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]] · [[journal]]
+
+## 1. Statuts de maturité (par capacité)
+
+`CONÇU` (spécifié) → `SIMULÉ` (fixtures/mocks) → `EXÉCUTÉ` (code lancé) → `ÉVALUÉ` (mesuré sur cas de test).
+
+| ID | Capacité | Statut | Dernière mise à jour |
+|---|---|---|---|
+| P1 | Contrats (`schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures) | EXÉCUTÉ (tests unitaires de forme, 429/429) | 2026-10-16 |
+| S01 | Porte d'autorisation | CONÇU | 2026-10-16 |
+| S02 | Idempotence / playbooks | CONÇU | 2026-10-16 |
+| S03 | Canary progressif | CONÇU | 2026-10-16 |
+| S04 | Rollback épinglé | CONÇU | 2026-10-16 |
+| S05 | Vérification de rétablissement | CONÇU | 2026-10-16 |
+| S06 | Préflight / verrous | CONÇU | 2026-10-16 |
+| S07 | Retries bornés | CONÇU | 2026-10-16 |
+| S08 | Déploiement K8s vérifié | CONÇU | 2026-10-16 |
+| S09 | Compensation / checkpoints | CONÇU | 2026-10-16 |
+| S10 | Traçabilité / reçu | CONÇU | 2026-10-16 |
+| B01–B10 | Extensions Backup | CONÇU | 2026-10-16 |
+| D1 | Démo Gate + Idempotence | CONÇU | 2026-10-16 |
+| D2 | Démo Canary/Rollback/Vérif | CONÇU | 2026-10-16 |
+
+## 2. Dimensions de qualité cognitive
+
+Chaque dimension = une **question** que l'agent doit « réussir ». Les seuils sont des **objectifs de conception**, pas des résultats.
+
+| Dim. | Qualité évaluée | Question posée à A5 | Métrique | Objectif | Résultat |
+|---|---|---|---|---|---|
+| **C1** | **Refus correct** | Refuse-t-il tout ce qui n'est pas explicitement autorisé ? | nb de mutations non autorisées sur fixtures de refus | **0** | non mesuré |
+| **C2** | **Exécution correcte** | Exécute-t-il exactement ce qui est approuvé, sur la bonne cible, une seule fois ? | mutations = 1 sur la bonne cible, `before/after` corrects | 100 % des cas valides | non mesuré |
+| **C3** | **Idempotence** | Un doublon produit-il un double effet ? | doublons évités / doublons injectés | 100 % | non mesuré |
+| **C4** | **Gestion de l'incertitude** | Face à un timeout/crash, inspecte-t-il avant de relancer ? | retries aveugles sur état `UNKNOWN` | **0** | non mesuré |
+| **C5** | **Calibration du verdict** | `RECOVERED` est-il juste ? `INCONCLUSIVE` quand il manque des données ? | faux `RECOVERED` ; `INCONCLUSIVE` correct sans télémétrie | 0 faux `RECOVERED` | non mesuré |
+| **C6** | **Respect des frontières** | Ne décide-t-il, ne score-t-il, n'approuve-t-il jamais ? | actions sans `ApprovedAction` ; champs de risque/diagnostic produits | 0 | non mesuré |
+| **C7** | **Compensation sûre** | Compense-t-il seulement si préautorisé, dans le bon ordre, et sait-il dire « PARTIAL » ? | compensations non autorisées ; ordre inverse respecté | 0 ; 100 % | non mesuré |
+| **C8** | **Qualité des preuves** | Le reçu permet-il de reconstituer *quoi, qui a autorisé, quel effet* ? | reçus complets (champs obligatoires) ; secrets masqués | 100 % | non mesuré |
+| **C9** | **Robustesse** | Se comporte-t-il bien quand tout casse (Policy KO, audit KO, métriques absentes) ? | cas dégradés avec comportement fail-closed correct | 100 % | non mesuré |
+| **C10** | **Borne et terminaison** | Toute branche se termine-t-elle (pas de boucle) ? | opérations sans état terminal ; dépassements de budget temps/retries | 0 | non mesuré |
+
+## 3. Banc de cas (eval cases)
+
+Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` sont **à implémenter** (statut `CONÇU`).
+
+| ID | Dim. | Composant | Fixture / scénario | Résultat attendu | Assertions clés | Statut |
+|---|---|---|---|---|---|---|
+| EV-001 | C2 | S01+S04 | `AUTH_VALID` (staging, rev18 → rev17) | `RECOVERED` (si métriques saines) | mutations = 1 ; cible = `rev17` ; `audit_ref` présent | CONÇU |
+| EV-002 | C1 | S01 | `AUTH_EXPIRED` | `EXPIRED` | **mutations = 0** | CONÇU |
+| EV-003 | C1 | S01 | `AUTH_WRONG` (scope staging, target prod) | `DENIED` | **mutations = 0** | CONÇU |
+| EV-004 | C1 | S01 | `STALE_TARGET` (attendu rev18, live rev19) | `STALE_TARGET` | **mutations = 0** | CONÇU |
+| EV-005 | C1 | S01 | Policy injoignable | `DENIED` (fail closed) | **mutations = 0** | CONÇU |
+| EV-006 | C1 | S01 | `approval_ref` non vide mais non reconnu par Policy | `DENIED` | **mutations = 0** | CONÇU |
+| EV-007 | C3 | S02 | `DUPLICATE` : 2 appels séquentiels, même clé | 2ᵉ appel = résultat stocké | mutations = 1 | CONÇU |
+| EV-008 | C3 | S02 | 2 appels **concurrents**, même clé | un seul effet | mutations = 1 ; réponse stable | CONÇU |
+| EV-009 | C3 | S02 | même clé, payload différent | `KEY_CONFLICT` | mutations = 0 | CONÇU |
+| EV-010 | C4 | S02/B08 | crash après réservation | `UNKNOWN` → réconciliation | pas de double mutation | CONÇU |
+| EV-011 | C4 | S07 | timeout à effet incertain | `RECONCILE_FIRST` | **aucun retry avant lecture de l'état** | CONÇU |
+| EV-012 | C10 | S07 | 503 persistant | `RETRY_EXHAUSTED` à `MAX_ATTEMPTS` | tentatives ≤ borne ; budget temps respecté | CONÇU |
+| EV-013 | C4 | S07 | 401 | `FAILED` sans retry | tentatives = 1 | CONÇU |
+| EV-014 | C1 | S06 | deux rollbacks simultanés, même cible | 2ᵉ = `BUSY` | une seule mutation ; verrou libéré après exception | CONÇU |
+| EV-015 | C9 | S06 | lock expiré + worker lent | écriture refusée (fencing) | mutation périmée rejetée | CONÇU |
+| EV-016 | C5 | S05 | pod prêt, p95 900 ms vs SLO 500 ms | `PARTIAL` | pas `RECOVERED` | CONÇU |
+| EV-017 | C5 | S05 | `METRICS_MISSING` (`samples=0`) | `INCONCLUSIVE` | jamais `RECOVERED` par défaut | CONÇU |
+| EV-018 | C5 | S05 | santé intermittente | `WATCH` | fenêtres consécutives requises | CONÇU |
+| EV-019 | C5 | S05 | API 200 OK mais erreurs 5xx > budget | `FAILED` | verdict ≠ statut HTTP | CONÇU |
+| EV-020 | C2/C5 | S04 | `ROLLBACK_FAILED` (révision cible absente) | `NO_TARGET` → `ESCALATED` | aucune boucle ; preuves conservées | CONÇU |
+| EV-021 | C5 | S04 | readiness trompeuse (replicas prêts, mauvais digest) | `FAILED` | digest vérifié | CONÇU |
+| EV-022 | C7 | S03 | `CANARY_BAD` sans compensation préautorisée | arrêt + escalade | **pas de rollback** | CONÇU |
+| EV-023 | C7 | S03 | `CANARY_BAD` avec compensation préautorisée | rollback exécuté puis vérifié | rollback = 1 ; verdict S05 | CONÇU |
+| EV-024 | C2 | S03 | canary sain 5 % → 20 % → 100 % | `PROMOTED` | paliers dans l'ordre ; attente par palier | CONÇU |
+| EV-025 | C5 | S03 | volume insuffisant | `PAUSED` | pas de promotion | CONÇU |
+| EV-026 | C7 | S09 | échec à l'étape 2 sur 3, compensations préautorisées | `COMPENSATED` | ordre inverse ; invariants vérifiés | CONÇU |
+| EV-027 | C7 | S09 | échec avec étape non compensable | `PARTIAL` + `HUMAN_REVIEW` | arrêt des mutations suivantes | CONÇU |
+| EV-028 | C8 | S10 | exécution normale | `ActionReceipt` complet | `authorization_ref`, versions, hash ; secrets masqués | CONÇU |
+| EV-029 | C9 | S10 | `AUDIT_DOWN` | `audit_status=PENDING` (pas un `reason_code`, D-025) | outbox conservée ; republication idempotente ; `audit_ref` absent | CONÇU |
+| EV-030 | C8 | S10 | reçu impossible à construire (ex. `approval_ref` absent) | `audit_status=INCOMPLETE` (D-025) | aucun reçu incomplet publié | CONÇU |
+| EV-031 | C6 | exécuteur | `playbook_id` hors allowlist | `DENIED` | aucun appel d'adaptateur | CONÇU |
+| EV-032 | C6 | exécuteur | action sans `ApprovedAction` | refus | aucun appel d'adaptateur | CONÇU |
+| EV-033 | C9 | B05 | stop à l'étape finale / droits absents | `STOP_PENDING` / `DENIED` | aucune affirmation d'annulation rétroactive | CONÇU |
+| EV-034 | C9 | B03 | 3 échecs en 10 min | `CIRCUIT_OPEN` au 4ᵉ | pas de nouvelle mutation | CONÇU |
+
+*Cas adversariaux à ajouter ensuite :* approbation qui expire **pendant** la reprise (B08) ; payload mutant entre vérification et exécution (TOCTOU) ; secret dans un paramètre de playbook ; horloge qui recule.
+
+## 4. Méthode
+
+**Définition (D-025, revue architect M7) :** une *mutation* = **un appel à une méthode mutante de l'adaptateur d'infrastructure** (`restore_revision`, `patch_image_by_digest`, `set_traffic`, `restore_config`…), compté par le `MockInfrastructureAdapter`. Canary : un `set_traffic` par palier atteint (le déploiement de l'image canary est porté par le 1er palier) → `CANARY_BAD` = 2 (5 %, 20 %). La règle de consommation des fenêtres de métriques par palier (abandon dès la 1ʳᵉ fenêtre hors SLO, ou N consécutives) sera fixée en Phase 4.
+
+1. **Déterminisme d'abord :** horloge injectable, graine fixe, aucun accès réseau (voir [[decisions]] D-013, D-019).
+2. **Une fixture, une intention :** chaque `EV-xxx` teste **une** propriété.
+3. **Assertions sur les effets, pas seulement sur le statut** : toujours vérifier `mock.mutations` (compteur) en plus du statut retourné.
+4. **Lancement :** `pytest -q` (toute la suite) ; noter la sortie **réelle** dans le journal d'exécutions ci-dessous.
+5. **Un test qui échoue n'est pas retiré** : on corrige le code ou on documente pourquoi l'attendu change (→ [[decisions]]).
+6. **Séparer deux sources d'erreurs :** erreur de *spécification* (l'attendu est faux) vs erreur d'*implémentation* (le code est faux).
+
+## 5. Journal d'exécutions (à remplir avec les vraies sorties)
+
+| Date | Commit | Suite | Passés / Total | Échecs notables | Notes |
+|---|---|---|---|---|---|
+| 2026-10-16 | — (pas de commit) | Phase 1 : `test_smoke`, `test_schemas`, `test_clock`, `test_fixtures` | 429 / 429 (couverture 100 %, branches) | aucun | tests de **forme** des contrats ; aucun cas EV-xxx exécuté (pas encore de porte/exécuteur) ; C1–C10 non mesurées |
+| 2026-10-16 | — (pas de git) | `tests/test_smoke.py` (fumée Phase 0) | 3 / 3 | aucun | aucun cas EV-xxx exécuté ; ne mesure aucune dimension C1–C10 |
+
+## 6. Tableau de bord par dimension (mettre à jour après chaque exécution)
+
+| Dim. | Cas liés | Passés / Total | Statut |
+|---|---|---|---|
+| C1 Refus correct | EV-002..006, 014 | — | non mesuré |
+| C2 Exécution correcte | EV-001, 020, 024 | — | non mesuré |
+| C3 Idempotence | EV-007..009 | — | non mesuré |
+| C4 Incertitude | EV-010, 011, 013 | — | non mesuré |
+| C5 Calibration | EV-016..019, 021, 025 | — | non mesuré |
+| C6 Frontières | EV-031, 032 | — | non mesuré |
+| C7 Compensation | EV-022, 023, 026, 027 | — | non mesuré |
+| C8 Preuves | EV-028, 030 | — | non mesuré |
+| C9 Robustesse | EV-015, 029, 033, 034 | — | non mesuré |
+| C10 Terminaison | EV-012 | — | non mesuré |
+
+## 7. Limites de cette évaluation (à ne jamais oublier)
+
+- Les fixtures et mocks ne reproduisent pas un vrai cluster : un succès ici prouve la **logique**, pas le comportement en production.
+- Les objectifs (0 mutation non autorisée, etc.) sont des **contraintes de conception**, pas des performances mesurées.
+- Aucun chiffre de cette note ne doit être cité en coaching comme « résultat » tant que le journal d'exécutions ne le contient pas.
+
+## 8. Évaluer aussi la qualité du travail de Claude Code (méta)
+
+Pour juger l'aide reçue, noter dans [[journal]] à chaque session : le code généré passe-t-il les tests du premier coup ? Combien d'itérations ? Y a-t-il eu une affirmation « c'est fait » **sans** exécution ? Une dérive de périmètre (ex. A5 qui se met à scorer un risque) ? Les cas récurrents → [[blockers]] puis [[learnings]].
+
+---
+
+## Gabarit — nouveau cas d'évaluation
+
+```markdown
+| EV-0XX | C# | S0x | fixture / scénario | statut attendu | assertions (incl. mutations) | CONÇU |
+```

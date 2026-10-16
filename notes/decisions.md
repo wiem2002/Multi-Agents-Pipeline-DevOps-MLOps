@@ -1,0 +1,269 @@
+---
+title: A5 — Décisions structurantes
+projet: AgentDeploy
+composant: A5
+tags: [agentdeploy, a5, decisions, adr]
+---
+
+# Décisions structurantes (ADR)
+
+> **Rôle :** consigner chaque choix qui structure le projet **et son pourquoi**, pour ne jamais avoir à le redécouvrir.
+> **Règle :** une décision = un choix qu'il serait coûteux de défaire (architecture, contrat, sécurité, stack, périmètre). Pas les détails de code.
+> **Règle 2 :** on ne supprime jamais une décision ; on la marque `Remplacée par D-xxx`.
+
+Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] · [[evals]]
+
+**Statuts :** `Proposée` (issue du dossier ou de la réécriture, pas encore validée par l'équipe/enseignante) → `Acceptée` → `Remplacée` / `Abandonnée`.
+**Origine :** `Dossier` (déjà dans le dossier A5) ou `Réécriture` (ajoutée pour lever une ambiguïté, à valider).
+
+## Index
+
+| ID | Titre | Statut | Origine |
+|---|---|---|---|
+| D-001 | A5 est déterministe : pas de LLM dans le chemin d'exécution | Proposée | Dossier |
+| D-002 | Fail closed partout | Proposée | Dossier |
+| D-003 | Frontière A4 / Policy-HITL / A5 | Proposée | Dossier |
+| D-004 | Playbooks en allowlist, jamais de shell libre | Proposée | Dossier |
+| D-005 | Idempotence par état durable + hash de payload | Proposée | Dossier |
+| D-006 | État `UNKNOWN` + réconciliation, pas de retry aveugle | Proposée | Dossier |
+| D-007 | `RECOVERED` seulement après vérification multi-critères | Proposée | Dossier |
+| D-008 | Rollback vers une révision épinglée, jamais « la dernière » | Proposée | Dossier |
+| D-009 | Rollback/compensation uniquement si préautorisé | Proposée | Dossier + Réécriture |
+| D-010 | MVP sur mocks ; pas de K8s réel / MCP / frontend d'abord | Proposée | Dossier |
+| D-011 | Stack MVP : Python 3.11+, Pydantic v2, SQLite, Pytest (FastAPI optionnel) | Proposée | Dossier |
+| D-012 | D1 (Gate + Idempotence) avant D2 (Canary/Rollback/Vérif) | Proposée | Dossier |
+| D-013 | Horloge et `sleep` injectables ; timestamps ISO 8601 UTC | Proposée | Réécriture |
+| D-014 | Verrou par cible avec TTL **et** fencing token | Proposée | Dossier |
+| D-015 | A5 émet l'audit via outbox ; BO05 le conserve | Proposée | Dossier |
+| D-016 | Catalogue de statuts à deux niveaux | Proposée | Réécriture |
+| D-017 | Noms de champs du contrat = ceux du JSON `ApprovedAction` | Proposée | Réécriture |
+| D-018 | Ordre du pipeline : lookup → gate → préflight → réservation | Proposée | Réécriture |
+| D-019 | Les ports (Protocols) isolent Policy, infra, métriques, audit, état | Proposée | Réécriture |
+| D-020 | Vault Obsidian = `D:\A5\notes`, mémoire pilotée par `CLAUDE.md` | Proposée | Réécriture |
+| D-021 | Vocabulaire de statut de travail : CONÇU / SIMULÉ / EXÉCUTÉ / ÉVALUÉ | Proposée | Dossier |
+| D-022 | Vault renommé `notes A5/` → `notes/` (conforme à D-020) | Acceptée | Moi (Claude) + Utilisateur |
+| D-023 | Phase 0 : dépendances figées + lockfile, pas de modules vides, pytest-cov | Proposée (pytest-cov et git init acceptés) | Moi (Claude) |
+| D-024 | Contrats Phase 1 : choix de modélisation (9 points) | Proposée (points 6-7 amendés par D-025) | Moi (Claude), plan `ecc:planner` |
+| D-025 | Contrats Phase 1 durcis après revues (types stricts, bornes, AuditStatus, CompensationStep, transitions) | Proposée | Revues `ecc:architect`, `ecc:python-reviewer`, `ecc:code-reviewer` |
+
+---
+
+## D-001 — A5 est déterministe : pas de LLM dans le chemin d'exécution
+- **Statut :** Proposée · **Origine :** Dossier
+- **Contexte :** A5 est le seul agent qui modifie réellement l'infrastructure.
+- **Décision :** le chemin d'exécution (vérification, mutation, vérification de rétablissement) est du code déterministe : fonctions, if/else, machines à états. Un LLM peut au plus *expliquer* ; il ne décide ni n'exécute.
+- **Pourquoi :** une action à effet réel doit être bornée, reproductible et vérifiable. Un LLM peut inventer une commande ou une autorisation.
+- **Alternatives écartées :** LLM avec shell libre (trop de pouvoir, pas de garantie de portée) ; LLM qui choisit la remédiation (c'est le rôle de A2/A4).
+- **Conséquences :** pas de dépendance à une API de modèle pour A5 ; tests entièrement déterministes ; l'explicabilité vient des reçus, pas d'un texte généré.
+- **Source :** dossier §04 (« Une nuance »), §07, §11.
+
+## D-002 — Fail closed partout
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** Policy indisponible, approbation invalide, expirée ou ambiguë → `DENIED`/attente. Jamais de mode permissif ni de contournement.
+- **Pourquoi :** une panne du service d'approbation ne doit jamais devenir une autorisation implicite.
+- **Alternatives écartées :** « désactiver Policy si le service est en panne ».
+- **Conséquences :** test dédié « Policy injoignable → zéro mutation » ; le `FakePolicyService` doit savoir être injoignable.
+- **Source :** dossier §03 (invariants), §07.
+
+## D-003 — Frontière A4 / Policy-HITL / A5
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** A5 ne choisit pas le plan, ne calcule pas le risque, ne produit pas d'approbation, ne stocke pas l'historique de conformité. Il applique, refuse toute déviation, réconcilie, prouve.
+- **Pourquoi :** éviter la duplication de A4/BO05 et les failles où l'exécuteur s'auto-autorise.
+- **Conséquences :** si une fonctionnalité demande de « décider » ou « scorer », elle n'appartient pas à A5. Toute action entrante exige un `ApprovedAction`.
+- **Source :** dossier §02, §07.
+
+## D-004 — Playbooks en allowlist, jamais de shell libre
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** registre fermé de playbooks (fonctions Python typées). Un `playbook_id` inconnu → `DENIED`. Aucune commande construite à partir d'une sortie de LLM.
+- **Pourquoi :** privilèges minimaux, surface d'attaque réduite, comportement auditable.
+- **Alternatives écartées :** `kubectl` arbitraire ; commande générée dynamiquement.
+- **Source :** dossier §03, S02, S08.
+
+## D-005 — Idempotence par état durable + hash de payload
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** table de clés avec contrainte `UNIQUE(key)` + hash du payload. Même clé + même hash → résultat stocké ; même clé + hash différent → `KEY_CONFLICT`.
+- **Pourquoi :** une retransmission ou un timeout ne doit pas produire un double effet.
+- **Limite assumée :** un verrou/une clé ne garantissent pas l'exactly-once physique → réconciliation avec l'état réel (D-006).
+- **Source :** dossier S02.
+
+## D-006 — État `UNKNOWN` + réconciliation, pas de retry aveugle
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** après un timeout/crash, l'opération passe en `UNKNOWN`, puis `RECONCILING` (lecture de l'état réel). Reprise seulement des étapes non exécutées, sinon `HUMAN_REVIEW`.
+- **Pourquoi :** l'appel a pu être exécuté malgré l'absence de réponse.
+- **Source :** dossier §03, S07, B08.
+
+## D-007 — `RECOVERED` seulement après vérification multi-critères
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** « action exécutée » ≠ « incident résolu ». `RECOVERED` exige readiness, 5xx, p95, replicas (et test métier si possible) **sur des fenêtres consécutives**. Télémétrie absente → `INCONCLUSIVE`, jamais `RECOVERED` par défaut.
+- **Pourquoi :** HTTP 200 / job `completed` n'implique pas le respect du SLO.
+- **Conséquences :** deux badges distincts dans l'UI ; fixture `METRICS_MISSING`.
+- **Source :** dossier §03, S05.
+
+## D-008 — Rollback vers une révision épinglée, jamais « la dernière »
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** le rollback vise `rollback_revision`/digest explicitement approuvé et vérifié ; jamais « l'avant-dernière version ».
+- **Pourquoi :** « dernière » ne veut pas dire « saine ».
+- **Source :** dossier S04, §07.
+
+## D-009 — Rollback/compensation uniquement si préautorisé
+- **Statut :** Proposée · **Origine :** Dossier + Réécriture
+- **Contexte :** le schéma global d'AgentDeploy mentionne « Rollback automatique » ; le dossier exige une autorisation préexistante.
+- **Décision :** « automatique » = exécuté sans intervention humaine **mais seulement** si l'`ApprovedAction` contient une autorisation explicite de compensation (`compensation_pre_authorized`). Sinon : arrêt + escalade.
+- **Pourquoi :** une compensation est elle-même une mutation ; elle doit être autorisée.
+- **Conséquences :** test « canary dégradé sans permission de compensation → pas de rollback ».
+- **Source :** dossier S03, S09, §03 ; schéma d'architecture globale.
+
+## D-010 — MVP sur mocks ; pas de K8s réel / MCP / frontend d'abord
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** `MockInfrastructureAdapter`, fake Prometheus, fake Policy. Kubernetes réel (kind), MCP et UI complète viennent **après** D1 et D2, et seulement si justifiés.
+- **Pourquoi :** maîtriser la logique avant l'intégration ; aucune dépendance bloquante sur les autres membres ; aucune clé cloud personnelle.
+- **Source :** dossier §08, §09.
+
+## D-011 — Stack MVP : Python 3.11+, Pydantic v2, SQLite, Pytest (FastAPI optionnel)
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** voir [[architecture]] §16. SQLite mono-processus en démo ; PostgreSQL + verrou distribué seulement si multi-workers.
+- **Pourquoi :** installation simple, reproductible sous Windows, suffisante pour prouver la logique.
+- **À réévaluer si :** plusieurs workers concurrents, ou intégration réelle demandée.
+
+## D-012 — D1 avant D2
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** livrer D1 (Gate + Idempotence) complète avec journaux et tests, puis D2 (Canary / Rollback / Vérification).
+- **Pourquoi :** D1 contient le cœur de sécurité ; D2 en dépend.
+- **Source :** dossier §08.
+
+## D-013 — Horloge et `sleep` injectables ; timestamps ISO 8601 UTC
+- **Statut :** Proposée · **Origine :** Réécriture
+- **Décision :** aucune lecture directe de l'heure système dans la logique ; un port `Clock` (`now()`, `sleep()`).
+- **Pourquoi :** tester expiration, TTL de verrou, backoff et fenêtres de stabilisation de façon déterministe et rapide.
+- **Conséquences :** toutes les fixtures datées sont relatives à l'horloge de test.
+
+## D-014 — Verrou par cible avec TTL et fencing token
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** verrou atomique par cible, TTL, **et** jeton de fencing monotone vérifié à l'écriture.
+- **Pourquoi :** un TTL seul ne garantit pas la sûreté (un worker lent peut écrire après expiration).
+- **Source :** dossier S06 (limite).
+
+## D-015 — A5 émet l'audit via outbox ; BO05 le conserve
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** reçu canonique + hash, secrets masqués, publication idempotente, **outbox durable** si BO05 est indisponible (`AUDIT_PENDING`).
+- **Pourquoi :** ne jamais perdre la trace d'une mutation ; ne pas empiéter sur la gouvernance BO05.
+- **Source :** dossier S10, §09.
+
+## D-016 — Catalogue de statuts à deux niveaux
+- **Statut :** Proposée · **Origine :** Réécriture
+- **Contexte :** les fiches emploient des valeurs de retour variées (`STALE` / `STALE_TARGET`, `ESCALATE` / `ESCALATED`…).
+- **Décision :** (a) statut de cycle de vie d'opération (machine à états) ; (b) verdict de rétablissement (S05) ; (c) `reason_code` pour les refus/résultats spécialisés. Voir [[architecture]] §4.4.
+- **Pourquoi :** éviter un seul `enum` fourre-tout et des états incohérents entre composants.
+- **À valider :** avec l'équipe (impact sur le contrat `ActionResult`).
+
+## D-017 — Noms de champs du contrat = ceux du JSON `ApprovedAction`
+- **Statut :** Proposée · **Origine :** Réécriture
+- **Contexte :** JSON : `approval_ref`, `approval_expires_at`, `expected_current_revision` ; pseudocodes : `authorization_ref`, `expires_at`, `expected_revision`.
+- **Décision :** retenir les noms du JSON de contrat ; les pseudocodes sont adaptés.
+- **Pourquoi :** le JSON est le contrat partagé avec Policy/orchestrateur ; les pseudocodes sont illustratifs.
+- **À valider :** avec l'équipe avant de figer `schema_version = "1.0"`.
+
+## D-018 — Ordre du pipeline : lookup → gate → préflight → réservation
+- **Statut :** Proposée · **Origine :** Réécriture
+- **Décision :** (1) schéma ; (2) lookup d'idempotence en lecture seule (renvoie un résultat déjà `COMPLETED`) ; (3) porte S01 ; (4) préflight S06 + verrou ; (5) réservation atomique de la clé ; (6) exécution.
+- **Pourquoi :** un doublon tardif doit renvoyer le résultat précédent sans mutation, même si l'approbation a expiré entre-temps ; la réservation atomique reste le garde-fou contre la concurrence.
+- **Question ouverte :** un refus est-il stocké sous la clé ? Position actuelle : non (seules les opérations arrivées à `READY` réservent la clé).
+- **À valider :** voir [[architecture]] §18.
+
+## D-019 — Les ports isolent Policy, infra, métriques, audit, état
+- **Statut :** Proposée · **Origine :** Réécriture
+- **Décision :** `PolicyService`, `InfraAdapter`, `MetricsSource`, `AuditSink`, `StateStore`, `Clock` sont des `Protocol` Python ; le MVP fournit des implémentations fake/mock.
+- **Pourquoi :** autonomie vis-à-vis des autres agents ; passage à l'API réelle = changer l'implémentation, pas la logique.
+- **Conséquence clé :** le mock expose un **compteur de mutations** → preuve « zéro mutation » sur les refus.
+
+## D-020 — Vault Obsidian = `D:\A5\notes`, mémoire pilotée par `CLAUDE.md`
+- **Statut :** Proposée · **Origine :** Réécriture
+- **Décision :** les 6 notes (`architecture`, `decisions`, `learnings`, `blockers`, `journal`, `evals`) vivent dans `notes/` du projet ; `CLAUDE.md` impose de les lire en début de session et de les mettre à jour en fin de phase.
+- **Pourquoi :** Obsidian et Claude Code partagent le même dossier ; la mémoire persiste entre sessions.
+- **Alternatives :** vault externe + `--add-dir` ; projet entier comme vault (pollue les index Smart Connections).
+
+## D-021 — Vocabulaire de statut de travail : CONÇU / SIMULÉ / EXÉCUTÉ / ÉVALUÉ
+- **Statut :** Proposée · **Origine :** Dossier
+- **Décision :** toute capacité porte l'un de ces statuts, suivi dans [[evals]]. Un résultat SIMULÉ n'est jamais présenté comme mesure réelle.
+- **Pourquoi :** honnêteté académique et technique ; éviter de revendiquer des KPI non mesurés.
+
+## D-022 — Vault renommé `notes A5/` → `notes/` (conforme à D-020)
+- **Statut :** Acceptée (2026-10-16, utilisateur : « renomme notes »)
+- **Résultat :** dossier renommé `notes/` (`.obsidian` inclus) ; `Claude.md`, `README.md`, `.gitignore` remis sur `notes/`. Rouvrir le coffre depuis `D:\A5
+otes` dans Obsidian.
+- **Date :** 2026-10-16 · **Origine :** Moi (Claude)
+- **Contexte :** D-020, [[architecture]] §13 et l'ancien `Claude.md` parlent de `D:\A5\notes\` ; le vault réel est `D:\A5\notes A5\` (avec espace).
+- **Décision (provisoire) :** ne rien renommer sans accord ; `Claude.md` pointe vers `notes A5/`. **Option recommandée à valider :** renommer en `notes/` (depuis Obsidian, coffre fermé), puis remettre `Claude.md` et `.gitignore` sur `notes/`.
+- **Pourquoi :** un espace dans un chemin impose des guillemets partout (PowerShell, scripts) — source d'erreurs ; renommer un coffre Obsidian ouvert peut casser son état.
+- **Alternatives écartées :** renommer d'autorité (interdit sans accord) ; corriger `architecture.md` §13 (inutile si le renommage est accepté).
+- **À réévaluer si :** l'utilisateur décide de garder `notes A5/` → alors corriger D-020 et §13.
+- **Liens :** [[journal]] Session 1 · D-020
+
+## D-023 — Phase 0 : dépendances figées + lockfile, pas de modules vides
+- **Statut :** Proposée
+- **Date :** 2026-10-16 · **Origine :** Moi (Claude), plan `ecc:planner`
+- **Contexte :** Phase 0 = scaffolding ; l'arborescence §13 liste ~15 modules.
+- **Décision :** `pyproject.toml` fige `pydantic==2.14.1` (runtime) et `pytest==8.4.2` (extra `dev`) ; sous-dépendances figées dans `requirements-lock.txt` (`pip freeze --exclude-editable`). On ne crée que `src/a5/__init__.py` et `src/a5/adapters/__init__.py` ; chaque module métier naît dans sa phase avec ses tests. Pytest strict : `--strict-markers --strict-config`, `xfail_strict`, `filterwarnings=error`.
+- **Pourquoi :** des fichiers vides donneraient une fausse impression d'avancement (contraire à D-021) ; versions figées = reproductibilité.
+- **Alternatives écartées :** créer tous les modules vides de §13 ; `pytest-cov` dès maintenant (dépendance hors liste → accord requis, voir question ouverte ci-dessous).
+- **Conséquences :** `pytest-cov==7.1.0` ajouté à l'extra `dev` (accord utilisateur 2026-10-16) ; `--cov=a5`, couverture de branches, `fail_under = 80`. `git init` fait (accord utilisateur) ; **aucun commit sans accord**. Un avertissement d'une dépendance fera échouer la suite : on l'ignorera ponctuellement, jamais globalement.
+- **Liens :** [[architecture]] §13, §16 · D-011 · [[journal]] Session 1
+
+## D-024 — Contrats Phase 1 : choix de modélisation
+- **Statut :** Proposée
+- **Date :** 2026-10-16 · **Origine :** Moi (Claude), plan `ecc:planner`
+- **Contexte :** [[architecture]] §4 donne des contrats « illustratifs, à stabiliser » ; il faut des choix précis pour coder `schemas.py`.
+- **Principe directeur :** **le schéma valide la forme, jamais la décision.** `AUTH_WRONG`, `AUTH_EXPIRED`, `STALE_TARGET` passent le schéma ; c'est la porte (Phase 2) qui les refuse → les tests « zéro mutation » portent bien sur la porte.
+- **Décisions :**
+  1. `ActionType` limité à 4 valeurs (`ROLLBACK_DEPLOYMENT`, `DEPLOY_IMAGE`, `CANARY_ROLLOUT`, `RESTORE_CONFIG`) ; `RERUN_CI_JOB`/`MODEL_ROLLBACK`/`FAILOVER` ajoutés avec B01/B09/B10. Discriminant inconnu → rejet (fail closed).
+  2. Bornes : `max_duration_s` ∈ [1, 900] ; `scope.max_targets` ∈ [1, 10].
+  3. Datetime naïf → rejet ; offset non UTC → **normalisé** en UTC (hash stable).
+  4. `scope` obligatoire et contient **`envs`** (ajout) + `namespaces` + `max_targets` — sans `envs`, `AUTH_WRONG` (staging vs production) n'est pas exprimable.
+  5. `rollback_revision` doit être égal à `target.revision` et différent de `expected_current_revision`.
+  6. `ActionResult` : `health_status` (§4.2) remplacé par `verdict: RecoveryVerdict` + `reason_code` séparés (D-016) ; `RECOVERED` ⇒ verdict `RECOVERED` ; `DENIED/EXPIRED/STALE_TARGET` ⇒ `reason_code` obligatoire. `NOT_FOUND` fusionné dans `NO_TARGET`. `STALE` (préflight) et `STALE_TARGET` (reason_code) coexistent.
+  7. Machine à états §5 appliquée à l'identique **+ `VERIFYING → HUMAN_REVIEW`** (correction d'incohérence : §15 exige `INCONCLUSIVE / HUMAN_REVIEW` quand les métriques manquent, le diagramme ne le permettait pas). `RECONCILING→VERIFYING` et `VALIDATING→CANCELLED` **non** ajoutés.
+  8. `params` : dict de scalaires (str/int/bool) ; gel Pydantic superficiel accepté, intégrité protégée par `payload_hash` (sha256 du JSON canonique, clés triées).
+  9. `FakeClock` et le loader de fixtures vivent dans `src/` (les démos en ont besoin) ; le loader n'accepte que les 9 noms connus (pas de chemin arbitraire).
+- **Question ouverte (Phase 2) :** `expected_uid`/`expected_resource_version` optionnels dans le schéma ; le préflight doit-il refuser (fail closed) s'ils sont absents ? Proposition : oui pour `DEPLOY_IMAGE`/`CANARY_ROLLOUT` (déjà obligatoire pour `DEPLOY_IMAGE`), à trancher pour les autres.
+- **Conséquences :** contrat `ActionResult` à faire valider par l'équipe (retrait de `health_status`).
+- **Liens :** [[architecture]] §4, §5, §15, §18 · D-007, D-016, D-017 · [[journal]] Session 2
+
+## D-025 — Contrats Phase 1 durcis après revues
+- **Statut :** Proposée
+- **Date :** 2026-10-16 · **Origine :** revues `ecc:architect` (4 HIGH), `ecc:python-reviewer` (2 HIGH), `ecc:code-reviewer` (2 HIGH)
+- **Contexte :** la 1ʳᵉ version des contrats (304 tests verts) laissait passer des coercitions silencieuses, des identifiants dangereux, des entrées non bornées, et quatre trous de contrat qui auraient imposé une rupture en Phase 2.
+- **Décisions — sécurité de la forme :**
+  1. **Types stricts** : `StrictInt`/`StrictBool` pour tous les entiers/booléens de contrat (`"yes"`, `1`, `True`, `"120"`, `120.0` refusés là où ils changeraient le sens) ; datetime ISO 8601 seulement (epoch refusé) ; dépassement de plage → `ValidationError` (jamais `OverflowError`) ; floats finis, `-0.0` normalisé.
+  2. **Identifiants** : `IdStr` commence par un alphanumérique (`--all`, `-`, `.`, `..` refusés) ; `env`/`namespace`/`deployment` = DNS-1123.
+  3. **Bornes** : `params` ≤ 32 entrées, clés `^[a-z][a-z0-9_]{0,63}$`, chaînes ASCII imprimables ≤ 256, entiers ±1e9 ; tailles max sur toutes les collections ; doublons refusés dans `scope` ; `monitor_sec` ≤ 900 et Σ`monitor_sec` ≤ `max_duration_s`. *La liste blanche des clés par playbook reste en Phase 2.*
+  4. **JSON** : clés dupliquées refusées (`DuplicateKeyError`), pour l'action comme pour les fixtures.
+  5. **Erreurs** : `hide_input_in_errors=True` — les valeurs reçues ne sont pas recopiées dans les messages (logs).
+  6. **`payload_hash`** revalide l'objet (un `model_construct` non conforme lève) et exclut les valeurs par défaut (ajout futur d'un champ optionnel ⇒ hash inchangé, pas de faux `KEY_CONFLICT`). *Limite assumée :* `params` reste un dict mutable ; la porte S01 calcule le hash une fois et le fige dans `ExecutionPermit` (Phase 2 : revérifier avant mutation).
+- **Décisions — contrat (amendent D-024 points 6-7) :**
+  7. **`AuditStatus`** (`DELIVERED`/`PENDING`/`INCOMPLETE`) séparé de `reason_code` ; `AUDIT_PENDING`/`AUDIT_INCOMPLETE` retirés de `ReasonCode` (15 valeurs) ; `audit_ref` présent ⇔ `DELIVERED`. EV-030 devient : reçu impossible à construire ⇒ `audit_status=INCOMPLETE`.
+  8. **`ActionResult`** gagne `idempotency_key` (obligatoire), `correlation_id`, `audit_status` (obligatoire) ; RECOVERED ⇔ verdict RECOVERED (dans les deux sens) ; un refus a un `reason_code` et **pas** de verdict. `ActionReceipt` : refus ⇒ `reason_code`.
+  9. **`ExecutionPermit`** gagne `incident_id` et `approval_expires_at` (revérifier l'expiration juste avant RUNNING).
+  10. **`CompensationStep(playbook_id, params)`** remplace les chaînes (ex. rollback vers `rev18` en compensation d'un canary).
+  11. **`MetricsSample`** déplacé dans `schemas.py` (type de retour du port `MetricsSource`).
+  12. **Machine à états** : `VALIDATING` couvre §6 étapes 3-5 → `BUSY`/`KEY_CONFLICT` sortent en `DENIED` + `reason_code` ; ajout `RECONCILING → VERIFYING` (effet constaté appliqué : vérifier sans re-muter) ; ajout `COMPENSATING → HUMAN_REVIEW` (la vérification post-compensation reste dans `COMPENSATING`).
+  13. **Contre-revue `ecc:code-reviewer`** (11/13 corrigés, 0 CRITICAL/HIGH ; MEDIUM traités) : datetime = **chaîne ISO 8601 complète avec fuseau** ou `datetime` aware (l'epoch en chaîne `"1760000000"` est refusé) ; `loads_strict_json` borne la taille (1 Mo) et convertit `RecursionError` en `ValueError` ; **`READY → {EXPIRED, DENIED, CANCELLED}`** ajoutés (revérification juste avant RUNNING) ; `FakeClock` refuse booléen et dépassement de plage sans muter. *Non traités (LOW, assumés)* : `e.errors()`/`e.json()` exposent encore l'entrée → les appelants utiliseront `include_input=False` ; `DnsLabel` refuse les points dans `deployment` (sous-domaine DNS-1123 autorisé par K8s) — suffisant pour la démo.
+- **À trancher plus tard (non codé) :** table verdict → statut en Phase 3 (proposition : `PARTIAL`→`HUMAN_REVIEW`, `WATCH`→`HUMAN_REVIEW` à l'échéance de `max_duration_s`, `INCONCLUSIVE`→`HUMAN_REVIEW`, `FAILED`→`FAILED`) ; `expected_uid`/`expected_resource_version` obligatoires au préflight (fail closed) pour quels types ; dernier palier canary forcé à 100 % (règle conservée, à confirmer avec Policy).
+- **Écart avec [[architecture]] §4.2/§4.4 :** `health_status` et `AUDIT_*` en `reason_code` sont remplacés — non reporté dans `architecture.md` (choix de conception, pas incohérence) ; à valider avec l'équipe.
+- **Liens :** D-002, D-009, D-016, D-024 · [[evals]] EV-009, EV-014, EV-023, EV-027, EV-029, EV-030 · [[journal]] Session 2
+
+---
+
+## Gabarit — nouvelle décision
+
+```markdown
+## D-0XX — Titre court (verbe + objet)
+- **Statut :** Proposée | Acceptée | Remplacée par D-0YY | Abandonnée
+- **Date :** AAAA-MM-JJ · **Origine :** Dossier | Réécriture | Moi | Équipe | Enseignante
+- **Contexte :** quel problème / quelle contrainte force un choix ?
+- **Décision :** ce qu'on fait, en une ou deux phrases.
+- **Pourquoi :** les raisons (pas seulement le « quoi »).
+- **Alternatives écartées :** option → pourquoi pas.
+- **Conséquences :** ce que ça change / ce que ça coûte / ce qu'il faut tester.
+- **À réévaluer si :** condition de remise en cause.
+- **Liens :** [[architecture]] §x · [[journal]] AAAA-MM-JJ · commit/PR
+```
