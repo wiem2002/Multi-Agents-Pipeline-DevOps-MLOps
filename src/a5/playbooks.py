@@ -10,8 +10,6 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
-from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import TimeoutError as FutureTimeoutError
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -27,8 +25,9 @@ from a5.adapters.base import (
     TargetNotFoundError,
 )
 from a5.adapters.ci import CiAdapter
-from a5.llm import CanaryAdvice, CanaryContext, LlmAdvisor
 from a5.clock import Clock
+from a5.llm import LLM_TIMEOUT_S as LLM_TIMEOUT_S  # réexporté (délai partagé, défini dans a5.llm)
+from a5.llm import CanaryAdvice, CanaryContext, GuardedAdvisor, LlmAdvisor
 from a5.retry import Retrier, RetryAbortedError, RetryExhaustedError
 from a5.saga import StepJournal
 from a5.schemas import (
@@ -106,29 +105,21 @@ def _never() -> bool:
     return False
 
 
-LLM_TIMEOUT_S = 20.0
-"""Délai maximal (temps réel) d'un conseil LLM : au-delà, décision déterministe (le canary n'est jamais gelé)."""
+def _consult_advisor(
+    advisor: LlmAdvisor | GuardedAdvisor, build: Callable[[], CanaryContext]
+) -> CanaryAdvice | None:
+    """Conseil LLM borné ; contexte invalide, panne, délai dépassé, LLM occupé, sortie invalide → ``None``.
 
-
-def _consult_advisor(advisor: LlmAdvisor, build: Callable[[], CanaryContext]) -> CanaryAdvice | None:
-    """Conseil LLM borné ; contexte invalide, panne, délai dépassé, sortie invalide → ``None`` (déterministe)."""
+    L'exécuteur fournit un ``GuardedAdvisor`` partagé (un seul appel à la fois) ; un advisor brut est gardé
+    pour cet appel seulement.
+    """
     try:
         context = build()
     except Exception:  # noqa: BLE001 - contexte hors bornes : le LLM n'est pas consulté
         _log.warning("contexte du conseiller LLM invalide, décision déterministe appliquée", exc_info=True)
         return None
-    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="a5-llm")
-    try:
-        advice = pool.submit(advisor.advise_canary, context).result(timeout=LLM_TIMEOUT_S)
-    except FutureTimeoutError:
-        _log.warning("conseiller LLM trop lent (> %s s), décision déterministe appliquée", LLM_TIMEOUT_S)
-        return None
-    except Exception:  # noqa: BLE001 - LLM indisponible : jamais bloquant, jamais décisionnaire
-        _log.warning("conseiller LLM indisponible, décision déterministe appliquée", exc_info=True)
-        return None
-    finally:
-        pool.shutdown(wait=False, cancel_futures=True)
-    return advice if isinstance(advice, CanaryAdvice) else None
+    guard = advisor if isinstance(advisor, GuardedAdvisor) else GuardedAdvisor(advisor)
+    return guard.advise_canary(context)
 
 
 @dataclass(frozen=True)
@@ -144,11 +135,11 @@ class PlaybookContext:
     resume_from: int = 1
     """Étape de reprise d'une saga (B08) : 1 = depuis le début, 2 = redémarrage seul."""
     stop_requested: Callable[[], bool] = _never
-    ci: CiAdapter | None = None
-    advisor: LlmAdvisor | None = None
-    """D-039 : LLM conseiller (canary seulement) ; il ne peut que mettre en pause un palier jugé sain."""
-    """B01 : port CI (absent → la relance CI est refusée avant tout appel)."""
     """Arrêt d'urgence demandé (B05), consulté aux points sûrs seulement."""
+    ci: CiAdapter | None = None
+    """B01 : port CI (absent → la relance CI est refusée avant tout appel)."""
+    advisor: LlmAdvisor | GuardedAdvisor | None = None
+    """D-039 : LLM conseiller (canary seulement) ; il ne peut que mettre en pause un palier jugé sain."""
 
 
 def _write(ctx: PlaybookContext | None, operation: str, fn: Callable[[], _T]) -> _T:
@@ -354,7 +345,8 @@ def canary_rollout(
                 )
             ))
             if advice is None:
-                evidence.append("LLM-UNAVAILABLE")
+                if "LLM-UNAVAILABLE" not in evidence:  # une fois par exécution : budget de 64 preuves
+                    evidence.append("LLM-UNAVAILABLE")
             elif advice.decision == "PAUSE":
                 evidence.append("LLM-PAUSE")
                 decision = CanaryDecision.PAUSED

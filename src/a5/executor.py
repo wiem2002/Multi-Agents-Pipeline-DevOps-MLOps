@@ -23,7 +23,7 @@ from typing import Any, get_args
 
 from a5 import playbooks, saga
 from a5.health import REQUIRED_WINDOWS, STABILIZATION_S, WINDOW_S, MetricsSource
-from a5.llm import IncidentReport, LlmAdvisor, ReportContext, template_report
+from a5.llm import GuardedAdvisor, IncidentReport, LlmAdvisor, ReportContext, template_report
 from a5.adapters.base import (
     AccessDeniedError,
     DryRunUnsupportedError,
@@ -192,9 +192,10 @@ class Executor:
         retry_policy: RetryPolicy | None = None,
         circuit: CircuitBreaker | None = None,
         ci: CiAdapter | None = None,
-        advisor: LlmAdvisor | None = None,
+        advisor: LlmAdvisor | GuardedAdvisor | None = None,
     ) -> None:
-        self._advisor = advisor
+        # D-039 : un seul garde par exécuteur → jamais deux générations LLM simultanées sur le même modèle.
+        self._advisor = advisor if advisor is None or isinstance(advisor, GuardedAdvisor) else GuardedAdvisor(advisor)
         self._ci = ci
         self._circuit = circuit
         self._metrics = metrics
@@ -282,18 +283,13 @@ class Executor:
     def explain(self, result: ActionResult) -> IncidentReport:
         """Rapport d'incident pour les humains et les autres agents ; n'écrit rien, ne modifie pas le résultat.
 
-        Le LLM ne reçoit que des codes et identifiants (jamais de paramètres d'action) ; panne, texte vide
-        ou type inattendu → gabarit déterministe.
+        Le LLM ne reçoit que des codes et identifiants (jamais de paramètres d'action) ; panne, délai dépassé,
+        LLM occupé, texte vide ou type inattendu → gabarit déterministe.
         """
         ctx = ReportContext.from_result(result)
-        if self._advisor is not None:
-            try:
-                text = self._advisor.write_report(ctx)
-            except Exception:  # noqa: BLE001 - LLM indisponible : gabarit déterministe
-                _log.warning("conseiller LLM indisponible pour le rapport, gabarit utilisé", exc_info=True)
-                text = None
-            if isinstance(text, str) and text.strip():
-                return IncidentReport(text=text.strip()[:2000], source="LLM")
+        text = self._advisor.write_report(ctx) if self._advisor is not None else None
+        if text:
+            return IncidentReport(text=text[:2000], source="LLM")
         return IncidentReport(text=template_report(ctx), source="TEMPLATE")
 
     # ------------------------------------------------------------------ aperçu B02

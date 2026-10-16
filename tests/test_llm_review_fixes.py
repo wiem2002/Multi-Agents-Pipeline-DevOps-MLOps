@@ -1,9 +1,15 @@
-"""Correctifs de la revue de sécurité du LLM conseiller (D-039) — tests écrits avant le code (RED).
+"""Correctifs des revues du LLM conseiller (D-039) — tests écrits avant le code (RED).
 
 - un contexte canary impossible à construire (valeur hors bornes) ne fait jamais planter le canary : décision
   déterministe (``None`` → ``LLM-UNAVAILABLE``) ;
-- un LLM trop lent est abandonné après ``LLM_TIMEOUT_S`` : décision déterministe, le canary n'est jamais gelé ;
+- un LLM trop lent est abandonné après le délai : décision déterministe, le canary n'est jamais gelé ;
 - l'adaptateur réel refuse tout fichier de poids pickle (``.bin``) : safetensors seulement.
+
+Revue de code du commit 5a6d149 :
+- (1) un seul appel LLM à la fois : tant qu'une génération abandonnée tourne encore, aucune nouvelle n'est lancée ;
+- (2) ``LLM-UNAVAILABLE`` n'apparaît qu'une fois par exécution (budget de 64 preuves) ;
+- (3) ``explain()`` est borné par le même délai : LLM trop lent → gabarit ;
+- (4) ``FakeLlmAdvisor`` se comporte comme l'adaptateur réel : sortie invalide → ``ValueError``.
 """
 
 from __future__ import annotations
@@ -14,7 +20,9 @@ import time
 import pytest
 
 import a5.playbooks as playbooks
-from a5.llm import CanaryAdvice, CanaryContext, FakeLlmAdvisor
+from a5.llm import CanaryAdvice, CanaryContext, FakeLlmAdvisor, GuardedAdvisor, ReportContext
+from a5.schemas import OperationStatus
+from test_llm import HEALTHY, RaisingAdvisor, WrongTypeAdvisor
 
 
 def ctx() -> CanaryContext:
@@ -42,7 +50,7 @@ def test_a_valid_context_is_passed_to_the_advisor():
     assert isinstance(advice, CanaryAdvice) and advice.decision == "PAUSE"
 
 
-def test_a_slow_llm_is_abandoned_after_the_timeout(monkeypatch):
+def test_a_slow_llm_is_abandoned_after_the_timeout():
     release = threading.Event()
 
     class Slow:
@@ -50,10 +58,9 @@ def test_a_slow_llm_is_abandoned_after_the_timeout(monkeypatch):
             release.wait(5)  # simule un LLM bloqué
             return CanaryAdvice(decision="PAUSE", rationale="trop tard")
 
-    monkeypatch.setattr(playbooks, "LLM_TIMEOUT_S", 0.05)
     started = time.perf_counter()
     try:
-        assert playbooks._consult_advisor(Slow(), ctx) is None
+        assert playbooks._consult_advisor(GuardedAdvisor(Slow(), timeout_s=0.05), ctx) is None
         assert time.perf_counter() - started < 2
     finally:
         release.set()
@@ -71,3 +78,111 @@ def test_the_real_adapter_refuses_pickle_weights(tmp_path):
     (tmp_path / "pytorch_model.bin").write_bytes(b"x")
     with pytest.raises(ValueError):
         ensure_safetensors_only(tmp_path)
+
+
+# --------------------------------------------------------------------------
+# Revue de code du commit 5a6d149
+# --------------------------------------------------------------------------
+class Blocking:
+    """Advisor de test bloqué jusqu'à ``release`` ; compte les appels réellement lancés."""
+
+    def __init__(self) -> None:
+        self.release = threading.Event()
+        self.finished = threading.Event()
+        self.calls: list[str] = []
+
+    def advise_canary(self, c):
+        self.calls.append("advise_canary")
+        self.release.wait(5)
+        self.finished.set()
+        return CanaryAdvice(decision="CONTINUE", rationale="ok")
+
+    def write_report(self, c):
+        self.calls.append("write_report")
+        self.release.wait(5)
+        self.finished.set()
+        return "Rapport tardif."
+
+
+def report_ctx() -> ReportContext:
+    return ReportContext(action_id="act-1", status=OperationStatus.RECOVERED)
+
+
+def test_a_busy_llm_is_not_called_again_until_the_previous_call_ends():
+    slow = Blocking()
+    guard = GuardedAdvisor(slow, timeout_s=0.05)
+    try:
+        assert guard.advise_canary(ctx()) is None  # délai dépassé, génération encore en cours
+        started = time.perf_counter()
+        assert guard.advise_canary(ctx()) is None  # occupé : refus immédiat, aucun nouvel appel
+        assert guard.write_report(report_ctx()) is None
+        assert time.perf_counter() - started < 0.05
+        assert slow.calls == ["advise_canary"]
+    finally:
+        slow.release.set()
+    assert guard.wait_idle(5)
+    advice = guard.advise_canary(ctx())
+    assert isinstance(advice, CanaryAdvice) and advice.decision == "CONTINUE"
+    assert slow.calls == ["advise_canary", "advise_canary"]
+
+
+def test_the_guard_never_raises_and_rejects_foreign_types():
+    assert GuardedAdvisor(RaisingAdvisor()).advise_canary(ctx()) is None
+    assert GuardedAdvisor(RaisingAdvisor()).write_report(report_ctx()) is None
+    assert GuardedAdvisor(WrongTypeAdvisor(advice="PAUSE")).advise_canary(ctx()) is None
+    assert GuardedAdvisor(FakeLlmAdvisor(report="   ")).write_report(report_ctx()) is None
+    assert GuardedAdvisor(FakeLlmAdvisor(report="  Texte.\n")).write_report(report_ctx()) == "Texte."
+
+
+def test_the_guard_timeout_is_bounded():
+    with pytest.raises(ValueError):
+        GuardedAdvisor(FakeLlmAdvisor(), timeout_s=0)
+    with pytest.raises(ValueError):
+        GuardedAdvisor(FakeLlmAdvisor(), timeout_s=31)
+
+
+def test_a_canary_never_stacks_llm_calls(make_canary_env):
+    slow = Blocking()
+    env = make_canary_env(metrics=HEALTHY, advisor=GuardedAdvisor(slow, timeout_s=0.05))
+    try:
+        result = env.execute()
+    finally:
+        slow.release.set()
+    assert result.status is OperationStatus.RECOVERED
+    assert slow.calls == ["advise_canary"]  # 2e palier : LLM encore occupé, pas de 2e génération
+    assert result.evidence_ids.count("LLM-UNAVAILABLE") == 1
+
+
+def test_llm_unavailable_is_recorded_once_per_run(make_canary_env):
+    advisor = FakeLlmAdvisor("PAUSE", fail=True)
+    result = make_canary_env(metrics=HEALTHY, advisor=advisor).execute()
+    assert advisor.calls == ["advise_canary", "advise_canary"]  # consulté à chaque palier non final
+    assert result.evidence_ids.count("LLM-UNAVAILABLE") == 1
+
+
+def test_the_executor_wraps_a_raw_advisor_once(make_canary_env):
+    env = make_canary_env(metrics=HEALTHY, advisor=FakeLlmAdvisor())
+    assert isinstance(env.executor._advisor, GuardedAdvisor)
+    guard = GuardedAdvisor(FakeLlmAdvisor())
+    assert make_canary_env(metrics=HEALTHY, advisor=guard).executor._advisor is guard
+
+
+def test_explain_falls_back_to_the_template_when_the_llm_is_too_slow(make_canary_env):
+    slow = Blocking()
+    env = make_canary_env(metrics=HEALTHY, advisor=GuardedAdvisor(slow, timeout_s=0.05))
+    slow.release.set()  # le canary consulte normalement
+    result = env.execute()
+    slow.release.clear()
+    slow.finished.clear()
+    try:
+        started = time.perf_counter()
+        report = env.executor.explain(result)
+        assert time.perf_counter() - started < 2
+    finally:
+        slow.release.set()
+    assert report.source == "TEMPLATE"
+
+
+def test_the_fake_advisor_raises_on_invalid_raw_output_like_the_real_adapter():
+    with pytest.raises(ValueError):
+        FakeLlmAdvisor(raw="je ne sais pas").advise_canary(ctx())

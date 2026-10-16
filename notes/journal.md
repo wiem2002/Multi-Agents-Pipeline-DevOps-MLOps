@@ -20,6 +20,7 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 | # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
 |---|---|---|---|---|
+| 12 | 2026-10-16 | 7 — revue de code du commit `5a6d149` | `GuardedAdvisor` (un seul appel LLM à la fois, délai, jamais d'exception), `LLM-UNAVAILABLE` une fois, `explain()` borné, faux LLM aligné | 2434/2434 |
 | 11 | 2026-10-16 | 7 — LLM conseiller (D-039) | Qwen3-0.6B local + LoRA : pause canary bornée, rapport ; 1ᵉʳ entraînement CPU effondré, 2ᵉ sur GPU : accord 97 % | 2426/2426 (+1 test réel) |
 | 10 | 2026-10-16 | 6c — B02 aperçu, B04 snapshot, B01 relance CI (mock) | aperçu sans écriture, snapshot vérifié par SHA-256, relance CI bornée ; 2 revues + contre-revue (2 HIGH corrigés) | 2315/2315 |
 | 9 | 2026-10-16 | 6a/6b — B05 Emergency Stop + B03 coupe-circuit | arrêt coopératif (droit distinct), coupe-circuit opt-in ; 3 revues (5 HIGH corrigés) + contre-revue (1 HIGH corrigé) | 2153/2153 |
@@ -32,6 +33,28 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 | 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
 | 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
 | 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 12 — Phase 7 : revue de code du commit `5a6d149` (2026-10-16)
+
+- **Demande :** « commit et fais la revue de code » puis « oui, corrige les points 1 à 5 ».
+- **Commit :** `5a6d149` (Phase 7, accord utilisateur) ; correctifs ci-dessous **non commités**.
+
+### Fait (faits constatés)
+- Revue (5 points) : (1) thread LLM abandonné après le délai mais toujours actif, générations empilées sur le même modèle ; (2) `LLM-UNAVAILABLE` ajouté à chaque palier (budget de 64 preuves) ; (3) `explain()` sans délai ; (4) `FakeLlmAdvisor(raw=…)` renvoyait `None` au lieu de lever comme l'adaptateur réel ; (5) docstrings de `PlaybookContext` décalées, imports non triés.
+- Tests RED d'abord (`tests/test_llm_review_fixes.py`, 8 nouveaux) : `ImportError: cannot import name 'GuardedAdvisor' from 'a5.llm'`.
+- Correctifs : `a5.llm.GuardedAdvisor` (thread `daemon` unique, refus si un appel tourne encore, délai `LLM_TIMEOUT_S` ∈ ]0, 30], ne lève jamais, `wait_idle()`) ; `LLM_TIMEOUT_S` déplacé dans `a5.llm` (réexporté par `a5.playbooks`) ; l'`Executor` enveloppe l'advisor **une fois** et l'utilise pour le canary et `explain()` ; `LLM-UNAVAILABLE` une fois par exécution ; `FakeLlmAdvisor` lève `ValueError` sur sortie invalide ; docstrings et imports remis en ordre.
+- `pytest` (sortie copiée) :
+```
+TOTAL                          3079     75    704     23    97%
+Required test coverage of 80.0% reached. Total coverage: 97.25%
+2434 passed, 1 deselected in 42.57s
+```
+
+### Reste
+- Commit des correctifs : en attente d'accord.
+- `hf_llm.py` couvert à 36 % (tests du vrai modèle `-m llm` exclus par défaut).
 
 ---
 

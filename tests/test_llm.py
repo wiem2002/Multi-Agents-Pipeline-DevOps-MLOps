@@ -14,9 +14,9 @@ Décisions de test (ambiguïtés tranchées, à confirmer dans ``notes/decisions
   (palier 1 violé -> 0 appel ; palier 1 sain puis palier 2 violé -> 1 seul appel) ; idem palier PAUSED par le juge ;
 - ``FakeLlmAdvisor(fail=True)`` lève une exception dans ``advise_canary`` ; pour ``write_report`` les pannes sont
   injectées par un advisor de test dédié ;
-- ``FakeLlmAdvisor(raw=...)`` : ``advise_canary`` passe ``raw`` à ``parse_canary_advice`` ; un résultat ``None`` ou
-  un type étranger est traité comme « indisponible » par le playbook ;
-- ``LLM-PAUSE`` précède ``CANARY-PAUSED`` dans les preuves ; ``LLM-UNAVAILABLE`` est ajouté (au moins une fois) sans
+- ``FakeLlmAdvisor(raw=...)`` : ``advise_canary`` passe ``raw`` à ``parse_canary_advice`` ; une sortie invalide lève
+  ``ValueError`` (comme l'adaptateur réel) ; erreur ou type étranger → « indisponible » pour le playbook ;
+- ``LLM-PAUSE`` précède ``CANARY-PAUSED`` dans les preuves ; ``LLM-UNAVAILABLE`` est ajouté (une seule fois) sans
   autre changement de la suite des preuves.
 """
 

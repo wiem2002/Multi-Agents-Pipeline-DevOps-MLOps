@@ -11,8 +11,11 @@ vit dans ``a5.adapters.hf_llm`` (import paresseux).
 from __future__ import annotations
 
 import json
+import logging
 import random
-from typing import Annotated, Literal, Protocol, Self
+import threading
+from collections.abc import Callable
+from typing import Annotated, Literal, Protocol, Self, TypeVar
 
 from pydantic import Field, StrictInt, ValidationError
 
@@ -30,7 +33,9 @@ __all__ = [
     "CanaryAdvice",
     "CanaryContext",
     "FakeLlmAdvisor",
+    "GuardedAdvisor",
     "IncidentReport",
+    "LLM_TIMEOUT_S",
     "LlmAdvisor",
     "ReportContext",
     "build_canary_dataset",
@@ -47,6 +52,11 @@ Percent = Annotated[StrictInt, Field(ge=1, le=100)]
 CanaryDecisionWord = Literal["CONTINUE", "PAUSE"]
 _MARGIN = 0.8
 """Politique prudente : PAUSE dès 80 % d'un seuil SLO (étiquette d'entraînement)."""
+LLM_TIMEOUT_S = 20.0
+"""Délai maximal (temps réel) d'un appel LLM : au-delà, décision déterministe ou gabarit (jamais de blocage)."""
+_MAX_TIMEOUT_S = 30.0
+_log = logging.getLogger(__name__)
+_T = TypeVar("_T")
 
 
 class CanaryContext(ContractModel):
@@ -126,17 +136,78 @@ class FakeLlmAdvisor:
         self.report = report
         self.calls: list[str] = []
 
-    def advise_canary(self, ctx: CanaryContext) -> CanaryAdvice | None:
+    def advise_canary(self, ctx: CanaryContext) -> CanaryAdvice:
         self.calls.append("advise_canary")
         if self.fail:
             raise RuntimeError("LLM simulé hors service")
         if self.raw is not None:
-            return parse_canary_advice(self.raw)
+            advice = parse_canary_advice(self.raw)
+            if advice is None:  # même contrat que l'adaptateur réel
+                raise ValueError("sortie du LLM simulé invalide")
+            return advice
         return CanaryAdvice(decision=self.decision, rationale="décision simulée")
 
     def write_report(self, ctx: ReportContext) -> str:
         self.calls.append("write_report")
         return self.report
+
+
+class GuardedAdvisor:
+    """Garde d'un ``LlmAdvisor`` : un seul appel à la fois, délai borné, ne lève jamais.
+
+    Chaque appel tourne dans un thread ``daemon`` (une génération bloquée n'empêche pas l'arrêt du processus).
+    Un appel abandonné après le délai continue de tourner : tant qu'il n'est pas fini, le garde refuse tout
+    nouvel appel (``None``) au lieu d'empiler les générations sur le même modèle. Panne, délai dépassé,
+    occupation ou type inattendu → ``None`` : l'appelant applique la décision déterministe ou le gabarit.
+    """
+
+    def __init__(self, advisor: LlmAdvisor, *, timeout_s: float = LLM_TIMEOUT_S) -> None:
+        if not 0 < timeout_s <= _MAX_TIMEOUT_S:
+            raise ValueError(f"délai LLM hors bornes : {timeout_s} (attendu dans ]0, {_MAX_TIMEOUT_S}])")
+        self._advisor = advisor
+        self._timeout_s = timeout_s
+        self._lock = threading.Lock()
+        self._running: threading.Thread | None = None
+
+    def advise_canary(self, ctx: CanaryContext) -> CanaryAdvice | None:
+        advice = self._call("conseil canary", self._advisor.advise_canary, ctx)
+        return advice if isinstance(advice, CanaryAdvice) else None
+
+    def write_report(self, ctx: ReportContext) -> str | None:
+        text = self._call("rapport", self._advisor.write_report, ctx)
+        return text.strip() if isinstance(text, str) and text.strip() else None
+
+    def wait_idle(self, timeout_s: float) -> bool:
+        """Attend la fin de l'appel en cours (ex. arrêt propre) ; ``True`` si plus rien ne tourne."""
+        running = self._running
+        if running is not None:
+            running.join(timeout_s)
+        return running is None or not running.is_alive()
+
+    def _call(self, label: str, fn: Callable[[_T], object], arg: _T) -> object | None:
+        box: dict[str, object] = {}
+
+        def run() -> None:
+            try:
+                box["value"] = fn(arg)
+            except Exception as exc:  # noqa: BLE001 - LLM indisponible : jamais bloquant, jamais décisionnaire
+                box["error"] = exc
+
+        with self._lock:
+            if self._running is not None and self._running.is_alive():
+                _log.warning("LLM encore occupé par un appel abandonné (%s), décision déterministe", label)
+                return None
+            thread = threading.Thread(target=run, name="a5-llm", daemon=True)
+            self._running = thread
+            thread.start()
+        thread.join(self._timeout_s)
+        if thread.is_alive():
+            _log.warning("LLM trop lent (> %s s) pour le %s, décision déterministe", self._timeout_s, label)
+            return None
+        if "error" in box:
+            _log.warning("LLM indisponible pour le %s, décision déterministe", label, exc_info=box["error"])
+            return None
+        return box.get("value")
 
 
 # --------------------------------------------------------------------------- prompts
