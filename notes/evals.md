@@ -82,8 +82,8 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 | EV-023 | C7 | S03 | `CANARY_BAD` avec compensation préautorisée | rollback exécuté puis vérifié | rollback = 1 ; verdict S05 | CONÇU |
 | EV-024 | C2 | S03 | canary sain 5 % → 20 % → 100 % | `PROMOTED` | paliers dans l'ordre ; attente par palier | CONÇU |
 | EV-025 | C5 | S03 | volume insuffisant | `PAUSED` | pas de promotion | CONÇU |
-| EV-026 | C7 | S09 | échec à l'étape 2 sur 3, compensations préautorisées | `COMPENSATED` | ordre inverse ; invariants vérifiés | CONÇU |
-| EV-027 | C7 | S09 | échec avec étape non compensable | `PARTIAL` + `HUMAN_REVIEW` | arrêt des mutations suivantes | CONÇU |
+| EV-026 | C7 | S09 | échec à l'étape 2 (saga RESTORE_CONFIG en 2 étapes, V2), compensation préautorisée | `COMPENSATED` | ordre inverse ; invariants vérifiés | SIMULÉ |
+| EV-027 | C7 | S09 | échec sans compensation préautorisée (V4) | `PARTIAL` + `HUMAN_REVIEW` | arrêt des mutations suivantes | SIMULÉ |
 | EV-028 | C8 | S10 | exécution normale | `ActionReceipt` complet | `authorization_ref`, versions, hash ; secrets masqués | CONÇU |
 | EV-029 | C9 | S10 | `AUDIT_DOWN` | `audit_status=PENDING` (pas un `reason_code`, D-025) | outbox conservée ; republication idempotente ; `audit_ref` absent | CONÇU |
 | EV-030 | C8 | S10 | reçu impossible à construire (ex. `approval_ref` absent) | `audit_status=INCOMPLETE` (D-025) | aucun reçu incomplet publié | CONÇU |
@@ -109,8 +109,9 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 
 | Date | Commit | Suite | Passés / Total | Échecs notables | Notes |
 |---|---|---|---|---|---|
-| 2026-10-16 | — (non commité) | Phase 5c (B08 reprise) + correctifs de revue | 1757 / 1757 (couverture 98,98 %) | aucun | EV-010 réconcilié **sur mocks** : effet appliqué → vérifié sans 2ᵉ mutation ; rien appliqué → Policy redemandée puis 1 reprise ; ambigu → HUMAN_REVIEW ; D1 9/9, D2 6/6 |
-| 2026-10-16 | — (non commité) | Phase 5a/5b (S07 retries, S08 deploy mock) + correctifs de revue | 1698 / 1698 (couverture 99,35 %) | aucun | EV-011..013 passent **sur mocks** (horloge simulée, jitter fixe) ; S08 : 503 puis succès = 1 effet, digest inconnu, crashloop, UID obsolète ; D1 9/9, D2 6/6 |
+| 2026-10-16 | — (non commité) | Phase 5d (saga S09 + reprise) + correctifs de revue | 2018 / 2018 (couverture 98,49 %) | aucun | EV-026/027 passent **sur mocks** ; reprise depuis l'étape 2 sans rejouer l'étape 1 ; D1 9/9, D2 6/6 |
+| 2026-10-16 | db7bdd2 | Phase 5c (B08 reprise) + correctifs de revue | 1757 / 1757 (couverture 98,98 %) | aucun | EV-010 réconcilié **sur mocks** : effet appliqué → vérifié sans 2ᵉ mutation ; rien appliqué → Policy redemandée puis 1 reprise ; ambigu → HUMAN_REVIEW ; D1 9/9, D2 6/6 |
+| 2026-10-16 | db7bdd2 | Phase 5a/5b (S07 retries, S08 deploy mock) + correctifs de revue | 1698 / 1698 (couverture 99,35 %) | aucun | EV-011..013 passent **sur mocks** (horloge simulée, jitter fixe) ; S08 : 503 puis succès = 1 effet, digest inconnu, crashloop, UID obsolète ; D1 9/9, D2 6/6 |
 | 2026-10-16 | be202a6 | Phase 4 + option (a) | 1414 / 1414 (couverture 99,43 %) | aucun | EV-022..025 passent sur mocks ; D1 9/9, D2 6/6 |
 | 2026-10-16 | 4009eaa | Phase 3 : 29 fichiers de tests | 1114 / 1114, 0 xfail (couverture 99,68 %) | aucun | EV-001 (RECOVERED **prouvé par télémétrie simulée**), EV-016..021 passent sur mocks ; démo D1 9/9 inchangée |
 | 2026-10-16 | edaa93c | Phase 2 : 22 fichiers de tests | 823 / 823 + 1 xfail strict (couverture 99,76 %) | aucun | EV-002..010, 014, 015, 020, 028..032 passent **sur mocks** ; EV-001 (RECOVERED) en xfail : S05 = Phase 3 ; démo D1 9/9 |
@@ -127,7 +128,7 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 | C4 Incertitude | EV-010, 011, 013 | 3/3 (mocks) | SIMULÉ — aucun retry sur effet incertain dans les cas testés |
 | C5 Calibration | EV-016..019, 021, 025 | 6/6 (mocks) | SIMULÉ — 0 faux RECOVERED sur les cas testés |
 | C6 Frontières | EV-031, 032 | 2/2 (mocks) | SIMULÉ |
-| C7 Compensation | EV-022, 023, 026, 027 | 2/4 (EV-022, 023) | SIMULÉ ; EV-026/027 = saga S09 (Phase 5) |
+| C7 Compensation | EV-022, 023, 026, 027 | 4/4 (mocks) | SIMULÉ — compensation seulement si préautorisée ; invariant relu |
 | C8 Preuves | EV-028, 030 | 2/2 (mocks) | SIMULÉ — reçu minimal |
 | C9 Robustesse | EV-015, 029, 033, 034 | 2/4 (EV-015, 029) | EV-033/034 = Backups |
 | C10 Terminaison | EV-012 | 1/1 (mocks) | SIMULÉ — tentatives ≤ `MAX_ATTEMPTS`, budget respecté (horloge simulée) |

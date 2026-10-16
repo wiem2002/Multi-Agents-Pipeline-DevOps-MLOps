@@ -26,9 +26,12 @@ from types import TracebackType
 from typing import Self
 
 from a5.schemas import (
+    SAGA_STEP_TRANSITIONS,
     ActionResult,
     ApprovedAction,
     OperationStatus,
+    SagaStepRecord,
+    SagaStepStatus,
     Target,
     is_allowed_transition,
 )
@@ -105,6 +108,7 @@ class Conflict:
 
 
 _STATUSES = ", ".join(f"'{s.value}'" for s in OperationStatus)
+_STEP_STATUSES = ", ".join(f"'{s.value}'" for s in SagaStepStatus)
 
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS operations (
@@ -147,6 +151,17 @@ CREATE TABLE IF NOT EXISTS audit_outbox (
     delivered_at TEXT,
     audit_ref    TEXT,
     attempts     INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS steps (
+    operation_id      TEXT NOT NULL REFERENCES operations(operation_id),
+    step_no           INTEGER NOT NULL CHECK (step_no >= 1),
+    name              TEXT NOT NULL,
+    status            TEXT NOT NULL CHECK (status IN ({_STEP_STATUSES})),
+    rv_before         TEXT NOT NULL,
+    rv_after          TEXT,
+    generation_before INTEGER,
+    updated_at        TEXT NOT NULL,
+    UNIQUE (operation_id, step_no)
 );
 """
 
@@ -369,6 +384,79 @@ class SqliteStateStore:
                 "DELETE FROM idempotency_keys WHERE key = ? AND operation_id = ? AND state = 'RESERVED'",
                 (key, operation_id),
             )
+
+    # ------------------------------------------------------------------ journal de saga (S09)
+    def step_start(
+        self,
+        operation_id: str,
+        step_no: int,
+        name: str,
+        *,
+        rv_before: str,
+        generation_before: int | None,
+        now: datetime,
+    ) -> None:
+        """Checkpoint ``STARTED`` **avant** la mutation ; une étape ``UNCERTAIN`` est relancée (reprise B08)."""
+        with self._write() as conn:
+            row = conn.execute(
+                "SELECT status FROM steps WHERE operation_id = ? AND step_no = ?", (operation_id, step_no)
+            ).fetchone()
+            if row is None:
+                conn.execute(
+                    "INSERT INTO steps(operation_id, step_no, name, status, rv_before, rv_after, generation_before,"
+                    " updated_at) VALUES (?, ?, ?, ?, ?, NULL, ?, ?)",
+                    (operation_id, step_no, name, SagaStepStatus.STARTED.value, rv_before, generation_before, _ts(now)),
+                )
+            elif row[0] == SagaStepStatus.UNCERTAIN.value:
+                conn.execute(
+                    "UPDATE steps SET status = ?, name = ?, rv_before = ?, rv_after = NULL, generation_before = ?,"
+                    " updated_at = ? WHERE operation_id = ? AND step_no = ?",
+                    (SagaStepStatus.STARTED.value, name, rv_before, generation_before, _ts(now), operation_id, step_no),
+                )
+            else:
+                raise KeyStateError(f"étape {step_no} déjà {row[0]} : relance interdite")
+
+    def step_finish(
+        self,
+        operation_id: str,
+        step_no: int,
+        status: SagaStepStatus,
+        *,
+        rv_after: str | None = None,
+        now: datetime,
+    ) -> None:
+        """Clôt une étape selon ``SAGA_STEP_TRANSITIONS`` (``STARTED`` passe par ``step_start``)."""
+        with self._write() as conn:
+            row = conn.execute(
+                "SELECT status FROM steps WHERE operation_id = ? AND step_no = ?", (operation_id, step_no)
+            ).fetchone()
+            if row is None:
+                raise KeyStateError(f"étape {step_no} absente du journal")
+            src = SagaStepStatus(row[0])
+            if status is SagaStepStatus.STARTED or status not in SAGA_STEP_TRANSITIONS[src]:
+                raise KeyStateError(f"transition d'étape interdite : {src} -> {status}")
+            cur = conn.execute(
+                "UPDATE steps SET status = ?, rv_after = COALESCE(?, rv_after), updated_at = ?"
+                " WHERE operation_id = ? AND step_no = ? AND status = ?",
+                (status.value, rv_after, _ts(now), operation_id, step_no, src.value),
+            )
+            if cur.rowcount != 1:  # garde SQL : défense en profondeur hors verrou d'écriture
+                raise KeyStateError("étape modifiée entre la lecture et l'écriture")
+
+    def steps(self, operation_id: str) -> tuple[SagaStepRecord, ...]:
+        """Journal des étapes d'une opération, par numéro d'étape."""
+        rows = self._conn().execute(
+            "SELECT step_no, name, status, rv_before, rv_after, generation_before FROM steps"
+            " WHERE operation_id = ? ORDER BY step_no",
+            (operation_id,),
+        ).fetchall()
+        return tuple(
+            SagaStepRecord(
+                step_no=no, name=name, status=SagaStepStatus(status), rv_before=rv_before, rv_after=rv_after,
+                generation_before=generation,
+            )
+            for no, name, status, rv_before, rv_after, generation in rows
+        )
 
     # ------------------------------------------------------------------ verrous
     def acquire_lock(self, target_key: str, owner: str, ttl_s: int, now: datetime) -> int | None:

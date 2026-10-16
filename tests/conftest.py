@@ -410,3 +410,122 @@ def make_deploy_env(make_env: Callable[..., Env]) -> Callable[..., Env]:
         return make_env("AUTH_VALID", drop=DEPLOY_DROP, **{**deploy_overrides(), **kw})
 
     return _make
+
+
+# --------------------------------------------------------------------------
+# Phase 5d : saga RESTORE_CONFIG (S09)
+# --------------------------------------------------------------------------
+CONFIG_TARGET = "sha256:" + "c" * 64
+"""Config à appliquer (épinglée par l'approbation)."""
+
+CONFIG_EXPECTED = "sha256:" + "b" * 64
+"""Config live attendue avant l'étape 1 (et config restaurée par ``config_revert``)."""
+
+CONFIG_OTHER = "sha256:" + "e" * 64
+"""Config d'un tiers : ni la cible ni l'attendue."""
+
+RESTORE_DROP = ("rollback_revision", "rollback_digest")
+"""Champs propres au rollback, retirés d'une action RESTORE_CONFIG dérivée de ``AUTH_VALID``."""
+
+CONFIG_REVERT_STEP: dict[str, Any] = {"playbook_id": "config_revert", "params": {}}
+"""Étape de compensation allowlistée de la saga (préautorisable, jamais action principale)."""
+
+RESTORE_COMP: dict[str, Any] = {
+    "compensation_pre_authorized": True,
+    "compensation_steps": [CONFIG_REVERT_STEP],
+}
+
+
+def restore_overrides(*, comp: bool = False, **extra: Any) -> dict[str, Any]:
+    """Overrides ``AUTH_VALID`` -> RESTORE_CONFIG (``target.revision = expected_current_revision``).
+
+    Digests : ``CONFIG_TARGET`` à appliquer, ``CONFIG_EXPECTED`` attendu ; ``expected_resource_version`` = RV live.
+    ``comp=True`` ajoute la compensation ``config_revert`` préautorisée ; ``extra`` écrase tout champ.
+    """
+    fixture = load_fixture("AUTH_VALID")
+    action = fixture.approved_action
+    target = action.target.model_dump(mode="json")
+    target["revision"] = action.expected_current_revision
+    base: dict[str, Any] = {
+        "action_type": "RESTORE_CONFIG",
+        "playbook_id": "restore_config",
+        "config_digest": CONFIG_TARGET,
+        "expected_config_digest": CONFIG_EXPECTED,
+        "target": target,
+        "expected_resource_version": fixture.live_state.resource_version,
+    }
+    if comp:
+        base.update(RESTORE_COMP)
+    return {**base, **extra}
+
+
+def restore_live(**update: Any) -> TargetState:
+    """Live de ``AUTH_VALID`` + ``config_digest=CONFIG_EXPECTED`` + ``restart_generation=3`` (champs 5d validés)."""
+    raw = load_fixture("AUTH_VALID").live_state.model_dump()
+    raw.update({"config_digest": CONFIG_EXPECTED, "restart_generation": 3})
+    raw.update(update)
+    return TargetState.model_validate(raw)
+
+
+@pytest.fixture
+def make_restore_action(make_action: Callable[..., ApprovedAction]) -> Callable[..., ApprovedAction]:
+    """``make_restore_action(comp=False, **overrides)`` -> ``RestoreConfigAction`` dérivée de ``AUTH_VALID``."""
+
+    def _make(*, comp: bool = False, **overrides: Any) -> ApprovedAction:
+        return make_action("AUTH_VALID", drop=RESTORE_DROP, **restore_overrides(comp=comp, **overrides))
+
+    return _make
+
+
+def hooked_config_infra(initial: TargetState | None = None, **kw: Any) -> Any:
+    """``MockInfrastructureAdapter`` dont ``apply_config`` / ``restart_rollout`` déclenchent des crochets.
+
+    ``infra.before[(méthode, n)]`` s'exécute avant la n-ième **tentative** (retries compris) de la méthode,
+    ``infra.after[(méthode, n)]`` après son retour réussi. Sert à simuler un tiers (``set_live``), à lire le
+    journal avant la mutation, à avancer l'horloge, ou à simuler un crash (``BaseException``).
+    Import paresseux de ``a5.adapters.mock``.
+    """
+    from a5.adapters.mock import MockInfrastructureAdapter
+
+    class _Infra(MockInfrastructureAdapter):
+        def __init__(self, state: TargetState, **kwargs: Any) -> None:
+            super().__init__(state, **kwargs)
+            self.before: dict[tuple[str, int], Callable[[], None]] = {}
+            self.after: dict[tuple[str, int], Callable[[], None]] = {}
+            self._attempts: dict[str, int] = {}
+
+        def _run(self, name: str, fn: Callable[[], Any]) -> Any:
+            n = self._attempts[name] = self._attempts.get(name, 0) + 1
+            if (name, n) in self.before:
+                self.before[(name, n)]()
+            result = fn()
+            if (name, n) in self.after:
+                self.after[(name, n)]()
+            return result
+
+        def apply_config(self, *args: Any, **kwargs: Any) -> Any:
+            return self._run("apply_config", lambda: super(_Infra, self).apply_config(*args, **kwargs))
+
+        def restart_rollout(self, *args: Any, **kwargs: Any) -> Any:
+            return self._run("restart_rollout", lambda: super(_Infra, self).restart_rollout(*args, **kwargs))
+
+    return _Infra(initial if initial is not None else restore_live(), **kw)
+
+
+@pytest.fixture
+def make_restore_env(make_env: Callable[..., Env]) -> Callable[..., Env]:
+    """``make_restore_env(comp=False, **kw)`` -> ``Env`` sur ``AUTH_VALID`` avec une action RESTORE_CONFIG.
+
+    Live par défaut : ``restore_live()`` (config ``CONFIG_EXPECTED``, génération 3), sauf si ``infra=`` est fourni.
+    Verdict forcé ``RECOVERED`` (``StaticVerifier``) sauf ``verdict=`` / ``verifier=``. ``comp=True`` : compensation
+    ``config_revert`` préautorisée. Les autres clés vont à ``make_env`` (ou écrasent un champ de l'action).
+    """
+
+    def _make(*, comp: bool = False, **kw: Any) -> Env:
+        if "verifier" not in kw:
+            kw.setdefault("verdict", RecoveryVerdict.RECOVERED)
+        if "infra" not in kw:
+            kw.setdefault("live", restore_live())
+        return make_env("AUTH_VALID", drop=RESTORE_DROP, **{**restore_overrides(comp=comp), **kw})
+
+    return _make

@@ -25,6 +25,7 @@ from a5.schemas import (
     CanaryRolloutAction,
     DeployImageAction,
     ReasonCode,
+    RestoreConfigAction,
     RollbackDeploymentAction,
     TargetState,
     payload_hash,
@@ -56,6 +57,7 @@ class GateCheck(StrEnum):
     PINNED_DIGEST_MISMATCH = "PINNED_DIGEST_MISMATCH"
     CANARY_NO_SLO = "CANARY_NO_SLO"
     COMPENSATION_NOT_ALLOWED = "COMPENSATION_NOT_ALLOWED"
+    CONFIG_CHANGED = "CONFIG_CHANGED"
 
 
 _REFUSAL_STATUSES = frozenset({OperationStatus.DENIED, OperationStatus.EXPIRED, OperationStatus.STALE_TARGET})
@@ -87,11 +89,22 @@ def _stale(detail: GateCheck) -> Refusal:
     return Refusal(status=OperationStatus.STALE_TARGET, reason_code=ReasonCode.STALE_TARGET, detail=detail)
 
 
-def _check_revision(action: ApprovedAction, live: TargetState) -> Refusal | None:
+def _check_resume_step(resume_step: int) -> None:
+    """Seules les étapes de reprise 1 et 2 existent (saga S09) : toute autre valeur est une erreur d'appel."""
+    if type(resume_step) is not int or resume_step not in (1, 2):
+        raise ValueError("resume_step doit valoir 1 ou 2")
+
+
+def _check_revision(action: ApprovedAction, live: TargetState, resume_step: int = 1) -> Refusal | None:
     if live.revision != action.expected_current_revision:
         return _stale(GateCheck.REVISION_CHANGED)
     if action.expected_uid is not None and live.uid != action.expected_uid:
         return _stale(GateCheck.UID_CHANGED)
+    if isinstance(action, RestoreConfigAction):
+        # Reprise à l'étape 2 (B08) : la config de l'étape 1 est déjà en place (D-036).
+        expected = action.config_digest if resume_step == 2 else action.expected_config_digest
+        if live.config_digest != expected:
+            return _stale(GateCheck.CONFIG_CHANGED)
     if isinstance(action, CanaryRolloutAction | DeployImageAction):
         known = live.revision_digests.get(action.target.revision)
         if known is not None and known != action.image_digest:
@@ -115,6 +128,11 @@ def _check_canary(action: CanaryRolloutAction) -> Refusal | None:
     """Canary : SLO obligatoires (garde-fous) ; compensation = exactement 1 étape allowlistée (D-009, D-031)."""
     if action.slo_targets is None:
         return _denied(GateCheck.CANARY_NO_SLO)
+    return _check_compensation(action)
+
+
+def _check_compensation(action: ApprovedAction) -> Refusal | None:
+    """Compensation = exactement 1 étape allowlistée pour ce type d'action, params autorisés (D-009, D-036)."""
     steps = action.compensation_steps
     if steps:
         spec = playbooks.COMPENSATIONS.get(steps[0].playbook_id) if len(steps) == 1 else None
@@ -135,11 +153,16 @@ def _check_policy(action: ApprovedAction, policy: PolicyService) -> Refusal | No
     return _denied(GateCheck.POLICY_UNKNOWN_REF)
 
 
-def authorize(action: ApprovedAction, live: TargetState, policy: PolicyService, clock: Clock) -> ExecutionPermit | Refusal:
+def authorize(
+    action: ApprovedAction, live: TargetState, policy: PolicyService, clock: Clock, *, resume_step: int = 1
+) -> ExecutionPermit | Refusal:
     """Contrôle complet S01 ; renvoie un permis lié à **cette** action (hash du payload)."""
+    _check_resume_step(resume_step)
     if not playbooks.is_allowed(action.playbook_id, action.action_type, action.params):
         return _denied(GateCheck.PLAYBOOK_NOT_ALLOWED)
     if isinstance(action, CanaryRolloutAction) and (refusal := _check_canary(action)) is not None:
+        return refusal
+    if isinstance(action, RestoreConfigAction) and (refusal := _check_compensation(action)) is not None:
         return refusal
     if clock.now() >= action.approval_expires_at:
         return _expired()
@@ -152,7 +175,7 @@ def authorize(action: ApprovedAction, live: TargetState, policy: PolicyService, 
     t = action.target
     if (live.env, live.namespace, live.deployment) != (t.env, t.namespace, t.deployment):
         return _denied(GateCheck.TARGET_MISMATCH)
-    if (refusal := _check_revision(action, live)) is not None:
+    if (refusal := _check_revision(action, live, resume_step)) is not None:
         return refusal
     return ExecutionPermit(
         action_id=action.action_id,
@@ -173,16 +196,19 @@ def recheck(
     live: TargetState,
     clock: Clock,
     policy: PolicyService | None = None,
+    *,
+    resume_step: int = 1,
 ) -> Refusal | None:
     """Revérification juste avant RUNNING (I3, B08) : expiration, payload, Policy, révision, UID.
 
     Avec ``policy``, l'autorisation est redemandée : une révocation survenue après
     la porte est vue avant toute mutation (fail closed).
     """
+    _check_resume_step(resume_step)
     if clock.now() >= permit.approval_expires_at:
         return _expired()
     if payload_hash(action) != permit.payload_hash:
         return _denied(GateCheck.PAYLOAD_CHANGED)
     if policy is not None and (refusal := _check_policy(action, policy)) is not None:
         return refusal
-    return _check_revision(action, live)
+    return _check_revision(action, live, resume_step)

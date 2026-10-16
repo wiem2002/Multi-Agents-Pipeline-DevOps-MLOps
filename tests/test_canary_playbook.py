@@ -121,7 +121,7 @@ def test_canary_abort_is_not_a_main_playbook():
 
 def test_compensations_registry_is_read_only_and_closed():
     assert isinstance(COMPENSATIONS, MappingProxyType)
-    assert set(COMPENSATIONS) == {"canary_abort"}
+    assert set(COMPENSATIONS) == {"canary_abort", "config_revert"}  # config_revert : saga S09 (D-036)
     with pytest.raises(TypeError):
         COMPENSATIONS["evil"] = COMPENSATIONS["canary_abort"]  # type: ignore[index]
 

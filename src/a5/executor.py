@@ -21,7 +21,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any, get_args
 
-from a5 import playbooks
+from a5 import playbooks, saga
 from a5.health import REQUIRED_WINDOWS, STABILIZATION_S, WINDOW_S, MetricsSource
 from a5.adapters.base import (
     AccessDeniedError,
@@ -58,7 +58,9 @@ from a5.schemas import (
     ReasonCode,
     RecoveryVerdict,
     TERMINAL_STATES,
+    RestoreConfigAction,
     RollbackDeploymentAction,
+    SagaStepStatus,
     TargetState,
     parse_approved_action,
     payload_hash,
@@ -327,8 +329,10 @@ class Executor:
         except Exception:  # noqa: BLE001 - état réel illisible : jamais de reprise à l'aveugle
             _log.warning("lecture de la cible impossible pendant la réconciliation", exc_info=True)
             return human(ReasonCode.RECONCILE_FIRST, ("RECON-READ-FAILED",))
-        seen = _observe(action, live)
+        seen, resume_step = self._observe_for(run, live)
         if seen is _Seen.APPLIED:
+            if isinstance(action, RestoreConfigAction):
+                self._settle_applied_steps(run, live)
             pb = playbooks.PlaybookOutcome(
                 applied=True,
                 reason_code=None,
@@ -341,20 +345,62 @@ class Executor:
             return human(ReasonCode.RECONCILE_FIRST, (f"RECON-{seen.value}",), live.revision)
         if self._store.resume_count(run.op_id) >= MAX_RESUMES:
             return human(ReasonCode.RECONCILE_FIRST, ("RECON-RESUME-LIMIT",), live.revision)
-        gate = authorize(action, live, self._policy, self._clock)  # V3 : Policy redemandée avant toute reprise
+        # V3 : Policy redemandée avant toute reprise (porte + revérification, étape de reprise comprise).
+        gate = authorize(action, live, self._policy, self._clock, resume_step=resume_step)
         if isinstance(gate, Refusal):
             return human(gate.reason_code, ("RECON-NOT-APPLIED", *_gate_evidence(gate.detail)), live.revision)
-        checked = self._recheck(action, gate, token)
+        checked = self._recheck(action, gate, token, resume_step)
         if isinstance(checked, Refusal):
             return human(checked.reason_code, ("RECON-NOT-APPLIED", *_gate_evidence(checked.detail)), live.revision)
+        tag = "RECON-RESUMED"
+        if isinstance(action, RestoreConfigAction):
+            self._reopen_started_steps(run)
+            tag = f"RECON-RESUMED-FROM-{resume_step}"
         self._move(run, _S.RECONCILING, _S.RUNNING)  # persisté AVANT la mutation
-        outcome = self._run_playbook(run, checked, token)
-        return replace(outcome, evidence_ids=("RECON-RESUMED", *outcome.evidence_ids))
+        outcome = self._run_playbook(run, checked, token, resume_step)
+        return replace(outcome, evidence_ids=(tag, *outcome.evidence_ids))
+
+    def _observe_for(self, run: _Op, live: TargetState) -> tuple[_Seen, int]:
+        """Observation B08 et étape de reprise ; la saga se lit avec son journal (D-036)."""
+        action = run.action
+        if not isinstance(action, RestoreConfigAction):
+            return _observe(action, live), 1
+        seen = saga.observe_restore_config(action, live, self._store.steps(run.op_id))
+        return {
+            saga.SagaObservation.APPLIED: (_Seen.APPLIED, 1),
+            saga.SagaObservation.NOT_APPLIED: (_Seen.NOT_APPLIED, 1),
+            saga.SagaObservation.RESUME_STEP_2: (_Seen.NOT_APPLIED, 2),
+            saga.SagaObservation.DIVERGED: (_Seen.DIVERGED, 1),
+        }[seen]
+
+    def _settle_applied_steps(self, run: _Op, live: TargetState) -> None:
+        """Redémarrage constaté appliqué : l'étape 2 en suspens passe ``DONE`` (RV live)."""
+        for record in self._store.steps(run.op_id):
+            if record.step_no == 2 and record.status in (SagaStepStatus.STARTED, SagaStepStatus.UNCERTAIN):
+                self._store.step_finish(
+                    run.op_id, 2, SagaStepStatus.DONE, rv_after=live.resource_version, now=self._clock.now()
+                )
+
+    def _reopen_started_steps(self, run: _Op) -> None:
+        """Un ``STARTED`` laissé par un arrêt brutal devient ``UNCERTAIN`` avant sa relance (``step_start``)."""
+        for record in self._store.steps(run.op_id):
+            if record.status is SagaStepStatus.STARTED:
+                self._store.step_finish(run.op_id, record.step_no, SagaStepStatus.UNCERTAIN, now=self._clock.now())
 
     def _judge(self, action: ApprovedAction) -> Callable[[TargetState], VerificationOutcome]:
         """Juge S05 du chemin normal : état explicite pour un déploiement, vérificateur sinon."""
         if isinstance(action, DeployImageAction):
             return lambda after: self._state_check(action, after, action.target.revision, action.image_digest)
+        if isinstance(action, RestoreConfigAction):
+            restore = action
+
+            def judge(after: TargetState) -> VerificationOutcome:
+                # Invariant S09 d'abord : la config live est celle approuvée, sinon FAILED sans autre avis.
+                if after.config_digest != restore.config_digest:
+                    return VerificationOutcome(verdict=RecoveryVerdict.FAILED, evidence_ids=("VERIF-CONFIG-MISMATCH",))
+                return self._verifier.verify(restore, after)
+
+            return judge
         return lambda after: self._verifier.verify(action, after)
 
     # ------------------------------------------------------------------ cœur (verrou tenu)
@@ -393,7 +439,9 @@ class Executor:
             self._quarantine(run)
             raise
 
-    def _recheck(self, action: ApprovedAction, permit: ExecutionPermit, token: int) -> TargetState | Refusal:
+    def _recheck(
+        self, action: ApprovedAction, permit: ExecutionPermit, token: int, resume_step: int = 1
+    ) -> TargetState | Refusal:
         """Dernière revérification avant RUNNING (cible, approbation, payload, Policy, jeton).
 
         Renvoie l'état live relu (utilisé tel quel par le playbook) ou un refus.
@@ -403,14 +451,14 @@ class Executor:
         except Exception:  # noqa: BLE001 - fail closed
             _log.warning("relecture de la cible impossible avant RUNNING, refus", exc_info=True)
             return Refusal(status=_S.DENIED, reason_code=ReasonCode.DENIED, detail=GateCheck.TARGET_NOT_FOUND)
-        refusal = recheck(permit, action, live, self._clock, policy=self._policy)
+        refusal = recheck(permit, action, live, self._clock, policy=self._policy, resume_step=resume_step)
         if refusal is not None:
             return refusal
         if not self._store.check_token(target_key(action.target), token, self._clock.now()):
             return Refusal(status=_S.DENIED, reason_code=ReasonCode.DENIED, detail=GateCheck.LOCK_LOST)
         return live
 
-    def _context(self, run: _Op, token: int) -> playbooks.PlaybookContext:
+    def _context(self, run: _Op, token: int, resume_from: int = 1) -> playbooks.PlaybookContext:
         """Contexte du playbook : échéance = passage en RUNNING + ``max_duration_s`` ; verrou interrogeable."""
         key = target_key(run.action.target)
         # Échéance des paliers : budget moins le temps réservé à S05, et jamais au-delà de l'approbation (D-032).
@@ -422,6 +470,8 @@ class Executor:
             deadline=deadline,
             lock_alive=lambda: self._store.check_token(key, token, self._clock.now()),
             retrier=self._retrier(run.action, token, deadline),
+            journal=saga.StoreStepJournal(self._store, run.op_id, self._clock),
+            resume_from=resume_from,
         )
 
     def _retrier(self, action: ApprovedAction, token: int, deadline: datetime, label: str | None = None) -> Retrier:
@@ -441,9 +491,9 @@ class Executor:
             action_id=action.action_id, fencing_token=token, label=label,
         )
 
-    def _run_playbook(self, run: _Op, live: TargetState, token: int) -> _Outcome:
+    def _run_playbook(self, run: _Op, live: TargetState, token: int, resume_from: int = 1) -> _Outcome:
         spec = playbooks.get(run.action.playbook_id)
-        ctx = self._context(run, token)
+        ctx = self._context(run, token, resume_from)
         try:
             pb = spec.run(run.action, live, self._infra, token, ctx=ctx)
         except RetryExhaustedError as exc:
@@ -486,6 +536,8 @@ class Executor:
             pb = pb.model_copy(update={"evidence_ids": (*pb.evidence_ids, *retried)})
         if pb.canary is not None and isinstance(run.action, CanaryRolloutAction):
             return self._after_canary(run, run.action, live, pb, pb.canary, token, ctx)
+        if pb.saga is not None and pb.saga.failed_step is not None and isinstance(run.action, RestoreConfigAction):
+            return self._after_saga_failure(run, run.action, live, pb, token, ctx)
         if not pb.applied:
             self._escalate(run, _S.RUNNING)
             return _Outcome(_S.ESCALATED, pb.reason_code, before_revision=pb.before_revision)
@@ -537,7 +589,7 @@ class Executor:
             )
         return self._compensate(run, action, live, token, evidence, ctx)
 
-    def _compensation_blocker(self, action: CanaryRolloutAction, token: int) -> str | None:
+    def _compensation_blocker(self, action: ApprovedAction, token: int) -> str | None:
         """Pourquoi la compensation est interdite (D-009 : préautorisation explicite), sinon ``None``."""
         if not (action.compensation_pre_authorized and action.compensation_steps):
             return "COMP-NOT-AUTHORIZED"
@@ -602,6 +654,103 @@ class Executor:
             status, reason, RecoveryVerdict.FAILED,
             before_revision=live.revision, after_revision=after_revision, evidence_ids=tuple(evidence),
         )
+
+    # ------------------------------------------------------------------ saga (S09, D-036)
+    def _after_saga_failure(
+        self,
+        run: _Op,
+        action: RestoreConfigAction,
+        live: TargetState,
+        pb: playbooks.PlaybookOutcome,
+        token: int,
+        ctx: playbooks.PlaybookContext,
+    ) -> _Outcome:
+        """Étape en échec certain après une étape faite : ``FAILED → COMPENSATING`` (V4) puis compensation ou revue."""
+        self._move(run, _S.RUNNING, _S.FAILED)
+        self._move(run, _S.FAILED, _S.COMPENSATING)
+        evidence = list(pb.evidence_ids)
+        try:
+            blocker = self._compensation_blocker(action, token)
+            if blocker is not None:
+                evidence.append(blocker)
+                compensated = False
+            else:
+                compensated = self._compensate_saga(run, action, token, ctx, evidence)
+        except Exception:  # noqa: BLE001 - jamais bloquée en COMPENSATING : revue humaine
+            _log.exception("erreur pendant la compensation de saga, revue humaine")
+            evidence.append("COMP-FAILED")
+            compensated = False
+        status, reason = (_S.ESCALATED, ReasonCode.COMPENSATED) if compensated else (_S.HUMAN_REVIEW, ReasonCode.PARTIAL)
+        self._move(run, _S.COMPENSATING, status)
+        return _Outcome(
+            status, reason, RecoveryVerdict.FAILED,
+            before_revision=live.revision, after_revision=pb.after_revision, evidence_ids=tuple(evidence),
+        )
+
+    def _compensate_saga(
+        self,
+        run: _Op,
+        action: RestoreConfigAction,
+        token: int,
+        ctx: playbooks.PlaybookContext,
+        evidence: list[str],
+    ) -> bool:
+        """Compense les étapes faites **lues dans le journal**, en ordre inverse ; invariant relu ensuite."""
+        retrier = self._retrier(action, token, action.approval_expires_at, label="COMP")
+        comp_ctx = replace(ctx, retrier=retrier)
+        spec = playbooks.COMPENSATIONS[action.compensation_steps[0].playbook_id]
+        done = [r for r in reversed(self._store.steps(run.op_id)) if r.status is SagaStepStatus.DONE]
+        ok = bool(done)
+        for record in done:
+            if record.step_no != 1:  # redémarrage : irréversible, jamais compensé
+                evidence.append(f"COMP-IRREVERSIBLE-{record.step_no}")
+                ok = False
+                break
+            try:
+                current = self._infra.read_target(action.target)
+                comp = spec.run(action, current, current, self._infra, token, ctx=comp_ctx)
+            except InfraUncertainError:
+                _log.warning("compensation de saga à effet incertain, revue humaine (aucun retry)", exc_info=True)
+                evidence.append("COMP-UNCERTAIN")  # étape laissée DONE : on ne sait pas
+                ok = False
+                break
+            except InfraPermanentError:
+                _log.warning("compensation de saga refusée, revue humaine", exc_info=True)
+                self._store.step_finish(run.op_id, 1, SagaStepStatus.COMPENSATION_FAILED, now=self._clock.now())
+                evidence.append("COMP-FAILED")
+                ok = False
+                break
+            except Exception:  # noqa: BLE001 - effet inconnu : revue humaine, étape laissée DONE
+                _log.warning("compensation de saga en panne, revue humaine", exc_info=True)
+                evidence.append("COMP-FAILED")
+                ok = False
+                break
+            if not comp.applied:
+                evidence.append("COMP-NOTHING-TO-UNDO")
+                ok = False
+                break
+            self._store.step_finish(run.op_id, record.step_no, SagaStepStatus.COMPENSATED, now=self._clock.now())
+            evidence.append(f"COMP-{token}")
+        evidence += _retry_evidence(retrier)
+        if not ok:
+            return False
+        # « Compensated » n'implique pas l'identité : invariant relu (config d'origine, aucun redémarrage).
+        j1 = done[-1]
+        try:
+            after = self._infra.read_target(action.target)
+        except Exception:  # noqa: BLE001 - invariant non prouvé : jamais COMPENSATED par défaut
+            _log.warning("relecture impossible après compensation de saga", exc_info=True)
+            evidence.append("COMP-VERIFY-ERROR")
+            return False
+        restored = (
+            after.config_digest == action.expected_config_digest
+            and after.restart_generation == j1.generation_before
+        )
+        evidence.append("COMP-VERIFY-RECOVERED" if restored else "COMP-VERIFY-FAILED")
+        if restored and not self._store.check_token(target_key(action.target), token, self._clock.now()):
+            evidence.append("LOCK-LOST-DURING-VERIFY")
+            return False
+        return restored
 
     def _safe_revision(self, action: ApprovedAction) -> str | None:
         """Relecture « meilleur effort » de la révision servie (diagnostic), ``None`` si impossible."""

@@ -387,9 +387,23 @@ class CanaryRolloutAction(_ApprovedActionBase):
 
 
 class RestoreConfigAction(_ApprovedActionBase):
-    """Restauration de configuration (B04) ; paramètres via ``params``."""
+    """Restauration de configuration (S09, saga en 2 étapes : config puis redémarrage, D-036)."""
 
     action_type: Literal["RESTORE_CONFIG"]
+    config_digest: Sha256Ref
+    """Configuration à appliquer, épinglée par l'approbation."""
+    expected_config_digest: Sha256Ref
+    """Configuration live attendue avant l'étape 1 (précondition ; restaurée par ``config_revert``)."""
+
+    @model_validator(mode="after")
+    def _check_config(self) -> Self:
+        if self.config_digest == self.expected_config_digest:
+            raise ValueError("la configuration à appliquer doit différer de la configuration attendue")
+        if self.expected_resource_version is None:
+            raise ValueError("une restauration de configuration exige expected_resource_version")
+        if self.target.revision != self.expected_current_revision:
+            raise ValueError("une restauration de configuration ne change pas la révision servie")
+        return self
 
 
 ApprovedAction = Annotated[
@@ -533,6 +547,10 @@ class TargetState(ContractModel):
     canary_digest: Sha256Ref | None = None
     canary_revision: IdStr | None = None
     """Canary en cours (Phase 4) : part de trafic, digest et révision servis en parallèle du stable."""
+    config_digest: Sha256Ref | None = None
+    """Digest de la configuration appliquée (Phase 5d, S09)."""
+    restart_generation: StrictInt | None = Field(default=None, ge=0)
+    """Génération de redémarrage, incrémentée à chaque ``restart_rollout`` (Phase 5d, S09)."""
 
     @model_validator(mode="after")
     def _check_replicas(self) -> Self:
@@ -708,6 +726,52 @@ class CanaryOutcome(ContractModel):
         ):
             raise ValueError("PROMOTED exige des paliers tous sains jusqu'à 100 %")
         return self
+
+
+# ---------------------------------------------------------------------------
+# Saga S09 (Phase 5d, D-036) : journal des étapes
+# ---------------------------------------------------------------------------
+class SagaStepStatus(StrEnum):
+    """Statut d'une étape de saga journalisée (table ``steps``)."""
+
+    STARTED = "STARTED"
+    DONE = "DONE"
+    FAILED = "FAILED"
+    UNCERTAIN = "UNCERTAIN"
+    COMPENSATED = "COMPENSATED"
+    COMPENSATION_FAILED = "COMPENSATION_FAILED"
+
+
+SAGA_STEP_TRANSITIONS: Mapping[SagaStepStatus, frozenset[SagaStepStatus]] = MappingProxyType(
+    {
+        SagaStepStatus.STARTED: frozenset({SagaStepStatus.DONE, SagaStepStatus.FAILED, SagaStepStatus.UNCERTAIN}),
+        # UNCERTAIN → STARTED : reprise de l'étape (step_start) ; → DONE : effet constaté par la réconciliation.
+        SagaStepStatus.UNCERTAIN: frozenset({SagaStepStatus.STARTED, SagaStepStatus.DONE, SagaStepStatus.FAILED}),
+        SagaStepStatus.DONE: frozenset({SagaStepStatus.COMPENSATED, SagaStepStatus.COMPENSATION_FAILED}),
+        SagaStepStatus.FAILED: frozenset(),
+        SagaStepStatus.COMPENSATED: frozenset(),
+        SagaStepStatus.COMPENSATION_FAILED: frozenset(),
+    }
+)
+
+
+class SagaStepRecord(ContractModel):
+    """Checkpoint d'une étape : RV avant/après et génération de redémarrage avant l'étape."""
+
+    step_no: StrictInt = Field(ge=1, le=2)
+    name: IdStr
+    status: SagaStepStatus
+    rv_before: IdStr
+    rv_after: IdStr | None = None
+    generation_before: StrictInt | None = Field(default=None, ge=0)
+
+
+class SagaOutcome(ContractModel):
+    """Déroulé d'une saga : étapes journalisées, étape en échec et sa cause."""
+
+    steps: tuple[SagaStepRecord, ...] = Field(max_length=2)
+    failed_step: StrictInt | None = Field(default=None, ge=1, le=2)
+    failure_cause: IdStr | None = None
 
 
 # ---------------------------------------------------------------------------

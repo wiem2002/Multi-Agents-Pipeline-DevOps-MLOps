@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from conftest import restore_overrides
 
 from a5.clock import FakeClock
 from a5.fixtures import FIXTURE_NOW, load_fixture
@@ -91,6 +92,7 @@ def test_gate_check_names():
         "REVISION_CHANGED", "UID_CHANGED", "PAYLOAD_CHANGED", "RESOURCE_VERSION_CHANGED",
         "LOCK_LOST", "TARGET_NOT_FOUND", "DUPLICATE_IN_FLIGHT", "KEY_CONFLICT", "MAX_TARGETS",
         "PINNED_DIGEST_MISMATCH", "CANARY_NO_SLO", "COMPENSATION_NOT_ALLOWED",  # Phase 4 (D-031)
+        "CONFIG_CHANGED",  # Phase 5d (D-036)
     }
 
 
@@ -120,7 +122,10 @@ def test_playbook_with_unexpected_params_is_denied(make_action):
 
 
 def test_playbook_with_wrong_action_type_is_denied(make_action):
-    action = make_action(action_type="RESTORE_CONFIG", drop=("rollback_revision", "rollback_digest"))
+    # Lot 5d : une action RESTORE_CONFIG valide, mais avec le playbook d'un autre type (rollback_deployment).
+    action = make_action(
+        drop=("rollback_revision", "rollback_digest"), **restore_overrides(playbook_id="rollback_deployment")
+    )
     assert_refusal(run(action), OS.DENIED, RC.DENIED, GateCheck.PLAYBOOK_NOT_ALLOWED)
 
 

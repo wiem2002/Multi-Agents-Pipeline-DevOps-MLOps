@@ -53,6 +53,7 @@ Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] 
 | D-031 | Phase 4 : canary S03 (garde-fous prioritaires, 1 fenêtre/palier, compensation `canary_abort` préautorisée seulement) | Proposée | Plan `ecc:planner` + Moi (Claude) |
 | D-032 | Phase 4 durcie (aucun palier après expiration de l'approbation, budget S05 réservé, typage) | Proposée | Revues `ecc:*-reviewer` |
 | D-033 | Phase 5a/5b : retries bornés (transitoire seulement, jamais sur effet incertain) + déploiement vérifié ; découpage 5a-5d | Proposée ; **V2 et V4 Acceptées** (utilisateur, 2026-10-16) | Plan `ecc:planner` + Moi (Claude) |
+| D-036 | Phase 5d : saga S09 RESTORE_CONFIG (2 étapes journalisées, `config_revert` préautorisée, reprise depuis l'étape 2) | Proposée | Plan + `ecc:architect` + revues |
 | D-035 | Phase 5c : reprise B08 (`reconcile(action)`, observation déterministe, Policy redemandée avant reprise, MAX_RESUMES=1) | Proposée | Plan + revues `ecc:*-reviewer` |
 | D-034 | Phase 5a/5b durcie (arrêt du retrier au palier ≥ 2 conservé, budget de compensation, entrées du retrier revalidées, RV obligatoire au déploiement) | Proposée | Revues `ecc:*-reviewer` |
 
@@ -388,6 +389,20 @@ otes` dans Obsidian.
 - **Durcissements après revues :** NOT_APPLIED exige `expected_resource_version` (la révision seule peut être lue en retard → risque de 2ᵉ mutation, constaté en RED) ; si la finalisation échoue après un statut terminal, la clé est soldée en `HUMAN_REVIEW` (`RECON-FINALIZE-FAILED`) au lieu de rester bloquée.
 - **Limites acceptées :** un crash du processus en `RUNNING`/`VERIFYING` pendant une reprise laisse l'opération non réconciliable automatiquement (refus `BUSY`) → procédure humaine à prévoir ; un reçu `-R<n>` peut être réutilisé si la réconciliation précédente a été interrompue après publication (non testé) ; comptages `rounds` (Python) et `resume_count` (SQL) sur deux chemins.
 - **Liens :** D-006, D-033, D-034 · [[evals]] EV-010 · [[journal]] Session 7
+
+---
+
+## D-036 — Phase 5d : saga S09 RESTORE_CONFIG
+- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** V2/V4 (Acceptées) + relecture `ecc:architect` + revues code, sécurité, base de données (+ contre-revue)
+- **Décision :**
+  - `RestoreConfigAction` : `config_digest` / `expected_config_digest` épinglés, `expected_resource_version` obligatoire, révision inchangée. Deux étapes codées en dur : `apply_config` puis `restart_rollout` (le redémarrage revérifie la config).
+  - Journal SQLite `steps` : `STARTED` persisté **avant** chaque mutation ; transitions explicites `SAGA_STEP_TRANSITIONS` (DONE → COMPENSATED | COMPENSATION_FAILED), gardées aussi côté SQL (`AND status = ?`).
+  - Échec certain de l'étape 2 → `FAILED → COMPENSATING` (V4) ; compensation `config_revert` seulement si préautorisée, partant de la RV journalisée après l'étape 1 ; invariant relu (config d'origine **et** aucune génération de redémarrage en plus) → `ESCALATED/COMPENSATED`, sinon `HUMAN_REVIEW/PARTIAL`. Toute erreur pendant la compensation → revue humaine (jamais bloquée en COMPENSATING). Un redémarrage n'est jamais compensé.
+  - Reprise B08 : observation stricte journal + live ; reprise depuis l'étape 2 seulement si l'étape 1 est DONE et la RV live = RV journalisée ; APPLIED seulement à **+1** génération ; porte avec `resume_step ∈ {1, 2}` (autre valeur = erreur d'appel).
+- **Arbitrages :** compensation incertaine → étape 1 laissée DONE (inconnu) ; compensation appliquée mais invariant faux → étape 1 COMPENSATED (ce qu'A5 a fait) + issue PARTIAL (la preuve) ; cause d'échec = code (`RETRY_EXHAUSTED`, `ACCESS_DENIED`, motif de garde) ou nom de type d'erreur.
+- **Écart avec architecture.md :** la table `steps` n'a pas les colonnes `proof` / `compensation_approved` : la preuve est `rv_after` + `generation_before`, l'autorisation de compenser vit dans l'action (D-009).
+- **Limites acceptées :** crash entre la mutation de l'étape 1 et son checkpoint DONE → DIVERGED (revue humaine) ; un redémarrage par un tiers d'exactement +1 génération est indiscernable de celui d'A5 ; la compensation ne redemande pas Policy (préautorisation de l'action, D-009) ; pas de versionnement du schéma SQLite (`user_version`) ; 2 branches défensives de `_compensate_saga` non couvertes (jugées inatteignables par la revue de code).
+- **Liens :** D-009, D-033, D-035 · [[evals]] EV-026, EV-027 · [[journal]] Session 8
 
 ---
 

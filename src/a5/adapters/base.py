@@ -108,6 +108,25 @@ class InfraAdapter(Protocol):
         expected_uid: str,
     ) -> TargetState: ...
 
+    def apply_config(
+        self,
+        target: Target,
+        config_digest: str,
+        *,
+        fencing_token: int,
+        expected_resource_version: str | None,
+        expected_config_digest: str,
+    ) -> TargetState: ...
+
+    def restart_rollout(
+        self,
+        target: Target,
+        *,
+        fencing_token: int,
+        expected_resource_version: str | None,
+        expected_config_digest: str,
+    ) -> TargetState: ...
+
     def set_traffic(
         self,
         target: Target,

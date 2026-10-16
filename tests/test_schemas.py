@@ -106,6 +106,10 @@ def restore_payload() -> dict:
     del p["rollback_digest"]
     p["action_type"] = "RESTORE_CONFIG"
     p["playbook_id"] = "restore_config"
+    p["config_digest"] = "sha256:" + "c" * 64  # lot 5d : config à appliquer
+    p["expected_config_digest"] = "sha256:" + "b" * 64  # config live attendue avant l'étape 1
+    p["expected_resource_version"] = "4711"  # obligatoire (précondition d'écriture)
+    p["target"]["revision"] = p["expected_current_revision"]  # la saga ne change pas de révision
     return p
 
 

@@ -20,6 +20,7 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 | # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
 |---|---|---|---|---|
+| 8 | 2026-10-16 | 5d — Saga S09 RESTORE_CONFIG | 2 étapes journalisées, compensation `config_revert`, reprise B08 à l'étape 2 ; architecte + 3 revues + contre-revue | 2018/2018 |
 | 7 | 2026-10-16 | 5c — Reprise B08 (`reconcile`) | réconciliation UNKNOWN, revalidation Policy, MAX_RESUMES=1 ; 3 revues, 2 MEDIUM corrigés | 1757/1757 |
 | 6 | 2026-10-16 | 5a/5b — Retries S07 + deploy S08 (mock) | retrier borné, `deploy_image`, 3 revues + contre-revue, 1 HIGH corrigé | 1698/1698 |
 | 5 | 2026-10-16 | Option (a) + 4 — Canary + D2 | rollback_digest obligatoire ; S03 canary, compensation préautorisée, démo D2 ; 3 revues | 1414/1414 |
@@ -28,6 +29,42 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 | 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
 | 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
 | 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 8 — Phase 5d : saga S09 RESTORE_CONFIG + journal + reprise (2026-10-16)
+
+- **Phase :** 5, lot 5d (« OK commit 5a+5b+5c, V2 et V4 OK, puis 5d »).
+- **Environnement :** Windows 11 · Python 3.11.9 · départ commit `db7bdd2` (5a-5c, accord utilisateur).
+
+### Fait (faits constatés)
+- Commit `db7bdd2 feat(a5): phase 5a-5c - bounded retries (S07), verified deploy (S08 mock), crash recovery (B08)` ; D-033 : V2 et V4 **Acceptées**.
+- Spec `phase5d_spec.md` (scratchpad) relue par `ecc:architect` : 3 P0 corrigés avant les tests (porte qui refusait toujours la reprise à l'étape 2 → `resume_step` ; transition DONE → COMPENSATED absente ; reprise trop permissive → RV journalisée exigée) ; v2 vérifiée sur disque avant `ecc:tdd-guide` ([[learnings]] L-003).
+- RED (`ecc:tdd-guide`) : `tests/test_saga.py`, `tests/test_reconcile_saga.py` → `189 failed, 7 passed, 47 errors` ; suite sans eux : `4 failed, 1753 passed` (ajustements de contrat autorisés).
+- GREEN : `src/a5/saga.py` (journal `StoreStepJournal`, `observe_restore_config`), table SQLite `steps`, `apply_config`/`restart_rollout` (port + mock), playbook `restore_config`, compensation `config_revert`, porte `resume_step` + `CONFIG_CHANGED` + contrôle de compensation commun, exécuteur (`_after_saga_failure`, `_compensate_saga`, reprise B08 depuis l'étape 2) → `2000 passed` (2 tests existants ajustés : `test_gate_check_names`, registre des compensations).
+- Revues : code (0 HIGH, 3 MEDIUM), sécurité (0 HIGH, 3 MEDIUM), base de données (0 HIGH, 3 MEDIUM). Correctifs en TDD (`tests/test_saga_review_fixes.py`, RED `15 failed, 3 passed`) → GREEN ; contre-revue sécurité : rien à signaler → [[decisions]] D-036.
+
+### Commandes lancées / sorties notables
+- `.venv\Scripts\python -m pytest -q -p no:cacheprovider` (PowerShell) :
+  ```
+  TOTAL                          2331     27    522     14    98%
+  Required test coverage of 80.0% reached. Total coverage: 98.49%
+  2018 passed in 27.39s
+  ```
+- Démo D1 : `Résultat : 9/9 scénarios conformes.` · Démo D2 : `Résultat : 6/6 scénarios conformes.`
+
+### Décisions prises
+- [[decisions]] D-033 (V2, V4 Acceptées), D-036 (Proposée).
+
+### Blocages rencontrés
+- [[blockers]] B-003 : 6 refus GateGuard de plus (56 cumulés).
+- `ecc:tdd-guide` a utilisé un heredoc bash contenant du Python pour corriger ses propres tests (contraire à L-002) ; sans dégât constaté → [[learnings]] L-002.
+
+### Reste à faire / prochaine session
+- Accord de commit du lot 5d ; Phase 6 (Backups) seulement sur « go ».
+
+### Commit(s)
+- aucun pour 5d (en attente d'accord)
 
 ---
 

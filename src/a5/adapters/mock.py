@@ -222,6 +222,63 @@ class MockInfrastructureAdapter:
             )
             return self._commit(new, MutationRecord("deploy_image", key, rev, fencing_token), k)
 
+    def _check_config_preconditions(
+        self, current: TargetState, expected_resource_version: str | None, expected_config_digest: str
+    ) -> None:
+        if expected_resource_version is not None and expected_resource_version != current.resource_version:
+            raise PreconditionFailedError("resourceVersion modifiée : écriture refusée")
+        if current.config_digest != expected_config_digest:
+            raise PreconditionFailedError("configuration live inattendue : écriture refusée")
+
+    def apply_config(
+        self,
+        target: Target,
+        config_digest: str,
+        *,
+        fencing_token: int,
+        expected_resource_version: str | None,
+        expected_config_digest: str,
+    ) -> TargetState:
+        """S09 étape 1 (et compensation) : remplace la configuration ; une mutation."""
+        with self._lock:
+            k = self._enter_mutation("apply_config")
+            self._check_target(target)
+            key = _key(target)
+            self._check_fencing(key, fencing_token)
+            current = self._state
+            self._check_config_preconditions(current, expected_resource_version, expected_config_digest)
+            new = current.model_copy(
+                update={"config_digest": config_digest, "resource_version": _bump(current.resource_version)}
+            )
+            return self._commit(new, MutationRecord("apply_config", key, target.revision, fencing_token), k)
+
+    def restart_rollout(
+        self,
+        target: Target,
+        *,
+        fencing_token: int,
+        expected_resource_version: str | None,
+        expected_config_digest: str,
+    ) -> TargetState:
+        """S09 étape 2 : redémarre les pods (la config attendue doit être en place) ; une mutation."""
+        with self._lock:
+            k = self._enter_mutation("restart_rollout")
+            self._check_target(target)
+            key = _key(target)
+            self._check_fencing(key, fencing_token)
+            current = self._state
+            self._check_config_preconditions(current, expected_resource_version, expected_config_digest)
+            restarted = current.model_copy(
+                update={
+                    "restart_generation": (current.restart_generation or 0) + 1,
+                    "resource_version": _bump(current.resource_version),
+                    "ready_replicas": current.desired_replicas,
+                }
+            )
+            return self._commit(
+                self._with_override(restarted), MutationRecord("restart_rollout", key, target.revision, fencing_token), k
+            )
+
     def set_traffic(
         self,
         target: Target,

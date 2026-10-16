@@ -8,6 +8,7 @@ Aucune commande n'est construite à partir d'un texte.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -17,6 +18,7 @@ from a5 import health
 from a5.adapters.base import AccessDeniedError, InfraAdapter, InfraPermanentError
 from a5.clock import Clock
 from a5.retry import Retrier, RetryAbortedError, RetryExhaustedError
+from a5.saga import StepJournal
 from a5.schemas import (
     ActionType,
     CanaryDecision,
@@ -30,8 +32,11 @@ from a5.schemas import (
     ContractModel,
     IdStr,
     ReasonCode,
+    RestoreConfigAction,
     RollbackDeploymentAction,
     RollbackReceipt,
+    SagaOutcome,
+    SagaStepStatus,
     SloTargets,
     TargetState,
 )
@@ -45,12 +50,14 @@ __all__ = [
     "PlaybookContext",
     "canary_abort",
     "canary_rollout",
+    "config_revert",
     "deploy_image",
     "PlaybookNotAllowedError",
     "PlaybookOutcome",
     "PlaybookSpec",
     "get",
     "is_allowed",
+    "restore_config",
     "rollback_deployment",
 ]
 
@@ -70,6 +77,7 @@ class PlaybookOutcome(ContractModel):
     rollback_receipt: RollbackReceipt | None = None
     canary: CanaryOutcome | None = None
     deployment_receipt: DeploymentReceipt | None = None
+    saga: SagaOutcome | None = None
 
 
 @dataclass(frozen=True)
@@ -81,6 +89,9 @@ class PlaybookContext:
     deadline: datetime
     lock_alive: Callable[[], bool]
     retrier: Retrier | None = None
+    journal: StepJournal | None = None
+    resume_from: int = 1
+    """Étape de reprise d'une saga (B08) : 1 = depuis le début, 2 = redémarrage seul."""
 
 
 def _write(ctx: PlaybookContext | None, operation: str, fn: Callable[[], TargetState]) -> TargetState:
@@ -330,6 +341,128 @@ def deploy_image(
     )
 
 
+_NOT_ID = re.compile(r"[^A-Za-z0-9._:-]")
+
+
+def _failure_cause(exc: BaseException) -> str:
+    """Cause d'échec d'une étape de saga, au format ``IdStr`` (jamais le message de l'erreur)."""
+    if isinstance(exc, RetryExhaustedError):
+        return "RETRY_EXHAUSTED"
+    if isinstance(exc, RetryAbortedError):
+        return exc.reason.value
+    if isinstance(exc, AccessDeniedError):
+        return "ACCESS_DENIED"
+    return _NOT_ID.sub("", type(exc).__name__).lstrip("._:-")[:64] or "Exception"
+
+
+def restore_config(
+    action: RestoreConfigAction,
+    live: TargetState,
+    infra: InfraAdapter,
+    fencing_token: int,
+    *,
+    ctx: PlaybookContext | None = None,
+) -> PlaybookOutcome:
+    """S09 : saga en 2 étapes (V2) — ``apply_config`` puis ``restart_rollout``, chacune journalisée avant sa mutation.
+
+    Échec certain d'une étape alors qu'une étape est déjà faite → issue ``saga.failed_step`` (aucune mutation
+    suivante ; l'exécuteur compense ou escalade) ; rien de fait → l'erreur remonte (escalade). Effet incertain →
+    étape ``UNCERTAIN`` puis erreur relancée (``UNKNOWN``, jamais de retry aveugle).
+    """
+    if ctx is None or ctx.journal is None:
+        raise ValueError("restore_config exige un journal d'étapes (checkpoints S09)")
+    journal = ctx.journal
+    if type(ctx.resume_from) is not int or ctx.resume_from not in (1, 2):
+        raise ValueError("resume_from doit valoir 1 ou 2")
+    if ctx.resume_from == 2 and not any(r.step_no == 1 and r.status is SagaStepStatus.DONE for r in journal.records()):
+        raise ValueError("reprise à l'étape 2 sans étape 1 DONE au journal : refusée")
+    evidence: list[str] = []
+    current = live
+    step = ctx.resume_from
+    try:
+        if step == 1:
+            journal.start(1, "apply_config", rv_before=current.resource_version, generation_before=current.restart_generation)
+            current = _write(ctx, "apply_config", lambda: infra.apply_config(
+                action.target, action.config_digest, fencing_token=fencing_token,
+                expected_resource_version=action.expected_resource_version,
+                expected_config_digest=action.expected_config_digest,
+            ))
+            journal.finish(1, SagaStepStatus.DONE, rv_after=current.resource_version)
+            evidence.append(f"MUT-{fencing_token}-1")
+            step = 2
+        rv = current.resource_version
+        journal.start(2, "restart_rollout", rv_before=rv, generation_before=current.restart_generation)
+        current = _write(ctx, "restart_rollout", lambda: infra.restart_rollout(
+            action.target, fencing_token=fencing_token, expected_resource_version=rv,
+            expected_config_digest=action.config_digest,
+        ))
+        journal.finish(2, SagaStepStatus.DONE, rv_after=current.resource_version)
+        evidence.append(f"MUT-{fencing_token}-2")
+    except InfraPermanentError as exc:
+        try:
+            journal.finish(step, SagaStepStatus.FAILED)
+        except Exception:  # noqa: BLE001 - meilleur effort : ne jamais masquer l'erreur d'origine
+            _log.exception("impossible de marquer l'étape %d FAILED", step)
+        if not any(r.status is SagaStepStatus.DONE for r in journal.records()):
+            raise  # rien d'appliqué : chemin d'escalade existant (raison et preuves conservées)
+        cause = _failure_cause(exc)
+        _log.warning("étape %d de la saga en échec (%s), arrêt sans nouvelle mutation", step, cause)
+        evidence += [f"SAGA-STEP-{step}-FAILED", f"SAGA-STEP-{step}-{cause}"]
+        return PlaybookOutcome(
+            applied=True,
+            reason_code=None,
+            before_revision=live.revision,
+            after_revision=live.revision,
+            evidence_ids=tuple(evidence),
+            saga=SagaOutcome(steps=journal.records(), failed_step=step, failure_cause=cause),
+        )
+    except BaseException:
+        try:
+            journal.finish(step, SagaStepStatus.UNCERTAIN)
+        except Exception:  # noqa: BLE001 - meilleur effort : l'erreur d'origine est relancée
+            _log.exception("impossible de marquer l'étape %d UNCERTAIN", step)
+        raise
+    evidence.append("SAGA-DONE")
+    return PlaybookOutcome(
+        applied=True,
+        reason_code=None,
+        before_revision=live.revision,
+        after_revision=current.revision,
+        evidence_ids=tuple(evidence),
+        saga=SagaOutcome(steps=journal.records(), failed_step=None, failure_cause=None),
+    )
+
+
+def config_revert(
+    action: RestoreConfigAction,
+    live: TargetState,
+    current: TargetState,
+    infra: InfraAdapter,
+    fencing_token: int,
+    *,
+    ctx: PlaybookContext | None = None,
+) -> PlaybookOutcome:
+    """Compensation de l'étape 1 : remet la config attendue, à partir de la RV journalisée après l'étape 1."""
+    del current  # la précondition vient du journal, pas d'une relecture (P1 architecte)
+    if ctx is None or ctx.journal is None:
+        raise ValueError("config_revert exige le journal d'étapes")
+    j1 = next((r for r in ctx.journal.records() if r.step_no == 1 and r.status is SagaStepStatus.DONE), None)
+    if j1 is None or j1.rv_after is None:
+        return PlaybookOutcome(
+            applied=False, reason_code=None, before_revision=live.revision, after_revision=live.revision,
+            evidence_ids=("COMP-NOTHING-TO-UNDO",),
+        )
+    rv_after = j1.rv_after
+    after = _write(ctx, "apply_config", lambda: infra.apply_config(
+        action.target, action.expected_config_digest, fencing_token=fencing_token,
+        expected_resource_version=rv_after, expected_config_digest=action.config_digest,
+    ))
+    return PlaybookOutcome(
+        applied=True, reason_code=None, before_revision=live.revision, after_revision=after.revision,
+        evidence_ids=(f"MUT-{fencing_token}-REVERT",),
+    )
+
+
 @dataclass(frozen=True)
 class CompensationSpec:
     """Compensation préautorisable : jamais exécutable comme action principale (D-009, D-031)."""
@@ -385,6 +518,11 @@ REGISTRY: Mapping[str, PlaybookSpec] = MappingProxyType(
             allowed_params=frozenset(),
             run=deploy_image,
         ),
+        "restore_config": PlaybookSpec(
+            action_type=ActionType.RESTORE_CONFIG,
+            allowed_params=frozenset(),
+            run=restore_config,
+        ),
     }
 )
 
@@ -394,6 +532,11 @@ COMPENSATIONS: Mapping[str, CompensationSpec] = MappingProxyType(
             action_type=ActionType.CANARY_ROLLOUT,
             allowed_params=frozenset(),
             run=canary_abort,
+        ),
+        "config_revert": CompensationSpec(
+            action_type=ActionType.RESTORE_CONFIG,
+            allowed_params=frozenset(),
+            run=config_revert,
         ),
     }
 )

@@ -47,6 +47,7 @@ Notes liées : [[architecture]] · [[decisions]] · [[blockers]] · [[journal]] 
 - **Ce que je fais désormais :** petites modifications → outil Edit ; modifications multiples → script Python **écrit avec l'outil Write** dans le scratchpad, chaînes brutes `r'''...'''`, `assert s.count(old) == 1` avant chaque remplacement ; puis relancer `pytest`.
 - **Où ça s'applique :** toute édition de code ou de notes.
 - **Récidive :** 3ᵉ occurrence en Session 3 (heredoc bash + Python multi-lignes → `unexpected EOF`), rien exécuté.
+- **Récidive (sous-agent) :** Session 8, `ecc:tdd-guide` a corrigé ses propres tests via un heredoc bash contenant du Python (sans dégât constaté). → Rappeler L-002 explicitement dans le prompt de tout sous-agent qui écrit des fichiers.
 - **Promu vers :** `Claude.md` §5 (2026-10-16)
 
 ### L-001 — Avant un lot de créations/éditions de fichiers : Glob de vérification + faits GateGuard groupés
