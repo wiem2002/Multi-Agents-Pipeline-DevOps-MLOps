@@ -65,6 +65,7 @@ def rollback_payload() -> dict:
         "idempotency_key": "ACT-008",
         "max_duration_s": 120,
         "rollback_revision": "rev17",
+        "rollback_digest": "sha256:" + "c" * 64,
         "playbook_id": "rollback_deployment",
         "scope": {"envs": ["staging"], "namespaces": ["mlops"], "max_targets": 1},
     }
@@ -73,6 +74,7 @@ def rollback_payload() -> dict:
 def deploy_payload() -> dict:
     p = rollback_payload()
     del p["rollback_revision"]
+    del p["rollback_digest"]
     p["action_type"] = "DEPLOY_IMAGE"
     p["image_digest"] = DIGEST
     p["expected_uid"] = "uid-123"
@@ -83,6 +85,7 @@ def deploy_payload() -> dict:
 def canary_payload() -> dict:
     p = rollback_payload()
     del p["rollback_revision"]
+    del p["rollback_digest"]
     p["action_type"] = "CANARY_ROLLOUT"
     p["image_digest"] = DIGEST
     p["canary_plan"] = {
@@ -99,6 +102,7 @@ def canary_payload() -> dict:
 def restore_payload() -> dict:
     p = rollback_payload()
     del p["rollback_revision"]
+    del p["rollback_digest"]
     p["action_type"] = "RESTORE_CONFIG"
     p["playbook_id"] = "restore_config"
     return p
@@ -253,6 +257,23 @@ def test_reference_payload_values():
     assert action.target.revision == "rev17"
     assert action.scope.max_targets == 1
     assert action.rollback_revision == "rev17"
+
+
+def test_rollback_without_digest_is_refused():
+    """Option (a) de D-029 : un rollback sans digest épinglé est refusé (D-008)."""
+    with pytest.raises(pydantic.ValidationError):
+        parse_approved_action(without(rollback_payload(), "rollback_digest"))
+
+
+def test_rollback_with_a_null_digest_is_refused():
+    with pytest.raises(pydantic.ValidationError):
+        parse_approved_action(mutated(rollback_payload(), rollback_digest=None))
+
+
+@pytest.mark.parametrize("factory", [deploy_payload, canary_payload, restore_payload])
+def test_rollback_digest_is_still_forbidden_on_other_action_types(factory):
+    with pytest.raises(pydantic.ValidationError):
+        parse_approved_action(mutated(factory(), rollback_digest="sha256:" + "c" * 64))
 
 
 def test_optional_fields_defaults():

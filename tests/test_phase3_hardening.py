@@ -27,7 +27,8 @@ WRONG = "sha256:" + "e" * 64
 
 
 def after_state(**over):
-    return LIVE.model_copy(update={"revision": "rev17", "ready_replicas": 3, "desired_replicas": 3, **over})
+    served = {"revision": "rev17", "image_digest": LIVE.revision_digests["rev17"], "ready_replicas": 3, "desired_replicas": 3}
+    return LIVE.model_copy(update={**served, **over})
 
 
 def moved_digest_table():

@@ -90,7 +90,7 @@ def test_gate_check_names():
         "POLICY_UNKNOWN_REF", "ENV_OUT_OF_SCOPE", "NAMESPACE_OUT_OF_SCOPE", "TARGET_MISMATCH",
         "REVISION_CHANGED", "UID_CHANGED", "PAYLOAD_CHANGED", "RESOURCE_VERSION_CHANGED",
         "LOCK_LOST", "TARGET_NOT_FOUND", "DUPLICATE_IN_FLIGHT", "KEY_CONFLICT", "MAX_TARGETS",
-        "PINNED_DIGEST_MISMATCH",
+        "PINNED_DIGEST_MISMATCH", "CANARY_NO_SLO", "COMPENSATION_NOT_ALLOWED",  # Phase 4 (D-031)
     }
 
 
@@ -120,7 +120,7 @@ def test_playbook_with_unexpected_params_is_denied(make_action):
 
 
 def test_playbook_with_wrong_action_type_is_denied(make_action):
-    action = make_action(action_type="RESTORE_CONFIG", drop=("rollback_revision",))
+    action = make_action(action_type="RESTORE_CONFIG", drop=("rollback_revision", "rollback_digest"))
     assert_refusal(run(action), OS.DENIED, RC.DENIED, GateCheck.PLAYBOOK_NOT_ALLOWED)
 
 
@@ -329,9 +329,15 @@ def test_pinned_digest_with_an_empty_digest_table_is_stale(make_action, digest_o
 
 
 @pytest.mark.parametrize("table", [{}, {"rev17": WRONG_DIGEST}], ids=["empty-table", "other-digests"])
-def test_unpinned_action_ignores_the_digest_table(make_action, table):
+def test_pinned_action_is_refused_when_the_digest_table_is_empty_or_foreign(make_action, table):
+    """Plus d'action non épinglée (D-029) : une table vide ou étrangère ne laisse jamais passer le rollback."""
     live = LIVE.model_copy(update={"revision_digests": table})
-    assert isinstance(run(make_action(), live), ExecutionPermit)
+    assert_refusal(run(make_action(), live), OS.STALE_TARGET, RC.STALE_TARGET, GateCheck.PINNED_DIGEST_MISMATCH)
+
+
+def test_rollback_without_digest_cannot_reach_the_gate(make_action):
+    with pytest.raises(Exception):  # noqa: B017 - ValidationError : le schéma refuse avant la porte
+        make_action(drop=("rollback_digest",))
 
 
 def test_pinned_digest_refusal_is_not_a_permit(make_action):
@@ -363,9 +369,3 @@ def test_recheck_detects_a_digest_that_disappeared(make_action, clock, digest_of
     permit = authorize(action, LIVE, FakePolicyService(), clock)
     out = recheck(permit, action, LIVE.model_copy(update={"revision_digests": {}}), clock)
     assert out.detail is GateCheck.PINNED_DIGEST_MISMATCH
-
-
-def test_recheck_ignores_the_digest_table_for_an_unpinned_action(make_action, clock):
-    action = make_action()
-    permit = authorize(action, LIVE, FakePolicyService(), clock)
-    assert recheck(permit, action, LIVE.model_copy(update={"revision_digests": {}}), clock) is None

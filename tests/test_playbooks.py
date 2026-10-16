@@ -37,8 +37,9 @@ SRC_DIR = Path(__file__).resolve().parents[1] / "src" / "a5"
 # --------------------------------------------------------------------------
 # Registre et allowlist (EV-031)
 # --------------------------------------------------------------------------
-def test_registry_contains_only_rollback_deployment():
-    assert set(REGISTRY) == {"rollback_deployment"}
+def test_registry_is_the_phase4_allowlist():
+    """Allowlist de la Phase 4 : rollback + canary ; la compensation ``canary_abort`` n'y figure pas (D-031)."""
+    assert set(REGISTRY) == {"rollback_deployment", "canary_rollout"}
 
 
 def test_registry_is_read_only():
@@ -235,9 +236,9 @@ def test_rollback_receipt_describes_the_change(make_action, digest_of):
     assert (receipt.resource_version_after, receipt.fencing_token) == (infra.state.resource_version, 7)
 
 
-def test_unpinned_rollback_receipt_has_no_expected_digest(make_action):
+def test_rollback_receipt_always_records_the_expected_digest(make_action, digest_of):
     receipt = rollback_deployment(make_action(), LIVE, MockInfrastructureAdapter(LIVE), 1).rollback_receipt
-    assert receipt.expected_digest is None
+    assert receipt.expected_digest == digest_of("rev17")
 
 
 def test_pinned_rollback_receipt_records_the_expected_digest(make_action, digest_of):
@@ -278,13 +279,13 @@ def test_pinned_digest_of_a_revision_without_known_digest_writes_nothing(make_ac
     assert (infra.calls, infra.mutations) == ((), 0)
 
 
-def test_unpinned_rollback_does_not_check_the_digest_table(make_action):
+def test_rollback_with_an_empty_digest_table_writes_nothing(make_action):
+    """Plus de rollback sans contrôle du contenu (D-029) : table vide + révision présente = refus."""
     live = LIVE.model_copy(update={"revision_digests": {}})
     infra = MockInfrastructureAdapter(live)
     out = rollback_deployment(make_action(), live, infra, 1)
-    assert out.applied is True
-    assert infra.mutations == 1
-    assert out.rollback_receipt.after_digest is None
+    assert (out.applied, out.reason_code, out.rollback_receipt) == (False, ReasonCode.STALE_TARGET, None)
+    assert (infra.calls, infra.mutations) == ((), 0)
 
 
 def test_missing_revision_wins_over_a_pinned_digest_mismatch(make_action):

@@ -20,11 +20,47 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 | # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
 |---|---|---|---|---|
+| 5 | 2026-10-16 | Option (a) + 4 — Canary + D2 | rollback_digest obligatoire ; S03 canary, compensation préautorisée, démo D2 ; 3 revues | 1414/1414 |
 | 4 | 2026-10-16 | 3 — Rollback + vérification | S04 digest épinglé, S05 HealthVerifier + FakePrometheus ; 3 revues | 1114/1114 |
 | 3 | 2026-10-16 | 2 — Démo D1 | porte S01, idempotence S02, préflight S06, exécuteur, audit S10, démo D1 ; 4 revues | 823/823 + 1 xfail |
 | 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
 | 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
 | 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 5 — Option (a) + Phase 4 : canary progressif (S03) et démo D2 (2026-10-16)
+
+- **Phase :** 4 (+ décision D-030) · **Composants :** S03, compensation `canary_abort`, D2
+- **Environnement :** Windows 11 · Python 3.11.9 · départ commit `4009eaa` (Phase 3, accord utilisateur).
+
+### Fait (faits constatés)
+- Commit `4009eaa feat(a5): phase 3 - pinned rollback (S04) + recovery verification (S05)` (accord : « OK commit phase 3, option (a), puis phase 4 »).
+- **Option (a) / D-030 (Acceptée)** : `rollback_digest` obligatoire. `ecc:tdd-guide` RED : `31 failed, 1109 passed` ; GREEN après schéma + fixtures régénérées + 2 aides de test corrigées (état servi après rollback, conversion RESTORE_CONFIG) : `1140 passed`.
+- **Phase 4** : `ecc:planner` → spec (D-031). `ecc:tdd-guide` lancé avant que la spec soit écrite sur disque (refus GateGuard) : il s'est arrêté sans deviner ; relancé → RED `110 failed, 1143 passed, 18 errors` (+ 3 erreurs de collecte).
+- GREEN : contrats canary, `set_traffic` (mock), `canary_rollout`/`canary_abort`/`COMPENSATIONS`, `StateVerifier.verify_state`, porte canary, exécuteur (PROMOTED/PAUSED/ABORTED ± compensation), démo D2 → `1405 passed`.
+- Revues : sécurité (1 HIGH : palier écrit après expiration de l'approbation), Python (1 HIGH : typage), code (0 HIGH, 4 MEDIUM) → corrigés en TDD (RED : `7 failed, 2 passed`) → [[decisions]] D-032.
+
+### Commandes lancées / sorties notables
+- `.venv\Scripts\python -m pytest -q` (PowerShell) :
+  ```
+  TOTAL                          1608      6    320      5    99%
+  Required test coverage of 80.0% reached. Total coverage: 99.43%
+  1414 passed in 15.46s
+  ```
+- Démo D1 : `Résultat : 9/9 scénarios conformes.` · Démo D2 : `Résultat : 6/6 scénarios conformes.` (exit 0 pour les deux).
+
+### Décisions prises
+- [[decisions]] D-030 (**Acceptée**), D-031, D-032 (Proposées).
+
+### Blocages rencontrés
+- [[blockers]] B-003 : 40 refus GateGuard cumulés ; dont un refus de la spec écrite **après** le lancement de l'agent qui devait la lire (course) → règle : écrire le fichier et vérifier sa présence avant de lancer l'agent.
+
+### Reste à faire / prochaine session
+- Valider D-031/D-032 ; commit (en attente d'accord). Phases 5 et 6 seulement sur « go ».
+
+### Commit(s)
+- aucun pour l'option (a) + Phase 4 (en attente d'accord)
 
 ---
 

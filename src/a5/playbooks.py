@@ -7,23 +7,41 @@ Aucune commande n'est construite à partir d'un texte.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from types import MappingProxyType
 
-from a5.adapters.base import InfraAdapter
+from a5 import health
+from a5.adapters.base import InfraAdapter, InfraPermanentError
+from a5.clock import Clock
 from a5.schemas import (
     ActionType,
+    CanaryDecision,
+    CanaryOutcome,
+    CanaryRolloutAction,
+    CanaryStepResult,
+    HealthDeviation,
+    MetricsSample,
     ContractModel,
     IdStr,
     ReasonCode,
     RollbackDeploymentAction,
     RollbackReceipt,
+    SloTargets,
     TargetState,
 )
 
+_log = logging.getLogger(__name__)
+
 __all__ = [
+    "COMPENSATIONS",
     "REGISTRY",
+    "CompensationSpec",
+    "PlaybookContext",
+    "canary_abort",
+    "canary_rollout",
     "PlaybookNotAllowedError",
     "PlaybookOutcome",
     "PlaybookSpec",
@@ -46,6 +64,17 @@ class PlaybookOutcome(ContractModel):
     after_revision: IdStr | None
     evidence_ids: tuple[IdStr, ...] = ()
     rollback_receipt: RollbackReceipt | None = None
+    canary: CanaryOutcome | None = None
+
+
+@dataclass(frozen=True)
+class PlaybookContext:
+    """Contexte fourni par l'exécuteur : horloge, télémétrie, échéance et état du verrou."""
+
+    clock: Clock
+    metrics: health.MetricsSource | None
+    deadline: datetime
+    lock_alive: Callable[[], bool]
 
 
 @dataclass(frozen=True)
@@ -62,8 +91,10 @@ def rollback_deployment(
     live: TargetState,
     infra: InfraAdapter,
     fencing_token: int,
+    *,
+    ctx: PlaybookContext | None = None,
 ) -> PlaybookOutcome:
-    """Rollback vers la révision **épinglée** (D-008) ; jamais « la précédente ».
+    """Rollback vers la révision **épinglée** (D-008) ; jamais « la précédente » (``ctx`` inutilisé).
 
     Révision absente du registre → ``NO_TARGET`` sans aucun appel d'écriture (EV-020).
     Les erreurs de l'adaptateur remontent telles quelles (classées par l'exécuteur).
@@ -73,7 +104,7 @@ def rollback_deployment(
             applied=False, reason_code=ReasonCode.NO_TARGET, before_revision=live.revision, after_revision=None
         )
     pinned = action.rollback_digest
-    if pinned is not None and live.revision_digests.get(action.rollback_revision) != pinned:
+    if live.revision_digests.get(action.rollback_revision) != pinned:
         # Défense en profondeur (la porte refuse déjà) : contenu de la révision ≠ approuvé.
         return PlaybookOutcome(
             applied=False, reason_code=ReasonCode.STALE_TARGET, before_revision=live.revision, after_revision=None
@@ -109,12 +140,174 @@ def rollback_deployment(
     )
 
 
+# ---------------------------------------------------------------------------
+# S03 : canary progressif (D-031)
+# ---------------------------------------------------------------------------
+
+
+def _judge(sample: MetricsSample, slo: SloTargets) -> tuple[CanaryDecision | None, list[HealthDeviation]]:
+    """Garde-fous d'abord (ABORTED), puis volume (PAUSED) ; ``None`` = palier sain (égalité au seuil = sain)."""
+    guard = []
+    if sample.error_rate > slo.max_error_rate:
+        guard.append(HealthDeviation.ERROR_RATE)
+    if sample.p95_ms > slo.max_p95_ms:
+        guard.append(HealthDeviation.P95)
+    if guard:
+        return CanaryDecision.ABORTED, guard
+    if sample.samples < health.MIN_SAMPLES or sample.requests < health.MIN_REQUESTS:
+        return CanaryDecision.PAUSED, [HealthDeviation.LOW_SAMPLES]
+    return None, []
+
+
+def canary_rollout(
+    action: CanaryRolloutAction,
+    live: TargetState,
+    infra: InfraAdapter,
+    fencing_token: int,
+    *,
+    ctx: PlaybookContext | None = None,
+) -> PlaybookOutcome:
+    """Canary pré-approuvé, palier par palier : écrire, attendre, lire **une** fenêtre, juger.
+
+    Le playbook ne compense jamais : sur ABORTED il rend la main à l'exécuteur (D-009).
+    """
+    if ctx is None or ctx.metrics is None:
+        return PlaybookOutcome(
+            applied=False, reason_code=ReasonCode.DENIED, before_revision=live.revision, after_revision=None,
+            evidence_ids=("CANARY-NO-METRICS",),
+        )
+    slo = action.slo_targets
+    if slo is None:
+        return PlaybookOutcome(
+            applied=False, reason_code=ReasonCode.DENIED, before_revision=live.revision, after_revision=None,
+            evidence_ids=("CANARY-NO-SLO",),
+        )
+    evidence: list[str] = []
+    last_applied = 0
+    steps: list[CanaryStepResult] = []
+    current = live
+    applied = 0
+    decision = CanaryDecision.PROMOTED
+    for index, step in enumerate(action.canary_plan.steps, start=1):
+        pct, monitor = step.percent, step.monitor_sec
+        blocked = None
+        if index > 1 and not ctx.lock_alive():
+            blocked = HealthDeviation.LOCK_LOST
+        elif ctx.clock.now() + timedelta(seconds=monitor) > ctx.deadline:
+            blocked = HealthDeviation.DEADLINE
+        if blocked is not None:
+            steps.append(CanaryStepResult(percent=pct, monitor_sec=monitor, sample=None, healthy=False, deviations=(blocked,)))
+            decision = CanaryDecision.PAUSED
+            break
+        expected_rv = action.expected_resource_version if index == 1 else current.resource_version
+        try:
+            current = infra.set_traffic(
+                action.target, pct, image_digest=action.image_digest, fencing_token=fencing_token,
+                expected_resource_version=expected_rv,
+            )
+        except InfraPermanentError:
+            if index == 1:
+                raise  # rien appliqué : l'exécuteur escalade (comportement des erreurs permanentes)
+            _log.warning("écriture du palier %d %% refusée, canary en pause", pct, exc_info=True)
+            evidence.append(f"CANARY-WRITE-FAILED-{pct}")
+            decision = CanaryDecision.PAUSED
+            break
+        applied += 1
+        last_applied = pct
+        evidence += [f"MUT-{fencing_token}-{pct}", f"CANARY-{pct}"]
+        ctx.clock.sleep(monitor)
+        try:
+            raw = ctx.metrics.window(action.target, monitor)
+            sample = MetricsSample.model_validate(raw.model_dump())
+        except Exception:  # noqa: BLE001 - observation impossible : pause, jamais de promotion
+            _log.warning("fenêtre du palier %d %% illisible, canary en pause", pct, exc_info=True)
+            steps.append(CanaryStepResult(
+                percent=pct, monitor_sec=monitor, sample=None, healthy=False, deviations=(HealthDeviation.METRICS_ERROR,)
+            ))
+            decision = CanaryDecision.PAUSED
+            break
+        verdict, deviations = _judge(sample, slo)
+        steps.append(CanaryStepResult(
+            percent=pct, monitor_sec=monitor, sample=sample, healthy=verdict is None, deviations=tuple(deviations)
+        ))
+        if verdict is not None:
+            decision = verdict
+            break
+    evidence.append(f"CANARY-{decision.value}")
+    outcome = CanaryOutcome(
+        decision=decision,
+        steps=tuple(steps),
+        applied_steps=applied,
+        last_percent=last_applied,
+        evidence_ids=tuple(evidence),
+    )
+    return PlaybookOutcome(
+        applied=applied > 0,
+        reason_code=None,
+        before_revision=live.revision,
+        after_revision=current.revision,
+        evidence_ids=tuple(evidence),
+        canary=outcome,
+    )
+
+
+@dataclass(frozen=True)
+class CompensationSpec:
+    """Compensation préautorisable : jamais exécutable comme action principale (D-009, D-031)."""
+
+    action_type: ActionType
+    allowed_params: frozenset[str]
+    run: Callable[..., PlaybookOutcome]
+
+
+def canary_abort(
+    action: CanaryRolloutAction,
+    before: TargetState,
+    current: TargetState,
+    infra: InfraAdapter,
+    fencing_token: int,
+) -> PlaybookOutcome:
+    """Défait un canary en **une** mutation : retrait du trafic, ou retour au stable épinglé s'il a été promu."""
+    if current.canary_percent is not None:
+        after = infra.set_traffic(
+            action.target, 0, image_digest=action.image_digest, fencing_token=fencing_token,
+            expected_resource_version=current.resource_version,
+        )
+    elif current.revision == action.target.revision and before.image_digest is not None:
+        after = infra.restore_revision(
+            action.target, action.expected_current_revision, fencing_token=fencing_token,
+            expected_resource_version=current.resource_version, expected_digest=before.image_digest,
+        )
+    else:
+        return PlaybookOutcome(
+            applied=False, reason_code=None, before_revision=current.revision, after_revision=current.revision
+        )
+    return PlaybookOutcome(
+        applied=True, reason_code=None, before_revision=current.revision, after_revision=after.revision
+    )
+
+
 REGISTRY: Mapping[str, PlaybookSpec] = MappingProxyType(
     {
         "rollback_deployment": PlaybookSpec(
             action_type=ActionType.ROLLBACK_DEPLOYMENT,
             allowed_params=frozenset(),
             run=rollback_deployment,
+        ),
+        "canary_rollout": PlaybookSpec(
+            action_type=ActionType.CANARY_ROLLOUT,
+            allowed_params=frozenset(),
+            run=canary_rollout,
+        ),
+    }
+)
+
+COMPENSATIONS: Mapping[str, CompensationSpec] = MappingProxyType(
+    {
+        "canary_abort": CompensationSpec(
+            action_type=ActionType.CANARY_ROLLOUT,
+            allowed_params=frozenset(),
+            run=canary_abort,
         ),
     }
 )

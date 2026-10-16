@@ -27,11 +27,18 @@ py -3.11 -m venv .venv
 
 9 scénarios (autorisation valide, doublon, expirée, hors scope, cible périmée, Policy injoignable, conflit de clé, révision absente, audit en panne) ; code de sortie 0 si tous sont conformes. Fichiers de travail sous `data\runtime\` (non versionné).
 
-À venir : D2 *Canary / Rollback / Vérification* (Phase 4).
+**D2 — Canary progressif, rollback et vérification** (SIMULÉ) :
+
+```powershell
+.venv\Scripts\python demos\d2_canary_rollback_verify.py
+```
+
+6 scénarios : canary sain promu puis vérifié (RECOVERED), canary dégradé arrêté sans rollback (ESCALATED), canary dégradé compensé (compensation préautorisée, puis vérifiée), volume insuffisant (PAUSED), rollback vérifié, rollback partiel (p95).
 
 ## État
 
 - Phase 1 : contrats Pydantic v2, horloge injectable, 9 fixtures.
 - Phase 2 : porte S01, idempotence S02 (SQLite), préflight S06 (verrou + fencing), exécuteur, reçu S10 minimal, démo D1 — **évalués sur mocks uniquement**.
-- Phase 3 : rollback S04 vers révision/digest épinglés, vérification S05 (`HealthVerifier` + faux Prometheus) — **évalués sur mocks**.
+- Phase 3 : rollback S04 vers révision/digest épinglés (digest **obligatoire**, D-030), vérification S05 (`HealthVerifier` + faux Prometheus) — **évalués sur mocks**.
+- Phase 4 : canary S03 par paliers, garde-fous prioritaires, compensation seulement si préautorisée, démo D2 — **évalués sur mocks**.
 - `RECOVERED` exige révision + digest (si épinglé) + replicas prêts + 3 fenêtres de télémétrie saines (échantillons et trafic suffisants). La démo D1 n'utilise pas la télémétrie : ses cas valides restent `HUMAN_REVIEW` / `INCONCLUSIVE`.

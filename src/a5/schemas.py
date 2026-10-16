@@ -338,8 +338,8 @@ class RollbackDeploymentAction(_ApprovedActionBase):
 
     action_type: Literal["ROLLBACK_DEPLOYMENT"]
     rollback_revision: IdStr
-    rollback_digest: Sha256Ref | None = None
-    """Digest épinglé par l'approbation (D-008, D-028) ; absent → digest non contrôlé."""
+    rollback_digest: Sha256Ref
+    """Digest épinglé par l'approbation, **obligatoire** (D-008, D-029 option a) : le contenu servi est toujours contrôlé."""
 
     @model_validator(mode="after")
     def _check_revisions(self) -> Self:
@@ -364,6 +364,12 @@ class CanaryRolloutAction(_ApprovedActionBase):
     action_type: Literal["CANARY_ROLLOUT"]
     image_digest: Sha256Ref
     canary_plan: CanaryPlan
+
+    @model_validator(mode="after")
+    def _check_target_revision(self) -> Self:
+        if self.target.revision == self.expected_current_revision:
+            raise ValueError("un canary vise une nouvelle révision, pas celle déjà en service")
+        return self
 
     @model_validator(mode="after")
     def _check_budget(self) -> Self:
@@ -515,11 +521,18 @@ class TargetState(ContractModel):
     ready_replicas: StrictInt | None = Field(default=None, ge=0)
     desired_replicas: StrictInt | None = Field(default=None, ge=1)
     revision_digests: dict[IdStr, Sha256Ref] = Field(default_factory=dict, max_length=256)
+    canary_percent: StrictInt | None = Field(default=None, ge=1, le=99)
+    canary_digest: Sha256Ref | None = None
+    canary_revision: IdStr | None = None
+    """Canary en cours (Phase 4) : part de trafic, digest et révision servis en parallèle du stable."""
 
     @model_validator(mode="after")
     def _check_replicas(self) -> Self:
         if (self.ready_replicas is None) != (self.desired_replicas is None):
             raise ValueError("ready_replicas et desired_replicas sont connus ensemble ou pas du tout")
+        canary = (self.canary_percent, self.canary_digest, self.canary_revision)
+        if any(v is None for v in canary) and any(v is not None for v in canary):
+            raise ValueError("canary_percent, canary_digest et canary_revision vont ensemble")
         return self
 
 
@@ -587,6 +600,8 @@ class HealthDeviation(StrEnum):
     P95 = "P95"
     INTERMITTENT = "INTERMITTENT"
     METRICS_ERROR = "METRICS_ERROR"
+    DEADLINE = "DEADLINE"
+    LOCK_LOST = "LOCK_LOST"
 
 
 class WindowCheck(ContractModel):
@@ -623,6 +638,47 @@ class RecoveryReport(ContractModel):
             self.deviations or not self.windows or not all(w.healthy for w in self.windows)
         ):
             raise ValueError("RECOVERED exige des fenêtres toutes saines et aucun écart (D-007)")
+        return self
+
+
+# ---------------------------------------------------------------------------
+# S03 : canary progressif (Phase 4, D-031)
+# ---------------------------------------------------------------------------
+
+
+class CanaryDecision(StrEnum):
+    """Issue d'un canary : promu, interrompu (garde-fou) ou en pause (doute)."""
+
+    PROMOTED = "PROMOTED"
+    ABORTED = "ABORTED"
+    PAUSED = "PAUSED"
+
+
+class CanaryStepResult(ContractModel):
+    """Jugement d'un palier (une fenêtre d'observation, ou aucune si le palier a été bloqué)."""
+
+    percent: StrictInt = Field(ge=1, le=100)
+    monitor_sec: StrictInt = Field(ge=1)
+    sample: MetricsSample | None
+    healthy: StrictBool
+    deviations: tuple[HealthDeviation, ...] = ()
+
+
+class CanaryOutcome(ContractModel):
+    """Déroulé d'un canary : paliers jugés, paliers appliqués, dernier pourcentage, décision."""
+
+    decision: CanaryDecision
+    steps: tuple[CanaryStepResult, ...] = Field(max_length=10)
+    applied_steps: StrictInt = Field(ge=0)
+    last_percent: StrictInt = Field(ge=0, le=100)
+    evidence_ids: tuple[IdStr, ...] = Field(default=(), max_length=64)
+
+    @model_validator(mode="after")
+    def _check_promoted(self) -> Self:
+        if self.decision is CanaryDecision.PROMOTED and (
+            self.last_percent != 100 or not self.steps or not all(s.healthy for s in self.steps)
+        ):
+            raise ValueError("PROMOTED exige des paliers tous sains jusqu'à 100 %")
         return self
 
 

@@ -22,6 +22,7 @@ from a5.schemas import (
     ContractModel,
     ExecutionPermit,
     OperationStatus,
+    CanaryRolloutAction,
     ReasonCode,
     RollbackDeploymentAction,
     TargetState,
@@ -52,6 +53,8 @@ class GateCheck(StrEnum):
     KEY_CONFLICT = "KEY_CONFLICT"
     MAX_TARGETS = "MAX_TARGETS"
     PINNED_DIGEST_MISMATCH = "PINNED_DIGEST_MISMATCH"
+    CANARY_NO_SLO = "CANARY_NO_SLO"
+    COMPENSATION_NOT_ALLOWED = "COMPENSATION_NOT_ALLOWED"
 
 
 _REFUSAL_STATUSES = frozenset({OperationStatus.DENIED, OperationStatus.EXPIRED, OperationStatus.STALE_TARGET})
@@ -88,12 +91,28 @@ def _check_revision(action: ApprovedAction, live: TargetState) -> Refusal | None
         return _stale(GateCheck.REVISION_CHANGED)
     if action.expected_uid is not None and live.uid != action.expected_uid:
         return _stale(GateCheck.UID_CHANGED)
-    if isinstance(action, RollbackDeploymentAction) and action.rollback_digest is not None:
+    if isinstance(action, CanaryRolloutAction):
+        known = live.revision_digests.get(action.target.revision)
+        if known is not None and known != action.image_digest:
+            return _stale(GateCheck.PINNED_DIGEST_MISMATCH)  # révision déjà associée à un autre contenu
+    if isinstance(action, RollbackDeploymentAction):
         revision = action.rollback_revision
         # Révision cible absente : laissée au playbook (NO_TARGET, EV-020) ; sinon le digest
         # live de la révision doit être celui approuvé (D-008, D-028).
         if revision in live.available_revisions and live.revision_digests.get(revision) != action.rollback_digest:
             return _stale(GateCheck.PINNED_DIGEST_MISMATCH)
+    return None
+
+
+def _check_canary(action: CanaryRolloutAction) -> Refusal | None:
+    """Canary : SLO obligatoires (garde-fous) ; compensation = exactement 1 étape allowlistée (D-009, D-031)."""
+    if action.slo_targets is None:
+        return _denied(GateCheck.CANARY_NO_SLO)
+    steps = action.compensation_steps
+    if steps:
+        spec = playbooks.COMPENSATIONS.get(steps[0].playbook_id) if len(steps) == 1 else None
+        if spec is None or spec.action_type != action.action_type or not set(steps[0].params) <= spec.allowed_params:
+            return _denied(GateCheck.COMPENSATION_NOT_ALLOWED)
     return None
 
 
@@ -113,6 +132,8 @@ def authorize(action: ApprovedAction, live: TargetState, policy: PolicyService, 
     """Contrôle complet S01 ; renvoie un permis lié à **cette** action (hash du payload)."""
     if not playbooks.is_allowed(action.playbook_id, action.action_type, action.params):
         return _denied(GateCheck.PLAYBOOK_NOT_ALLOWED)
+    if isinstance(action, CanaryRolloutAction) and (refusal := _check_canary(action)) is not None:
+        return refusal
     if clock.now() >= action.approval_expires_at:
         return _expired()
     if (refusal := _check_policy(action, policy)) is not None:

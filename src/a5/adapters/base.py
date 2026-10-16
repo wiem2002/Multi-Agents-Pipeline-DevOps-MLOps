@@ -65,3 +65,13 @@ class InfraAdapter(Protocol):
         expected_resource_version: str | None,
         expected_digest: str | None = None,
     ) -> TargetState: ...
+
+    def set_traffic(
+        self,
+        target: Target,
+        percent: int,
+        *,
+        image_digest: str,
+        fencing_token: int,
+        expected_resource_version: str | None = None,
+    ) -> TargetState: ...

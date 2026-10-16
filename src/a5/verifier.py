@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from a5.schemas import (
     ApprovedAction,
@@ -21,7 +21,7 @@ from a5.schemas import (
     TargetState,
 )
 
-__all__ = ["VERDICT_TO_STATUS", "NoTelemetryVerifier", "VerificationOutcome", "Verifier"]
+__all__ = ["VERDICT_TO_STATUS", "NoTelemetryVerifier", "StateVerifier", "VerificationOutcome", "Verifier"]
 
 
 class VerificationOutcome(ContractModel):
@@ -38,11 +38,25 @@ class Verifier(Protocol):
     def verify(self, action: ApprovedAction, after: TargetState) -> VerificationOutcome: ...
 
 
+@runtime_checkable
+class StateVerifier(Verifier, Protocol):
+    """Vérificateur capable de juger un état attendu explicite (canary promu, retour au stable)."""
+
+    def verify_state(
+        self, action: ApprovedAction, after: TargetState, *, expected_revision: str, expected_digest: str | None
+    ) -> VerificationOutcome: ...
+
+
 class NoTelemetryVerifier:
     """Vérificateur fail-closed de la Phase 2 : sans télémétrie, toujours ``INCONCLUSIVE``."""
 
     def verify(self, action: ApprovedAction, after: TargetState) -> VerificationOutcome:
         return VerificationOutcome(verdict=RecoveryVerdict.INCONCLUSIVE, evidence_ids=("VERIF-PENDING-S05",))
+
+    def verify_state(
+        self, action: ApprovedAction, after: TargetState, *, expected_revision: str, expected_digest: str | None
+    ) -> VerificationOutcome:
+        return self.verify(action, after)
 
 
 VERDICT_TO_STATUS: Mapping[RecoveryVerdict, OperationStatus] = MappingProxyType(

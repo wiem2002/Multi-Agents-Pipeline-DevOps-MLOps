@@ -58,11 +58,19 @@ class StaticVerifier:
         self.verdict = verdict
         self.evidence_ids = evidence_ids
         self.seen: list[tuple[Any, TargetState]] = []
+        self.state_seen: list[tuple[Any, TargetState, str, str | None]] = []
 
     def verify(self, action: Any, after: TargetState) -> Any:
         from a5.verifier import VerificationOutcome
 
         self.seen.append((action, after))
+        return VerificationOutcome(verdict=self.verdict, evidence_ids=self.evidence_ids)
+
+    def verify_state(self, action: Any, after: TargetState, *, expected_revision: str, expected_digest: str | None) -> Any:
+        """Port ``StateVerifier`` (Phase 4) : enregistre l'état attendu dans ``state_seen``."""
+        from a5.verifier import VerificationOutcome
+
+        self.state_seen.append((action, after, expected_revision, expected_digest))
         return VerificationOutcome(verdict=self.verdict, evidence_ids=self.evidence_ids)
 
 
@@ -140,6 +148,16 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
     ``health=True`` branche le vrai S05 : ``HealthVerifier(FakePrometheus(metrics), clock)``,
     exposé dans ``env.extras["prometheus"]``. ``metrics`` vaut par défaut ``fixture.metrics``
     (``None`` est une valeur valide : source sans fenêtre). Import paresseux de ``a5.health``.
+
+    Phase 4 (canary) : avec ``health=True`` l'``Executor`` reçoit aussi ``metrics=prometheus``, la
+    **même** ``FakePrometheus`` que S05. Ordre de consommation des fenêtres sur cette source
+    partagée : le canary lit **une** fenêtre par palier franchi (arrêt à la première non saine),
+    puis S05 en lit trois (une de plus par vérification de compensation). La liste ``metrics``
+    d'un test canary est donc ``[fenêtres canary..., fenêtres S05...]``.
+
+    ``canary_metrics=<fenêtres>`` donne à l'``Executor`` une source **dédiée**
+    (``env.extras["canary_prometheus"]``), indépendante de S05 (``env.extras["prometheus"]``) ;
+    elle fonctionne aussi sans ``health`` (vérificateur de test + canary).
     """
     from a5.adapters.mock import MockInfrastructureAdapter
     from a5.audit import JsonlAuditSink
@@ -169,6 +187,7 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
         drop: tuple[str, ...] = (),
         health: bool = False,
         metrics: Any = _UNSET,
+        canary_metrics: Any = _UNSET,
         **overrides: Any,
     ) -> Env:
         n = next(counter)
@@ -199,6 +218,13 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
             extras["prometheus"] = prometheus
         if verifier is None:
             verifier = StaticVerifier(verdict) if verdict is not None else NoTelemetryVerifier()
+        executor_metrics = extras.get("prometheus")
+        if canary_metrics is not _UNSET:
+            from a5.health import FakePrometheus  # paresseux
+
+            executor_metrics = FakePrometheus(canary_metrics)
+            extras["canary_prometheus"] = executor_metrics
+        extra_kwargs: dict[str, Any] = {"metrics": executor_metrics} if executor_metrics is not None else {}
         executor = Executor(
             policy=policy,
             infra=infra,
@@ -207,6 +233,7 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
             clock=clock,
             verifier=verifier,
             owner=owner,
+            **extra_kwargs,
         )
         return Env(
             executor=executor,
@@ -271,3 +298,46 @@ def run_concurrently():
         return results
 
     return _run
+
+
+# --------------------------------------------------------------------------
+# Phase 4 : live canary enrichi (scénarios construits depuis CANARY_BAD, D-031 §5)
+# --------------------------------------------------------------------------
+def build_canary_live() -> TargetState:
+    """État live de ``CANARY_BAD`` enrichi : digest stable et table des digests de rev18 lus dans ``AUTH_VALID``.
+
+    Replicas 3/3. Aucune valeur codée en dur : la source est la fixture JSON.
+    """
+    base = load_fixture("CANARY_BAD").live_state
+    donor = load_fixture("AUTH_VALID").live_state
+    return base.model_copy(
+        update={
+            "image_digest": donor.revision_digests[base.revision],
+            "revision_digests": dict(donor.revision_digests),
+            "ready_replicas": 3,
+            "desired_replicas": 3,
+        }
+    )
+
+
+@pytest.fixture
+def canary_live() -> TargetState:
+    """``build_canary_live()`` : rev18 stable, digest connu, 3/3 prêts, aucun canary en cours."""
+    return build_canary_live()
+
+
+@pytest.fixture
+def make_canary_env(make_env: Callable[..., Env], canary_live: TargetState) -> Callable[..., Env]:
+    """``make_canary_env(**kw)`` -> ``Env`` sur ``CANARY_BAD`` + live enrichi + S05 réel (``health=True``).
+
+    ``kw`` est transmis à ``make_env`` (``metrics=``, ``canary_metrics=``, ``infra=``, overrides...).
+    Les fenêtres par défaut sont celles de ``CANARY_BAD`` (saine, 0,08, 0,09).
+    """
+
+    def _make(fixture_name: str = "CANARY_BAD", **kw: Any) -> Env:
+        kw.setdefault("health", kw.get("verifier") is None and kw.get("verdict") is None)
+        if "infra" not in kw:
+            kw.setdefault("live", canary_live)
+        return make_env(fixture_name, **kw)
+
+    return _make

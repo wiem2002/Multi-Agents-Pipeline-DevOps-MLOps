@@ -49,6 +49,9 @@ Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] 
 | D-027 | Phase 2 durcie après 4 revues (clé jamais orpheline, reçu jamais acquitté à tort, store multi-threads, Policy redemandée) | Proposée | Revues `ecc:*-reviewer` |
 | D-028 | Phase 3 : digest épinglé vérifié par la porte, verdict S05 multi-critères, readiness inconnue = INCONCLUSIVE | Proposée | Plan `ecc:planner` + Moi (Claude) |
 | D-029 | Phase 3 durcie (paramètres stricts, trafic minimal, digest revérifié à l'écriture, verrou avec marge) | Proposée | Revues `ecc:*-reviewer` |
+| D-030 | `rollback_digest` obligatoire pour tout rollback (option a de D-029) | **Acceptée** (utilisateur, 2026-10-16) | Utilisateur |
+| D-031 | Phase 4 : canary S03 (garde-fous prioritaires, 1 fenêtre/palier, compensation `canary_abort` préautorisée seulement) | Proposée | Plan `ecc:planner` + Moi (Claude) |
+| D-032 | Phase 4 durcie (aucun palier après expiration de l'approbation, budget S05 réservé, typage) | Proposée | Revues `ecc:*-reviewer` |
 
 ---
 
@@ -318,6 +321,33 @@ otes` dans Obsidian.
 - **Question ouverte (à trancher par l'utilisateur) :** sans `rollback_digest`, le digest servi n'est pas contrôlé (`DIGEST-UNPINNED`) et un rollback peut finir `RECOVERED` ; Policy ne lie pas le payload (seulement `approval_ref`). Options : (a) rendre `rollback_digest` obligatoire pour un rollback ; (b) plafonner à `WATCH` sans digest épinglé ; (c) garder (compatibilité). Les fixtures actuelles sont non épinglées.
 - **Limites restantes :** l'état `after` est lu avant les fenêtres (non relu à la fin) ; `RecoveryReport`/`RollbackReceipt` non persistés (identifiants seulement) ; paramètres du vérificateur absents du rapport.
 - **Liens :** D-007, D-008, D-014, D-028 · [[journal]] Session 4 · [[evals]]
+
+## D-030 — `rollback_digest` obligatoire pour tout rollback
+- **Statut :** Acceptée · **Date :** 2026-10-16 · **Origine :** Utilisateur (« option (a) »), sur proposition D-029
+- **Décision :** `RollbackDeploymentAction.rollback_digest: Sha256Ref` sans défaut. Un rollback sans digest épinglé est un payload invalide (refusé avant toute opération). Le contenu servi après rollback est toujours comparé au digest approuvé (`DIGEST-OK` / `DIGEST-MISMATCH` → FAILED) ; `DIGEST-UNPINNED` ne subsiste que pour les types non-rollback.
+- **Pourquoi :** sans épinglage, un rollback pouvait finir `RECOVERED` en servant un contenu non approuvé (D-008) ; Policy ne lie que `approval_ref`, pas le payload.
+- **Conséquences :** les 8 fixtures de rollback épinglent le digest de rev17 et décrivent un état de rollout complet ; tests mis à jour en RED par `ecc:tdd-guide` (31 échecs attendus), puis GREEN : `1140 passed`. Contrat partagé à communiquer à Policy/A4 (nouveau champ obligatoire).
+- **Liens :** D-008, D-028, D-029 · [[journal]] Session 5
+
+## D-031 — Phase 4 : canary progressif (S03) et compensation préautorisée
+- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` + arbitrages Moi (Claude)
+- **Décisions :**
+  1. Port `InfraAdapter.set_traffic(target, percent, *, image_digest, fencing_token, expected_resource_version)` : 1 mutation par palier ; 100 % = promotion (nouvelle version stable), 0 % = retrait du canary.
+  2. Playbook `canary_rollout` (allowlist) : par palier, écrire → `Clock.sleep(monitor_sec)` → **une** fenêtre → juger. **Garde-fou violé (5xx, p95) → ABORTED, prioritaire** sur volume insuffisant → PAUSED ; arrêt à la 1ʳᵉ fenêtre non saine ; source en panne → PAUSED. Le playbook ne compense jamais.
+  3. Compensation = registre séparé `COMPENSATIONS` (`canary_abort`, une mutation), non exécutable comme action principale ; exige `compensation_pre_authorized=True` **et** exactement une étape allowlistée (porte : `COMPENSATION_NOT_ALLOWED`), approbation non expirée et verrou tenu. Vérifiée par S05 (retour au stable) : `COMPENSATED` seulement si RECOVERED + digest stable connu + plus de canary ; sinon `HUMAN_REVIEW/PARTIAL`. Aucun retry.
+  4. PROMOTED → S05 via `StateVerifier.verify_state(expected_revision, expected_digest)` (un vérificateur sans `verify_state` ne prouve rien → INCONCLUSIVE). PAUSED → `HUMAN_REVIEW/PAUSED/INCONCLUSIVE`, S05 non appelé. S05 en échec après promotion → ESCALATED, sans compensation en Phase 4.
+  5. Porte : canary sans SLO → `CANARY_NO_SLO`. Aucune nouvelle fixture JSON (scénarios construits depuis CANARY_BAD). Tests existants ajustés (spécification étendue, pas affaiblie) : `test_registry_*`, listes exactes de `GateCheck` et `HealthDeviation`.
+- **Liens :** D-009, D-028, D-029 · [[evals]] EV-022..025 · [[journal]] Session 5
+
+## D-032 — Phase 4 durcie après 3 revues (expiration pendant le canary, budget S05)
+- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** revues `ecc:security-reviewer` (1 HIGH), `ecc:python-reviewer` (1 HIGH), `ecc:code-reviewer` (0 HIGH, 4 MEDIUM) — 0 CRITICAL
+- **Décisions (tests écrits avant le code) :**
+  1. **Échéance des paliers = min(RUNNING + max_duration_s − budget S05 (120 s), approval_expires_at)** : aucun palier n'est écrit si son observation finit après l'expiration de l'approbation (HIGH sécurité : un canary pouvait être promu à 100 % après expiration alors que sa compensation était refusée) ; S05 garde son budget avant la fin du verrou. Le test `test_ev022_expired_approval_blocks_the_compensation` encodait le scénario vulnérable : son échéance passe de 17:31:40 à 17:32:00.
+  2. Typage : routage canary seulement si `isinstance(action, CanaryRolloutAction)` ; `_after_canary`/`_compensate` typés.
+  3. `last_percent` = dernier palier **appliqué** ; verrou revérifié après la vérification de compensation (perdu ⇒ pas de `COMPENSATED`) ; compensation à effet incertain tracée `COMP-UNCERTAIN` (revue humaine, aucun retry).
+  4. Cible du canary : `target.revision == expected_current_revision` invalide (schéma) ; révision déjà connue avec un autre digest → `STALE_TARGET/PINNED_DIGEST_MISMATCH` (porte).
+- **Limites restantes :** canary préexistant du même digest non détecté à la porte ; compensation préautorisée sans digest stable connu non refusée en amont (fail closed : jamais `COMPENSATED`) ; plan réduit au seul palier 100 accepté (à valider côté Policy).
+- **Liens :** D-029, D-031 · [[journal]] Session 5
 
 ---
 

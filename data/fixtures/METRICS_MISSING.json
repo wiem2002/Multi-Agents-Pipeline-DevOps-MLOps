@@ -19,6 +19,7 @@
     "idempotency_key": "ACT-008",
     "max_duration_s": 120,
     "rollback_revision": "rev17",
+    "rollback_digest": "sha256:78aa3bc922ea8e9fae1f2b406d737f5c5815235989faa0e10f5a2275ff4cd1a7",
     "playbook_id": "rollback_deployment",
     "scope": {
       "envs": [

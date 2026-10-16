@@ -135,17 +135,28 @@ class HealthVerifier:
 
     # ------------------------------------------------------------------ API
     def verify(self, action: ApprovedAction, after: TargetState) -> VerificationOutcome:
-        """Étapes 1-6 sans métrique ni attente, puis stabilisation + fenêtres, puis agrégation."""
+        """Rollback : révision et digest épinglés de l'approbation ; autre type : révision cible, digest non épinglé."""
         rollback = action if isinstance(action, RollbackDeploymentAction) else None
+        return self.verify_state(
+            action,
+            after,
+            expected_revision=rollback.rollback_revision if rollback else action.target.revision,
+            expected_digest=rollback.rollback_digest if rollback else None,
+        )
+
+    def verify_state(
+        self, action: ApprovedAction, after: TargetState, *, expected_revision: str, expected_digest: str | None
+    ) -> VerificationOutcome:
+        """Étapes 1-6 sans métrique ni attente, puis stabilisation + fenêtres, puis agrégation."""
         evidence = [f"RR-{action.action_id}"]
 
         def done(
             verdict: RecoveryVerdict, deviations: Sequence[HealthDeviation], windows: Sequence[WindowCheck] = ()
         ) -> VerificationOutcome:
-            report = self._report(action, rollback, after, verdict, deviations, windows, evidence)
+            report = self._report(action, expected_digest, after, verdict, deviations, windows, evidence)
             return VerificationOutcome(verdict=verdict, evidence_ids=tuple(evidence), report=report)
 
-        early = self._precheck(action, rollback, after, evidence)
+        early = self._precheck(action, expected_revision, expected_digest, after, evidence)
         if early is not None:
             return done(*early)
         if action.slo_targets is None:  # pragma: no cover - écarté par _precheck (NO_SLO)
@@ -160,7 +171,8 @@ class HealthVerifier:
     def _precheck(
         self,
         action: ApprovedAction,
-        rollback: RollbackDeploymentAction | None,
+        expected_revision: str,
+        pinned: str | None,
         after: TargetState,
         evidence: list[str],
     ) -> tuple[RecoveryVerdict, list[HealthDeviation]] | None:
@@ -169,7 +181,6 @@ class HealthVerifier:
             return RecoveryVerdict.INCONCLUSIVE, [HealthDeviation.NO_SLO]
         if self._stabilization_s + self._required * self._window_s > action.max_duration_s:
             return RecoveryVerdict.INCONCLUSIVE, [HealthDeviation.BUDGET_EXCEEDED]
-        expected_revision = rollback.rollback_revision if rollback else action.target.revision
         if after.revision != expected_revision:
             return RecoveryVerdict.FAILED, [HealthDeviation.REVISION_MISMATCH]
 
@@ -177,7 +188,6 @@ class HealthVerifier:
         ready = ready_n is not None and desired_n is not None and ready_n >= desired_n
         if ready_n is not None and desired_n is not None:
             evidence.append(EV_READY_OK if ready else EV_READY_FAIL)
-        pinned = rollback.rollback_digest if rollback else None
         if pinned is None:
             evidence.append(EV_DIGEST_UNPINNED)
         elif after.image_digest == pinned:
@@ -242,7 +252,7 @@ class HealthVerifier:
     def _report(
         self,
         action: ApprovedAction,
-        rollback: RollbackDeploymentAction | None,
+        expected_digest: str | None,
         after: TargetState,
         verdict: RecoveryVerdict,
         deviations: Sequence[HealthDeviation],
@@ -256,7 +266,7 @@ class HealthVerifier:
             verdict=verdict,
             criteria=action.slo_targets,
             observed_revision=after.revision,
-            expected_digest=rollback.rollback_digest if rollback else None,
+            expected_digest=expected_digest,
             observed_digest=after.image_digest,
             ready_replicas=after.ready_replicas,
             desired_replicas=after.desired_replicas,

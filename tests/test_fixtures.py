@@ -283,9 +283,41 @@ def test_recovery_fixtures_use_distinct_digests_per_revision(name):
 
 
 @pytest.mark.parametrize("name", RECOVERY_FIXTURES)
-def test_recovery_fixtures_keep_the_rollback_unpinned(name):
-    """Les actions des fixtures ne changent pas : le digest épinglé n'est pas renseigné."""
-    assert load_fixture(name).approved_action.rollback_digest is None
+def test_recovery_fixtures_pin_the_rollback_on_the_digest_of_rev17(name):
+    """Rollback épinglé (D-029) : le digest approuvé est celui de rev17 dans l'état live."""
+    live = load_fixture(name).live_state
+    assert load_fixture(name).approved_action.rollback_digest == live.revision_digests["rev17"]
+
+
+ROLLBACK_FIXTURES = [
+    "AUTH_VALID", "AUTH_EXPIRED", "AUTH_WRONG", "STALE_TARGET", "DUPLICATE",
+    "METRICS_MISSING", "ROLLBACK_FAILED", "AUDIT_DOWN",
+]
+
+
+@pytest.mark.parametrize("name", ROLLBACK_FIXTURES)
+def test_every_rollback_fixture_is_pinned(name):
+    fx = load_fixture(name)
+    pinned = fx.approved_action.rollback_digest
+    assert isinstance(fx.approved_action, RollbackDeploymentAction)
+    assert pinned is not None
+    if "rev17" in fx.live_state.revision_digests:
+        assert pinned == fx.live_state.revision_digests["rev17"]
+    assert pinned == load_fixture("AUTH_VALID").live_state.revision_digests["rev17"]
+
+
+@pytest.mark.parametrize("name", ROLLBACK_FIXTURES)
+def test_every_rollback_fixture_declares_a_consistent_live_rollout(name):
+    live = load_fixture(name).live_state
+    assert set(live.available_revisions) <= set(live.revision_digests)
+    assert live.image_digest == live.revision_digests[live.revision]
+    assert live.ready_replicas == live.desired_replicas == 3
+
+
+def test_canary_bad_is_unchanged_by_the_pinning():
+    a = load_fixture("CANARY_BAD").approved_action
+    assert isinstance(a, CanaryRolloutAction)
+    assert not hasattr(a, "rollback_digest")
 
 
 @pytest.mark.parametrize("name", RECOVERY_FIXTURES)

@@ -19,8 +19,6 @@ from a5 import playbooks, schemas, verifier
 
 D1 = "sha256:" + "a" * 64
 D2 = "sha256:" + "b" * 64
-AUTH_VALID_HASH = "sha256:b15eccb2d7103bb1abd5834014b1686866e01bf9b891ee17e1da562e300dee45"
-"""Hash de l'action AUTH_VALID avant la Phase 3 : doit rester identique (pas de faux KEY_CONFLICT)."""
 
 TARGET = {"env": "staging", "namespace": "mlops", "deployment": "prediction-api", "revision": "rev17"}
 STATE = {
@@ -160,8 +158,15 @@ def test_target_state_revision_digests_boundary_256():
 # --------------------------------------------------------------------------
 # RollbackDeploymentAction.rollback_digest et hash du payload
 # --------------------------------------------------------------------------
-def test_rollback_digest_defaults_to_none(make_action):
-    assert make_action().rollback_digest is None
+def test_rollback_digest_is_required(make_action):
+    """D-029 (option a) : plus de défaut ``None``, un rollback sans digest est refusé."""
+    with pytest.raises(pydantic.ValidationError):
+        make_action(drop=("rollback_digest",))
+
+
+def test_rollback_digest_cannot_be_null(make_action):
+    with pytest.raises(pydantic.ValidationError):
+        make_action(rollback_digest=None)
 
 
 def test_rollback_digest_accepts_a_sha256_ref(make_action):
@@ -174,16 +179,18 @@ def test_rollback_digest_rejects_malformed_values(make_action, bad):
         make_action(rollback_digest=bad)
 
 
-def test_unpinned_action_keeps_its_pre_phase3_payload_hash(make_action):
-    assert schemas.payload_hash(make_action()) == AUTH_VALID_HASH
+def test_same_action_gives_the_same_payload_hash(make_action):
+    assert schemas.payload_hash(make_action()) == schemas.payload_hash(make_action())
 
 
-def test_unpinned_action_dump_has_no_rollback_digest(make_action):
-    assert "rollback_digest" not in make_action().model_dump(mode="json", exclude_defaults=True)
+def test_action_dump_always_carries_the_rollback_digest(make_action, digest_of):
+    dumped = make_action().model_dump(mode="json", exclude_defaults=True)
+    assert dumped["rollback_digest"] == digest_of("rev17")
 
 
-def test_pinning_a_digest_changes_the_payload_hash(make_action):
-    assert schemas.payload_hash(make_action(rollback_digest=D1)) != AUTH_VALID_HASH
+def test_pinning_another_digest_changes_the_payload_hash(make_action, digest_of):
+    assert digest_of("rev17") != D1
+    assert schemas.payload_hash(make_action(rollback_digest=D1)) != schemas.payload_hash(make_action())
 
 
 def test_other_pinned_digest_gives_another_payload_hash(make_action):
@@ -245,6 +252,7 @@ def test_health_deviation_members():
     assert {d.name for d in schemas.HealthDeviation} == {
         "NO_SLO", "BUDGET_EXCEEDED", "READINESS_UNKNOWN", "NOT_READY", "REVISION_MISMATCH",
         "DIGEST_MISMATCH", "LOW_SAMPLES", "ERROR_RATE", "P95", "INTERMITTENT", "METRICS_ERROR",
+        "DEADLINE", "LOCK_LOST",  # Phase 4 (D-031)
     }
 
 

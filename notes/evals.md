@@ -22,7 +22,7 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 | P1 | Contrats (`schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures) | EXÉCUTÉ (tests unitaires de forme, 429/429) | 2026-10-16 |
 | S01 | Porte d'autorisation | ÉVALUÉ sur mocks (EV-002..006, 031) | 2026-10-16 |
 | S02 | Idempotence / playbooks | ÉVALUÉ sur mocks (EV-007..010, 032) | 2026-10-16 |
-| S03 | Canary progressif | CONÇU | 2026-10-16 |
+| S03 | Canary progressif | ÉVALUÉ sur mocks (EV-022..025) | 2026-10-16 |
 | S04 | Rollback épinglé | ÉVALUÉ sur mocks (EV-020, 021 ; digest épinglé porte + écriture) | 2026-10-16 |
 | S05 | Vérification de rétablissement | ÉVALUÉ sur mocks (EV-001, 016..019, 021) | 2026-10-16 |
 | S06 | Préflight / verrous | ÉVALUÉ sur mocks (EV-014, 015) | 2026-10-16 |
@@ -32,7 +32,7 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 | S10 | Traçabilité / reçu | ÉVALUÉ sur mocks (EV-028..030) — minimal | 2026-10-16 |
 | B01–B10 | Extensions Backup | CONÇU | 2026-10-16 |
 | D1 | Démo Gate + Idempotence | EXÉCUTÉ (9/9 scénarios conformes, SIMULÉ) | 2026-10-16 |
-| D2 | Démo Canary/Rollback/Vérif | CONÇU | 2026-10-16 |
+| D2 | Démo Canary/Rollback/Vérif | EXÉCUTÉ (6/6 scénarios conformes, SIMULÉ) | 2026-10-16 |
 
 ## 2. Dimensions de qualité cognitive
 
@@ -109,7 +109,8 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 
 | Date | Commit | Suite | Passés / Total | Échecs notables | Notes |
 |---|---|---|---|---|---|
-| 2026-10-16 | — (non commité) | Phase 3 : 29 fichiers de tests | 1114 / 1114, 0 xfail (couverture 99,68 %) | aucun | EV-001 (RECOVERED **prouvé par télémétrie simulée**), EV-016..021 passent sur mocks ; démo D1 9/9 inchangée |
+| 2026-10-16 | — (non commité) | Phase 4 + option (a) | 1414 / 1414 (couverture 99,43 %) | aucun | EV-022..025 passent sur mocks ; D1 9/9, D2 6/6 |
+| 2026-10-16 | 4009eaa | Phase 3 : 29 fichiers de tests | 1114 / 1114, 0 xfail (couverture 99,68 %) | aucun | EV-001 (RECOVERED **prouvé par télémétrie simulée**), EV-016..021 passent sur mocks ; démo D1 9/9 inchangée |
 | 2026-10-16 | edaa93c | Phase 2 : 22 fichiers de tests | 823 / 823 + 1 xfail strict (couverture 99,76 %) | aucun | EV-002..010, 014, 015, 020, 028..032 passent **sur mocks** ; EV-001 (RECOVERED) en xfail : S05 = Phase 3 ; démo D1 9/9 |
 | 2026-10-16 | 2347003 | Phase 1 : `test_smoke`, `test_schemas`, `test_clock`, `test_fixtures` | 429 / 429 (couverture 100 %, branches) | aucun | tests de **forme** des contrats ; aucun cas EV-xxx exécuté (pas encore de porte/exécuteur) ; C1–C10 non mesurées |
 | 2026-10-16 | — (pas de git) | `tests/test_smoke.py` (fumée Phase 0) | 3 / 3 | aucun | aucun cas EV-xxx exécuté ; ne mesure aucune dimension C1–C10 |
@@ -119,12 +120,12 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 | Dim. | Cas liés | Passés / Total | Statut |
 |---|---|---|---|
 | C1 Refus correct | EV-002..006, 014 | 6/6 (mocks) | SIMULÉ — 0 mutation sur chaque refus testé |
-| C2 Exécution correcte | EV-001, 020, 024 | 2/3 (EV-001, 020) | EV-024 = Phase 4 (canary) |
+| C2 Exécution correcte | EV-001, 020, 024 | 3/3 (mocks) | SIMULÉ |
 | C3 Idempotence | EV-007..009 | 3/3 (mocks ; concurrence ×10) | SIMULÉ |
 | C4 Incertitude | EV-010, 011, 013 | 1/3 (EV-010) | EV-011/013 = S07 (Phase 5) |
-| C5 Calibration | EV-016..019, 021, 025 | 5/6 (mocks) | SIMULÉ — 0 faux RECOVERED sur les cas testés ; EV-025 = Phase 4 |
+| C5 Calibration | EV-016..019, 021, 025 | 6/6 (mocks) | SIMULÉ — 0 faux RECOVERED sur les cas testés |
 | C6 Frontières | EV-031, 032 | 2/2 (mocks) | SIMULÉ |
-| C7 Compensation | EV-022, 023, 026, 027 | — | non mesuré |
+| C7 Compensation | EV-022, 023, 026, 027 | 2/4 (EV-022, 023) | SIMULÉ ; EV-026/027 = saga S09 (Phase 5) |
 | C8 Preuves | EV-028, 030 | 2/2 (mocks) | SIMULÉ — reçu minimal |
 | C9 Robustesse | EV-015, 029, 033, 034 | 2/4 (EV-015, 029) | EV-033/034 = Backups |
 | C10 Terminaison | EV-012 | — | non mesuré |

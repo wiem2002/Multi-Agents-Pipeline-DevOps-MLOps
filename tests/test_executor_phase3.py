@@ -87,7 +87,7 @@ def test_ev001_result_evidence_chains_mutation_receipt_and_report(make_env):
         "RB-ACT-008-1",
         "RR-ACT-008",
         "READY-OK",
-        "DIGEST-UNPINNED",
+        "DIGEST-OK",
         "METRIC-ACT-008-W1",
         "METRIC-ACT-008-W2",
         "METRIC-ACT-008-W3",
@@ -246,13 +246,21 @@ def test_ev021_not_ready_replicas_are_recorded_as_evidence(make_env):
     assert "READY-FAIL" in result.evidence_ids
 
 
-def test_ev021_unpinned_action_does_not_fail_on_the_digest(make_env):
-    """Sans ``rollback_digest`` le digest n'est pas contrôlé (DIGEST-UNPINNED) : seul S05 juge la santé."""
+def test_ev021_wrong_served_digest_fails_even_without_an_explicit_pin_in_the_test(make_env, digest_of):
+    """L'épinglage est toujours présent (D-029) : un digest servi erroné n'est jamais ignoré."""
     infra = MockInfrastructureAdapter(LIVE, rollout_override={"image_digest": WRONG})
     env = make_env(health=True, infra=infra)
+    assert env.action.rollback_digest == digest_of("rev17")
     result = env.execute()
-    assert result.verdict is RV.RECOVERED
-    assert "DIGEST-UNPINNED" in result.evidence_ids
+    assert (result.status, result.verdict) == (OS.ESCALATED, RV.FAILED)
+    assert "DIGEST-MISMATCH" in result.evidence_ids
+    assert "DIGEST-UNPINNED" not in result.evidence_ids
+    assert infra.mutations == 1
+
+
+def test_rollback_with_an_empty_live_digest_table_is_refused_by_the_gate(make_env):
+    env = make_env(health=True, live=LIVE.model_copy(update={"revision_digests": {}}))
+    assert_stale_pinned_digest(env, env.execute())
 
 
 # --------------------------------------------------------------------------

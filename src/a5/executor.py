@@ -14,11 +14,13 @@ laissée orpheline (abandonnée avant RUNNING, ``UNKNOWN`` après). Aucun LLM, a
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any, get_args
 
 from a5 import playbooks
+from a5.health import REQUIRED_WINDOWS, STABILIZATION_S, WINDOW_S, MetricsSource
 from a5.adapters.base import InfraAdapter, InfraPermanentError, InfraUncertainError, TargetNotFoundError
 from a5.audit import AuditSink, build_receipt, deliver, receipt_id
 from a5.clock import Clock
@@ -29,6 +31,9 @@ from a5.schemas import (
     ActionResult,
     ApprovedAction,
     AuditStatus,
+    CanaryDecision,
+    CanaryOutcome,
+    CanaryRolloutAction,
     ExecutionPermit,
     OperationStatus,
     PreflightStatus,
@@ -39,7 +44,7 @@ from a5.schemas import (
     payload_hash,
 )
 from a5.store import Conflict, Existing, KeyState, SqliteStateStore, target_key
-from a5.verifier import VERDICT_TO_STATUS, Verifier
+from a5.verifier import VERDICT_TO_STATUS, StateVerifier, VerificationOutcome, Verifier
 
 __all__ = ["Executor", "InvalidActionError"]
 
@@ -47,6 +52,8 @@ _log = logging.getLogger(__name__)
 _S = OperationStatus
 _ACTION_TYPES: tuple[type, ...] = get_args(get_args(ApprovedAction)[0])
 """Les variantes de l'union discriminée ``ApprovedAction`` (aucune liste dupliquée)."""
+_S05_BUDGET_S = STABILIZATION_S + REQUIRED_WINDOWS * WINDOW_S
+"""Temps réservé à la vérification S05 après un canary (stabilisation + fenêtres)."""
 
 _PREFLIGHT_REFUSALS: Mapping[PreflightStatus, tuple[OperationStatus, ReasonCode, GateCheck | None]] = {
     PreflightStatus.STALE: (_S.STALE_TARGET, ReasonCode.STALE_TARGET, GateCheck.RESOURCE_VERSION_CHANGED),
@@ -100,7 +107,10 @@ class Executor:
         clock: Clock,
         verifier: Verifier,
         owner: str = "a5-worker-1",
+        *,
+        metrics: MetricsSource | None = None,
     ) -> None:
+        self._metrics = metrics
         self._policy = policy
         self._infra = infra
         self._store = store
@@ -211,10 +221,22 @@ class Executor:
             return Refusal(status=_S.DENIED, reason_code=ReasonCode.DENIED, detail=GateCheck.LOCK_LOST)
         return live
 
+    def _context(self, run: _Op, token: int) -> playbooks.PlaybookContext:
+        """Contexte du playbook : échéance = passage en RUNNING + ``max_duration_s`` ; verrou interrogeable."""
+        key = target_key(run.action.target)
+        # Échéance des paliers : budget moins le temps réservé à S05, et jamais au-delà de l'approbation (D-032).
+        budget_end = self._clock.now() + timedelta(seconds=run.action.max_duration_s - _S05_BUDGET_S)
+        return playbooks.PlaybookContext(
+            clock=self._clock,
+            metrics=self._metrics,
+            deadline=min(budget_end, run.action.approval_expires_at),
+            lock_alive=lambda: self._store.check_token(key, token, self._clock.now()),
+        )
+
     def _run_playbook(self, run: _Op, live: TargetState, token: int) -> _Outcome:
         spec = playbooks.get(run.action.playbook_id)
         try:
-            pb = spec.run(run.action, live, self._infra, token)
+            pb = spec.run(run.action, live, self._infra, token, ctx=self._context(run, token))
         except InfraPermanentError:
             # Certain : rien appliqué. Pas de compensation en Phase 2 → escalade.
             _log.warning("erreur d'infrastructure permanente, escalade", exc_info=True)
@@ -227,17 +249,129 @@ class Executor:
             _log.exception("erreur inattendue pendant le playbook, état UNKNOWN")
             self._move(run, _S.RUNNING, _S.UNKNOWN)
             return _Outcome(_S.UNKNOWN, ReasonCode.RECONCILE_FIRST, before_revision=live.revision)
+        if pb.canary is not None and isinstance(run.action, CanaryRolloutAction):
+            return self._after_canary(run, run.action, live, pb, pb.canary, token)
         if not pb.applied:
             self._escalate(run, _S.RUNNING)
             return _Outcome(_S.ESCALATED, pb.reason_code, before_revision=pb.before_revision)
-        return self._verify(run, pb, token)
+        return self._verify(run, pb, token, lambda after: self._verifier.verify(run.action, after))
 
-    def _verify(self, run: _Op, pb: playbooks.PlaybookOutcome, token: int) -> _Outcome:
+    # ------------------------------------------------------------------ canary (S03, D-031)
+    def _state_check(
+        self, action: ApprovedAction, after: TargetState, expected_revision: str, expected_digest: str | None
+    ) -> VerificationOutcome:
+        """Juge un état attendu explicite ; un vérificateur sans ``verify_state`` ne prouve rien (INCONCLUSIVE)."""
+        if not isinstance(self._verifier, StateVerifier):
+            return VerificationOutcome(verdict=RecoveryVerdict.INCONCLUSIVE, evidence_ids=("VERIF-NO-STATE-CHECK",))
+        return self._verifier.verify_state(
+            action, after, expected_revision=expected_revision, expected_digest=expected_digest
+        )
+
+    def _after_canary(
+        self,
+        run: _Op,
+        action: CanaryRolloutAction,
+        live: TargetState,
+        pb: playbooks.PlaybookOutcome,
+        canary: CanaryOutcome,
+        token: int,
+    ) -> _Outcome:
+        """PROMOTED → S05 ; PAUSED → revue humaine ; ABORTED → compensation préautorisée ou escalade."""
+        decision = canary.decision
+        if decision is CanaryDecision.PROMOTED:
+            return self._verify(
+                run, pb, token, lambda after: self._state_check(action, after, action.target.revision, action.image_digest)
+            )
+        evidence = list(pb.evidence_ids)
+        if decision is CanaryDecision.PAUSED:
+            self._move(run, _S.RUNNING, _S.VERIFYING)
+            self._move(run, _S.VERIFYING, _S.HUMAN_REVIEW)
+            return _Outcome(
+                _S.HUMAN_REVIEW, ReasonCode.PAUSED, RecoveryVerdict.INCONCLUSIVE,
+                before_revision=live.revision, after_revision=pb.after_revision, evidence_ids=tuple(evidence),
+            )
+        blocker = self._compensation_blocker(action, token)
+        if blocker is not None:
+            evidence.append(blocker)
+            self._escalate(run, _S.RUNNING)
+            return _Outcome(
+                _S.ESCALATED, None, RecoveryVerdict.FAILED,
+                before_revision=live.revision, after_revision=pb.after_revision, evidence_ids=tuple(evidence),
+            )
+        return self._compensate(run, action, live, token, evidence)
+
+    def _compensation_blocker(self, action: CanaryRolloutAction, token: int) -> str | None:
+        """Pourquoi la compensation est interdite (D-009 : préautorisation explicite), sinon ``None``."""
+        if not (action.compensation_pre_authorized and action.compensation_steps):
+            return "COMP-NOT-AUTHORIZED"
+        if self._clock.now() >= action.approval_expires_at:
+            return "COMP-APPROVAL-EXPIRED"
+        if not self._store.check_token(target_key(action.target), token, self._clock.now()):
+            return "COMP-LOCK-LOST"
+        return None
+
+    def _compensate(
+        self, run: _Op, action: CanaryRolloutAction, live: TargetState, token: int, evidence: list[str]
+    ) -> _Outcome:
+        """Une seule tentative de compensation, puis vérification S05 du retour au stable ; jamais de retry."""
+        self._move(run, _S.RUNNING, _S.FAILED)
+        self._move(run, _S.FAILED, _S.COMPENSATING)
+        compensated, after_revision = False, None
+        try:
+            spec = playbooks.COMPENSATIONS[action.compensation_steps[0].playbook_id]
+            current = self._infra.read_target(action.target)
+            comp = spec.run(action, live, current, self._infra, token)
+            evidence.append(f"COMP-{token}" if comp.applied else "COMP-NOTHING-TO-UNDO")
+            after = self._infra.read_target(action.target)
+            after_revision = after.revision
+            check = self._state_check(action, after, action.expected_current_revision, live.image_digest)
+            evidence += check.evidence_ids
+            evidence.append(f"COMP-VERIFY-{check.verdict.value}")
+            compensated = (
+                comp.applied
+                and check.verdict is RecoveryVerdict.RECOVERED
+                and live.image_digest is not None
+                and after.canary_percent is None
+            )
+            if compensated and not self._store.check_token(target_key(action.target), token, self._clock.now()):
+                # Verrou perdu pendant la vérification : le retour au stable n'est plus prouvé (D-029, D-032).
+                compensated = False
+                evidence.append("LOCK-LOST-DURING-VERIFY")
+        except InfraUncertainError:
+            _log.warning("compensation à effet incertain, revue humaine (aucun retry)", exc_info=True)
+            evidence.append("COMP-UNCERTAIN")
+            after_revision = self._safe_revision(action)
+        except Exception:  # noqa: BLE001 - compensation refusée ou en panne : revue humaine, aucun retry
+            _log.warning("compensation en échec, revue humaine", exc_info=True)
+            evidence.append("COMP-FAILED")
+            after_revision = self._safe_revision(action)
+        status, reason = (_S.ESCALATED, ReasonCode.COMPENSATED) if compensated else (_S.HUMAN_REVIEW, ReasonCode.PARTIAL)
+        self._move(run, _S.COMPENSATING, status)
+        return _Outcome(
+            status, reason, RecoveryVerdict.FAILED,
+            before_revision=live.revision, after_revision=after_revision, evidence_ids=tuple(evidence),
+        )
+
+    def _safe_revision(self, action: ApprovedAction) -> str | None:
+        """Relecture « meilleur effort » de la révision servie (diagnostic), ``None`` si impossible."""
+        try:
+            return self._infra.read_target(action.target).revision
+        except Exception:  # noqa: BLE001 - diagnostic seulement
+            _log.warning("relecture de la cible impossible après compensation", exc_info=True)
+            return None
+
+    def _verify(
+        self,
+        run: _Op,
+        pb: playbooks.PlaybookOutcome,
+        token: int,
+        judge: Callable[[TargetState], VerificationOutcome],
+    ) -> _Outcome:
         self._move(run, _S.RUNNING, _S.VERIFYING)
         evidence = list(pb.evidence_ids)
         try:
             after = self._infra.read_target(run.action.target)
-            check = self._verifier.verify(run.action, after)
+            check = judge(after)
             verdict = check.verdict
             evidence += check.evidence_ids
         except Exception:  # noqa: BLE001 - vérification impossible : jamais RECOVERED par défaut (D-007)

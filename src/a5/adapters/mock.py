@@ -9,7 +9,7 @@ Pannes injectables : ``fail_before`` (rien appliqué) et ``fail_after``
 from __future__ import annotations
 
 import threading
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 from a5.adapters.base import (
@@ -33,6 +33,7 @@ class MutationRecord:
     target_key: str
     revision: str
     fencing_token: int
+    percent: int | None = None
 
 
 def _key(t: Target | TargetState) -> str:
@@ -54,7 +55,14 @@ class MockInfrastructureAdapter:
         fail_before: Exception | None = None,
         fail_after: Exception | None = None,
         rollout_override: Mapping[str, object] | None = None,
+        image_registry: Collection[str] | None = None,
+        fail_on: Mapping[int, Exception] | None = None,
+        fail_after_on: Mapping[int, Exception] | None = None,
     ) -> None:
+        self._image_registry = None if image_registry is None else frozenset(image_registry)
+        self._fail_on = dict(fail_on or {})
+        self._fail_after_on = dict(fail_after_on or {})
+        self._mutating_calls = 0
         self._state = initial
         self._fail_before = fail_before
         self._fail_after = fail_after
@@ -91,6 +99,37 @@ class MockInfrastructureAdapter:
             self._state = state
 
     # --- port InfraAdapter ---
+    def _enter_mutation(self, method: str) -> int:
+        """Journalise l'appel, applique ``fail_before`` puis ``fail_on[k]`` (avant toute écriture)."""
+        self._calls.append(method)
+        if self._fail_before is not None:
+            raise self._fail_before
+        self._mutating_calls += 1
+        k = self._mutating_calls
+        if k in self._fail_on:
+            raise self._fail_on[k]
+        return k
+
+    def _commit(self, state: TargetState, record: MutationRecord, k: int) -> TargetState:
+        """Enregistre l'état et la mutation, puis applique ``fail_after`` / ``fail_after_on[k]``."""
+        self._state = state
+        self._log.append(record)
+        if self._fail_after is not None:
+            raise self._fail_after
+        if k in self._fail_after_on:
+            raise self._fail_after_on[k]
+        return state
+
+    def _with_override(self, state: TargetState) -> TargetState:
+        if not self._rollout_override:
+            return state
+        return TargetState.model_validate({**state.model_dump(), **self._rollout_override})
+
+    def _check_fencing(self, key: str, fencing_token: int) -> None:
+        if fencing_token < self._highest_token.get(key, 0):
+            raise StaleFencingTokenError("jeton de fencing périmé : écriture refusée")
+        self._highest_token[key] = fencing_token
+
     def _check_target(self, target: Target) -> None:
         if _key(target) != _key(self._state):
             raise TargetNotFoundError("cible inconnue de l'adaptateur simulé")
@@ -111,14 +150,10 @@ class MockInfrastructureAdapter:
         expected_digest: str | None = None,
     ) -> TargetState:
         with self._lock:
-            self._calls.append("restore_revision")
-            if self._fail_before is not None:
-                raise self._fail_before
+            k = self._enter_mutation("restore_revision")
             self._check_target(target)
             key = _key(target)
-            if fencing_token < self._highest_token.get(key, 0):
-                raise StaleFencingTokenError("jeton de fencing périmé : écriture refusée")
-            self._highest_token[key] = fencing_token
+            self._check_fencing(key, fencing_token)
             if expected_resource_version is not None and expected_resource_version != self._state.resource_version:
                 raise PreconditionFailedError("resourceVersion modifiée : écriture refusée")
             if expected_digest is not None and self._state.revision_digests.get(revision) != expected_digest:
@@ -130,15 +165,70 @@ class MockInfrastructureAdapter:
                     "resource_version": _bump(current.resource_version),
                     "image_digest": current.revision_digests.get(revision),
                     "ready_replicas": current.desired_replicas,
+                    "canary_percent": None,
+                    "canary_digest": None,
+                    "canary_revision": None,
                 }
             )
             # Injection « readiness trompeuse » (EV-021) : état réellement produit par le rollout.
-            self._state = (
-                TargetState.model_validate({**rolled.model_dump(), **self._rollout_override})
-                if self._rollout_override
-                else rolled
+            return self._commit(
+                self._with_override(rolled), MutationRecord("restore_revision", key, revision, fencing_token), k
             )
-            self._log.append(MutationRecord("restore_revision", key, revision, fencing_token))
-            if self._fail_after is not None:
-                raise self._fail_after
-            return self._state
+
+    def set_traffic(
+        self,
+        target: Target,
+        percent: int,
+        *,
+        image_digest: str,
+        fencing_token: int,
+        expected_resource_version: str | None = None,
+    ) -> TargetState:
+        """Palier canary : 1..99 → canary ; 100 → promotion (nouvelle version stable) ; 0 → retrait."""
+        with self._lock:
+            k = self._enter_mutation("set_traffic")
+            self._check_target(target)
+            key = _key(target)
+            self._check_fencing(key, fencing_token)
+            current = self._state
+            if expected_resource_version is not None and expected_resource_version != current.resource_version:
+                raise PreconditionFailedError("resourceVersion modifiée : écriture refusée")
+            if self._image_registry is not None and image_digest not in self._image_registry:
+                raise PreconditionFailedError("digest d'image inconnu du registre")
+            if current.canary_digest is not None and current.canary_digest != image_digest:
+                raise PreconditionFailedError("un autre canary est déjà en cours")
+            if not 0 <= percent <= 100:
+                raise PreconditionFailedError("pourcentage de trafic hors bornes")
+            common = {"resource_version": _bump(current.resource_version), "ready_replicas": current.desired_replicas}
+            no_canary = {"canary_percent": None, "canary_digest": None, "canary_revision": None}
+            if percent == 0:
+                if current.canary_percent is None:
+                    raise PreconditionFailedError("aucun canary en cours à retirer")
+                new = current.model_copy(update={**common, **no_canary})
+            elif percent == 100:
+                rev = target.revision
+                revisions = current.available_revisions
+                if rev not in revisions:
+                    revisions = (*revisions, rev)
+                new = self._with_override(
+                    current.model_copy(
+                        update={
+                            **common,
+                            **no_canary,
+                            "revision": rev,
+                            "image_digest": image_digest,
+                            "revision_digests": {**current.revision_digests, rev: image_digest},
+                            "available_revisions": revisions,
+                        }
+                    )
+                )
+            else:
+                new = current.model_copy(
+                    update={
+                        **common,
+                        "canary_percent": percent,
+                        "canary_digest": image_digest,
+                        "canary_revision": target.revision,
+                    }
+                )
+            return self._commit(new, MutationRecord("set_traffic", key, target.revision, fencing_token, percent), k)

@@ -34,17 +34,18 @@ def sample(samples: int = 120, error_rate: float = 0.002, p95_ms: float = 310.0,
 GOOD = sample()
 THREE_GOOD = (GOOD, GOOD, GOOD)
 EVIDENCE_OK = (
-    "RR-ACT-008", "READY-OK", "DIGEST-UNPINNED",
+    "RR-ACT-008", "READY-OK", "DIGEST-OK",
     "METRIC-ACT-008-W1", "METRIC-ACT-008-W2", "METRIC-ACT-008-W3",
 )
 
 
 def after_state(**over: Any):
-    """État après rollback : rev17, 3/3 prêts (champs de rollout posés explicitement)."""
+    """État après rollback : rev17 servie (son digest), 3/3 prêts (champs de rollout posés explicitement)."""
     from a5.fixtures import load_fixture
 
-    base = {"revision": "rev17", "ready_replicas": 3, "desired_replicas": 3}
-    return load_fixture("AUTH_VALID").live_state.model_copy(update={**base, **over})
+    live = load_fixture("AUTH_VALID").live_state
+    base = {"revision": "rev17", "image_digest": live.revision_digests["rev17"], "ready_replicas": 3, "desired_replicas": 3}
+    return live.model_copy(update={**base, **over})
 
 
 class FlakySource:
@@ -227,9 +228,28 @@ def test_pinned_digest_matching_is_reported_ok(run, digest_of):
     assert outcome.report.expected_digest == outcome.report.observed_digest == digest_of("rev17")
 
 
-def test_unpinned_action_ignores_the_observed_digest(run):
+def test_rollback_is_always_pinned_so_a_foreign_served_digest_fails(run, digest_of):
+    """D-029 : le digest épinglé est toujours présent, un digest servi différent n'est jamais ignoré."""
     outcome, _ = run(THREE_GOOD, after={"image_digest": WRONG})
+    assert outcome.verdict is RV.FAILED
+    assert deviations(outcome) == {"DIGEST_MISMATCH"}
+    assert "DIGEST-MISMATCH" in outcome.evidence_ids
+    assert "DIGEST-UNPINNED" not in outcome.evidence_ids
+    assert outcome.report.expected_digest == digest_of("rev17")
+
+
+def test_rollback_evidence_is_never_unpinned(run, digest_of):
+    outcome, _ = run(THREE_GOOD, after={"image_digest": digest_of("rev17")})
     assert outcome.verdict is RV.RECOVERED
+    assert "DIGEST-OK" in outcome.evidence_ids
+    assert "DIGEST-UNPINNED" not in outcome.evidence_ids
+
+
+def test_non_rollback_action_stays_unpinned(clock, make_action):
+    """Seul un type sans ``rollback_digest`` (ici CANARY_BAD) peut encore produire DIGEST-UNPINNED."""
+    action = make_action("CANARY_BAD")
+    after = after_state(revision=action.target.revision, image_digest=WRONG)
+    outcome = health.HealthVerifier(health.FakePrometheus(THREE_GOOD), clock).verify(action, after)
     assert "DIGEST-UNPINNED" in outcome.evidence_ids
     assert outcome.report.expected_digest is None
 
