@@ -14,19 +14,36 @@ laissée orpheline (abandonnée avant RUNNING, ``UNKNOWN`` après). Aucun LLM, a
 from __future__ import annotations
 
 import logging
+import random
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
-from datetime import timedelta
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
+from enum import StrEnum
 from typing import Any, get_args
 
 from a5 import playbooks
 from a5.health import REQUIRED_WINDOWS, STABILIZATION_S, WINDOW_S, MetricsSource
-from a5.adapters.base import InfraAdapter, InfraPermanentError, InfraUncertainError, TargetNotFoundError
+from a5.adapters.base import (
+    AccessDeniedError,
+    ImageNotFoundError,
+    InfraAdapter,
+    InfraPermanentError,
+    InfraUncertainError,
+    TargetNotFoundError,
+)
 from a5.audit import AuditSink, build_receipt, deliver, receipt_id
 from a5.clock import Clock
 from a5.gate import GateCheck, Refusal, authorize, recheck
 from a5.policy_client import PolicyService
-from a5.preflight import preflight
+from a5.preflight import LOCK_GRACE_S, preflight
+from a5.retry import (
+    JitterSource,
+    Retrier,
+    RetryAbortedError,
+    RetryExhaustedError,
+    RetryOutcome,
+    RetryPolicy,
+)
 from a5.schemas import (
     ActionResult,
     ApprovedAction,
@@ -34,11 +51,14 @@ from a5.schemas import (
     CanaryDecision,
     CanaryOutcome,
     CanaryRolloutAction,
+    DeployImageAction,
     ExecutionPermit,
     OperationStatus,
     PreflightStatus,
     ReasonCode,
     RecoveryVerdict,
+    TERMINAL_STATES,
+    RollbackDeploymentAction,
     TargetState,
     parse_approved_action,
     payload_hash,
@@ -46,7 +66,7 @@ from a5.schemas import (
 from a5.store import Conflict, Existing, KeyState, SqliteStateStore, target_key
 from a5.verifier import VERDICT_TO_STATUS, StateVerifier, VerificationOutcome, Verifier
 
-__all__ = ["Executor", "InvalidActionError"]
+__all__ = ["MAX_RESUMES", "Executor", "InvalidActionError", "NothingToReconcileError"]
 
 _log = logging.getLogger(__name__)
 _S = OperationStatus
@@ -54,6 +74,46 @@ _ACTION_TYPES: tuple[type, ...] = get_args(get_args(ApprovedAction)[0])
 """Les variantes de l'union discriminée ``ApprovedAction`` (aucune liste dupliquée)."""
 _S05_BUDGET_S = STABILIZATION_S + REQUIRED_WINDOWS * WINDOW_S
 """Temps réservé à la vérification S05 après un canary (stabilisation + fenêtres)."""
+
+MAX_RESUMES = 1
+"""Reprises automatiques (``RECONCILING → RUNNING``) autorisées par opération ; au-delà : revue humaine (B08, V5)."""
+_RECONCILABLE = frozenset({_S.UNKNOWN, _S.RECONCILING})
+"""Statuts d'origine réconciliables : ``RECONCILING`` = réconciliation précédente interrompue."""
+
+
+class _Seen(StrEnum):
+    """Observation de la cible lors d'une réconciliation (B08)."""
+
+    APPLIED = "APPLIED"
+    NOT_APPLIED = "NOT_APPLIED"
+    DIVERGED = "DIVERGED"
+    UNSUPPORTED = "UNSUPPORTED"
+
+
+def _observe(action: ApprovedAction, live: TargetState) -> _Seen:
+    """Effet appliqué, cible intacte, ou cible divergente ; canary et saga ne sont jamais repris automatiquement."""
+    if isinstance(action, RollbackDeploymentAction):
+        if live.revision == action.rollback_revision and live.image_digest == action.rollback_digest:
+            return _Seen.APPLIED
+    elif isinstance(action, DeployImageAction):
+        if (
+            live.revision == action.target.revision
+            and live.image_digest == action.image_digest
+            and live.uid == action.expected_uid
+        ):
+            return _Seen.APPLIED
+    else:
+        return _Seen.UNSUPPORTED
+    # « Rien appliqué » exige la resourceVersion attendue : la révision seule peut être lue en retard
+    # (contrôleur asynchrone) et conduirait à une 2ᵉ mutation ; sans elle → DIVERGED (revue humaine).
+    untouched = (
+        live.revision == action.expected_current_revision
+        and action.expected_resource_version is not None
+        and action.expected_resource_version == live.resource_version
+        and action.expected_uid in (None, live.uid)
+    )
+    return _Seen.NOT_APPLIED if untouched else _Seen.DIVERGED
+
 
 _PREFLIGHT_REFUSALS: Mapping[PreflightStatus, tuple[OperationStatus, ReasonCode, GateCheck | None]] = {
     PreflightStatus.STALE: (_S.STALE_TARGET, ReasonCode.STALE_TARGET, GateCheck.RESOURCE_VERSION_CHANGED),
@@ -64,6 +124,10 @@ _PREFLIGHT_REFUSALS: Mapping[PreflightStatus, tuple[OperationStatus, ReasonCode,
 
 class InvalidActionError(ValueError):
     """Entrée qui n'est pas un ``ApprovedAction`` valide (aucun appel d'adaptateur, EV-032)."""
+
+
+class NothingToReconcileError(LookupError):
+    """Aucune clé d'idempotence pour cette action : rien à réconcilier (B08)."""
 
 
 @dataclass(frozen=True)
@@ -109,8 +173,12 @@ class Executor:
         owner: str = "a5-worker-1",
         *,
         metrics: MetricsSource | None = None,
+        rng: JitterSource | None = None,
+        retry_policy: RetryPolicy | None = None,
     ) -> None:
         self._metrics = metrics
+        self._rng = rng if rng is not None else random.Random()  # noqa: S311 - jitter, pas de cryptographie
+        self._retry_policy = retry_policy if retry_policy is not None else RetryPolicy()
         self._policy = policy
         self._infra = infra
         self._store = store
@@ -167,6 +235,127 @@ class Executor:
             return self._run_locked(run, gate, token)
         finally:
             self._store.release_lock(target_key(approved.target), self._owner, token)
+
+    # ------------------------------------------------------------------ reprise B08
+    def reconcile(self, action: object) -> ActionResult:
+        """B08 : réconcilie une opération ``UNKNOWN`` d'après l'état réel de la cible (V1 : action complète).
+
+        Effet constaté → vérification sans mutation ; cible intacte → revalidation complète (Policy
+        comprise, V3) puis reprise bornée (``MAX_RESUMES``) ; tout le reste → revue humaine, zéro mutation.
+        """
+        if not isinstance(action, _ACTION_TYPES):
+            raise InvalidActionError("A5 n'agit que sur un ApprovedAction (D-003)")
+        approved: ApprovedAction = action  # type: ignore[assignment]  # garanti par isinstance
+        ph = payload_hash(approved)
+        record = self._store.lookup(approved.idempotency_key)
+        if record is None:
+            raise NothingToReconcileError("aucune opération à réconcilier pour cette clé")
+        if record.payload_hash != ph:
+            return self._refuse_new(approved, ph, ReasonCode.KEY_CONFLICT, GateCheck.KEY_CONFLICT)
+        if record.state is KeyState.COMPLETED and record.result is not None:
+            return record.result  # déjà réconciliée ou terminée : idempotent, aucun effet
+        if record.state is not KeyState.UNKNOWN or self._store.get_status(record.operation_id) not in _RECONCILABLE:
+            return self._refuse_new(approved, ph, ReasonCode.BUSY, GateCheck.DUPLICATE_IN_FLIGHT)
+
+        tkey = target_key(approved.target)
+        token = self._store.acquire_lock(tkey, self._owner, approved.max_duration_s + LOCK_GRACE_S, self._clock.now())
+        if token is None:
+            return self._refuse_new(approved, ph, ReasonCode.BUSY, None)
+        try:
+            return self._reconcile_locked(_Op(approved, record.operation_id, ph), token)
+        finally:
+            self._store.release_lock(tkey, self._owner, token)
+
+    def _reconcile_locked(self, run: _Op, token: int) -> ActionResult:
+        # Revérifié sous verrou : un autre réconciliateur a pu terminer entre-temps.
+        record = self._store.lookup(run.key)
+        status = self._store.get_status(run.op_id)
+        if record is None or record.operation_id != run.op_id or record.state is not KeyState.UNKNOWN:
+            if record is not None and record.state is KeyState.COMPLETED and record.result is not None:
+                return record.result
+            return self._refuse_new(run.action, run.payload_hash, ReasonCode.BUSY, GateCheck.DUPLICATE_IN_FLIGHT)
+        if status not in _RECONCILABLE:
+            return self._refuse_new(run.action, run.payload_hash, ReasonCode.BUSY, GateCheck.DUPLICATE_IN_FLIGHT)
+        if status is _S.UNKNOWN:
+            self._move(run, _S.UNKNOWN, _S.RECONCILING)  # persisté avant toute lecture (point de reprise)
+        rounds = sum(1 for event in self._store.events(run.op_id) if event == (_S.UNKNOWN, _S.RECONCILING))
+        try:
+            outcome = self._reconcile_outcome(run, token)
+            result = self._finalize(run, outcome, rid=f"{receipt_id(run.op_id)}-R{rounds}")
+            state = KeyState.UNKNOWN if outcome.status is _S.UNKNOWN else KeyState.COMPLETED
+            self._store.settle_unknown(run.key, run.op_id, result, state)
+            return result
+        except BaseException:
+            self._after_reconcile_error(run)
+            raise
+
+    def _after_reconcile_error(self, run: _Op) -> None:
+        """Meilleur effort après une erreur de réconciliation : jamais de clé bloquée sans issue.
+
+        ``RUNNING`` → ``UNKNOWN`` (clé UNKNOWN, réconciliable) ; statut déjà terminal avec clé encore
+        ``UNKNOWN`` (finalisation en échec) → clé soldée en revue humaine (``RECON-FINALIZE-FAILED``).
+        """
+        try:
+            status = self._store.get_status(run.op_id)
+            if status is _S.RUNNING:
+                self._move(run, _S.RUNNING, _S.UNKNOWN)
+            elif status in TERMINAL_STATES:
+                result = self._build_result(
+                    run,
+                    _Outcome(
+                        _S.HUMAN_REVIEW, ReasonCode.RECONCILE_FIRST, RecoveryVerdict.INCONCLUSIVE,
+                        evidence_ids=("RECON-FINALIZE-FAILED",),
+                    ),
+                    AuditStatus.INCOMPLETE,
+                    None,
+                )
+                self._store.settle_unknown(run.key, run.op_id, result, KeyState.COMPLETED)
+        except Exception:  # noqa: BLE001 - meilleur effort ; l'erreur d'origine est relancée
+            _log.exception("impossible de solder l'opération après une erreur de réconciliation")
+
+    def _reconcile_outcome(self, run: _Op, token: int) -> _Outcome:
+        action = run.action
+
+        def human(reason: ReasonCode, evidence: tuple[str, ...], before: str | None = None) -> _Outcome:
+            self._move(run, _S.RECONCILING, _S.HUMAN_REVIEW)
+            return _Outcome(
+                _S.HUMAN_REVIEW, reason, RecoveryVerdict.INCONCLUSIVE, before_revision=before, evidence_ids=evidence
+            )
+
+        try:
+            live = self._infra.read_target(action.target)
+        except Exception:  # noqa: BLE001 - état réel illisible : jamais de reprise à l'aveugle
+            _log.warning("lecture de la cible impossible pendant la réconciliation", exc_info=True)
+            return human(ReasonCode.RECONCILE_FIRST, ("RECON-READ-FAILED",))
+        seen = _observe(action, live)
+        if seen is _Seen.APPLIED:
+            pb = playbooks.PlaybookOutcome(
+                applied=True,
+                reason_code=None,
+                before_revision=action.expected_current_revision,
+                after_revision=live.revision,
+                evidence_ids=("RECON-APPLIED",),
+            )
+            return self._verify(run, pb, token, self._judge(action), src=_S.RECONCILING)
+        if seen is not _Seen.NOT_APPLIED:
+            return human(ReasonCode.RECONCILE_FIRST, (f"RECON-{seen.value}",), live.revision)
+        if self._store.resume_count(run.op_id) >= MAX_RESUMES:
+            return human(ReasonCode.RECONCILE_FIRST, ("RECON-RESUME-LIMIT",), live.revision)
+        gate = authorize(action, live, self._policy, self._clock)  # V3 : Policy redemandée avant toute reprise
+        if isinstance(gate, Refusal):
+            return human(gate.reason_code, ("RECON-NOT-APPLIED", *_gate_evidence(gate.detail)), live.revision)
+        checked = self._recheck(action, gate, token)
+        if isinstance(checked, Refusal):
+            return human(checked.reason_code, ("RECON-NOT-APPLIED", *_gate_evidence(checked.detail)), live.revision)
+        self._move(run, _S.RECONCILING, _S.RUNNING)  # persisté AVANT la mutation
+        outcome = self._run_playbook(run, checked, token)
+        return replace(outcome, evidence_ids=("RECON-RESUMED", *outcome.evidence_ids))
+
+    def _judge(self, action: ApprovedAction) -> Callable[[TargetState], VerificationOutcome]:
+        """Juge S05 du chemin normal : état explicite pour un déploiement, vérificateur sinon."""
+        if isinstance(action, DeployImageAction):
+            return lambda after: self._state_check(action, after, action.target.revision, action.image_digest)
+        return lambda after: self._verifier.verify(action, after)
 
     # ------------------------------------------------------------------ cœur (verrou tenu)
     def _run_locked(self, run: _Op, permit: ExecutionPermit, token: int) -> ActionResult:
@@ -226,17 +415,60 @@ class Executor:
         key = target_key(run.action.target)
         # Échéance des paliers : budget moins le temps réservé à S05, et jamais au-delà de l'approbation (D-032).
         budget_end = self._clock.now() + timedelta(seconds=run.action.max_duration_s - _S05_BUDGET_S)
+        deadline = min(budget_end, run.action.approval_expires_at)
         return playbooks.PlaybookContext(
             clock=self._clock,
             metrics=self._metrics,
-            deadline=min(budget_end, run.action.approval_expires_at),
+            deadline=deadline,
             lock_alive=lambda: self._store.check_token(key, token, self._clock.now()),
+            retrier=self._retrier(run.action, token, deadline),
+        )
+
+    def _retrier(self, action: ApprovedAction, token: int, deadline: datetime, label: str | None = None) -> Retrier:
+        """Retrier S07 : avant toute nouvelle tentative, approbation non expirée et verrou toujours tenu (D-033)."""
+        key = target_key(action.target)
+        expires_at = action.approval_expires_at
+
+        def guard() -> ReasonCode | None:
+            if self._clock.now() >= expires_at:
+                return ReasonCode.EXPIRED
+            if not self._store.check_token(key, token, self._clock.now()):
+                return ReasonCode.DENIED
+            return None
+
+        return Retrier(
+            self._clock, self._rng, self._retry_policy, deadline=deadline, guard=guard,
+            action_id=action.action_id, fencing_token=token, label=label,
         )
 
     def _run_playbook(self, run: _Op, live: TargetState, token: int) -> _Outcome:
         spec = playbooks.get(run.action.playbook_id)
+        ctx = self._context(run, token)
         try:
-            pb = spec.run(run.action, live, self._infra, token, ctx=self._context(run, token))
+            pb = spec.run(run.action, live, self._infra, token, ctx=ctx)
+        except RetryExhaustedError as exc:
+            _log.warning("retries épuisés (transitoire persistant), escalade sans effet")
+            self._escalate(run, _S.RUNNING)
+            return _Outcome(
+                _S.ESCALATED, ReasonCode.RETRY_EXHAUSTED, before_revision=live.revision,
+                evidence_ids=(exc.report.report_id,),
+            )
+        except RetryAbortedError as exc:
+            _log.warning("retry interrompu par la garde (%s), escalade", exc.reason)
+            self._escalate(run, _S.RUNNING)
+            return _Outcome(_S.ESCALATED, exc.reason, before_revision=live.revision, evidence_ids=(exc.report.report_id,))
+        except AccessDeniedError:
+            _log.warning("accès refusé par l'infrastructure, escalade sans retry")
+            self._escalate(run, _S.RUNNING)
+            return _Outcome(
+                _S.ESCALATED, ReasonCode.DENIED, before_revision=live.revision, evidence_ids=("INFRA-ACCESS-DENIED",)
+            )
+        except ImageNotFoundError:
+            _log.warning("digest d'image inconnu du registre, escalade sans effet")
+            self._escalate(run, _S.RUNNING)
+            return _Outcome(
+                _S.ESCALATED, ReasonCode.NO_TARGET, before_revision=live.revision, evidence_ids=("IMAGE-NOT-FOUND",)
+            )
         except InfraPermanentError:
             # Certain : rien appliqué. Pas de compensation en Phase 2 → escalade.
             _log.warning("erreur d'infrastructure permanente, escalade", exc_info=True)
@@ -249,12 +481,15 @@ class Executor:
             _log.exception("erreur inattendue pendant le playbook, état UNKNOWN")
             self._move(run, _S.RUNNING, _S.UNKNOWN)
             return _Outcome(_S.UNKNOWN, ReasonCode.RECONCILE_FIRST, before_revision=live.revision)
+        retried = _retry_evidence(ctx.retrier)
+        if retried:
+            pb = pb.model_copy(update={"evidence_ids": (*pb.evidence_ids, *retried)})
         if pb.canary is not None and isinstance(run.action, CanaryRolloutAction):
-            return self._after_canary(run, run.action, live, pb, pb.canary, token)
+            return self._after_canary(run, run.action, live, pb, pb.canary, token, ctx)
         if not pb.applied:
             self._escalate(run, _S.RUNNING)
             return _Outcome(_S.ESCALATED, pb.reason_code, before_revision=pb.before_revision)
-        return self._verify(run, pb, token, lambda after: self._verifier.verify(run.action, after))
+        return self._verify(run, pb, token, self._judge(run.action))
 
     # ------------------------------------------------------------------ canary (S03, D-031)
     def _state_check(
@@ -275,6 +510,7 @@ class Executor:
         pb: playbooks.PlaybookOutcome,
         canary: CanaryOutcome,
         token: int,
+        ctx: playbooks.PlaybookContext,
     ) -> _Outcome:
         """PROMOTED → S05 ; PAUSED → revue humaine ; ABORTED → compensation préautorisée ou escalade."""
         decision = canary.decision
@@ -284,10 +520,11 @@ class Executor:
             )
         evidence = list(pb.evidence_ids)
         if decision is CanaryDecision.PAUSED:
+            # Raison précise si le retrier a arrêté un palier (RETRY_EXHAUSTED, DENIED, EXPIRED), sinon PAUSED.
             self._move(run, _S.RUNNING, _S.VERIFYING)
             self._move(run, _S.VERIFYING, _S.HUMAN_REVIEW)
             return _Outcome(
-                _S.HUMAN_REVIEW, ReasonCode.PAUSED, RecoveryVerdict.INCONCLUSIVE,
+                _S.HUMAN_REVIEW, pb.reason_code or ReasonCode.PAUSED, RecoveryVerdict.INCONCLUSIVE,
                 before_revision=live.revision, after_revision=pb.after_revision, evidence_ids=tuple(evidence),
             )
         blocker = self._compensation_blocker(action, token)
@@ -298,7 +535,7 @@ class Executor:
                 _S.ESCALATED, None, RecoveryVerdict.FAILED,
                 before_revision=live.revision, after_revision=pb.after_revision, evidence_ids=tuple(evidence),
             )
-        return self._compensate(run, action, live, token, evidence)
+        return self._compensate(run, action, live, token, evidence, ctx)
 
     def _compensation_blocker(self, action: CanaryRolloutAction, token: int) -> str | None:
         """Pourquoi la compensation est interdite (D-009 : préautorisation explicite), sinon ``None``."""
@@ -311,16 +548,29 @@ class Executor:
         return None
 
     def _compensate(
-        self, run: _Op, action: CanaryRolloutAction, live: TargetState, token: int, evidence: list[str]
+        self,
+        run: _Op,
+        action: CanaryRolloutAction,
+        live: TargetState,
+        token: int,
+        evidence: list[str],
+        ctx: playbooks.PlaybookContext,
     ) -> _Outcome:
-        """Une seule tentative de compensation, puis vérification S05 du retour au stable ; jamais de retry."""
+        """Compensation puis vérification S05 du retour au stable.
+
+        Retries bornés sur erreur **transitoire** seulement (S07), avec un budget propre : l'échéance des
+        paliers est souvent consommée par le monitoring, la compensation garde jusqu'à l'expiration de
+        l'approbation (garde : jeton + expiration). Jamais de retry sur effet incertain.
+        """
         self._move(run, _S.RUNNING, _S.FAILED)
         self._move(run, _S.FAILED, _S.COMPENSATING)
         compensated, after_revision = False, None
+        retrier = self._retrier(action, token, action.approval_expires_at, label="COMP")
+        comp_ctx = replace(ctx, retrier=retrier)
         try:
             spec = playbooks.COMPENSATIONS[action.compensation_steps[0].playbook_id]
             current = self._infra.read_target(action.target)
-            comp = spec.run(action, live, current, self._infra, token)
+            comp = spec.run(action, live, current, self._infra, token, ctx=comp_ctx)
             evidence.append(f"COMP-{token}" if comp.applied else "COMP-NOTHING-TO-UNDO")
             after = self._infra.read_target(action.target)
             after_revision = after.revision
@@ -345,6 +595,7 @@ class Executor:
             _log.warning("compensation en échec, revue humaine", exc_info=True)
             evidence.append("COMP-FAILED")
             after_revision = self._safe_revision(action)
+        evidence += _retry_evidence(retrier)
         status, reason = (_S.ESCALATED, ReasonCode.COMPENSATED) if compensated else (_S.HUMAN_REVIEW, ReasonCode.PARTIAL)
         self._move(run, _S.COMPENSATING, status)
         return _Outcome(
@@ -366,8 +617,10 @@ class Executor:
         pb: playbooks.PlaybookOutcome,
         token: int,
         judge: Callable[[TargetState], VerificationOutcome],
+        *,
+        src: OperationStatus = _S.RUNNING,
     ) -> _Outcome:
-        self._move(run, _S.RUNNING, _S.VERIFYING)
+        self._move(run, src, _S.VERIFYING)
         evidence = list(pb.evidence_ids)
         try:
             after = self._infra.read_target(run.action.target)
@@ -422,7 +675,7 @@ class Executor:
         self._move(run, _S.FAILED, _S.ESCALATED)
 
     def _refuse_new(
-        self, action: ApprovedAction, ph: str, reason: ReasonCode, detail: GateCheck
+        self, action: ApprovedAction, ph: str, reason: ReasonCode, detail: GateCheck | None
     ) -> ActionResult:
         """Refus décidé avant toute opération (conflit de clé, clé en vol) : opération créée et close."""
         run = _Op(action, self._store.create_operation(action, ph, self._clock.now()), ph)
@@ -460,8 +713,11 @@ class Executor:
             timestamp=self._clock.now(),
         )
 
-    def _finalize(self, run: _Op, outcome: _Outcome) -> ActionResult:
-        """Construit le résultat, écrit le reçu dans l'outbox puis le publie (S10)."""
+    def _finalize(self, run: _Op, outcome: _Outcome, *, rid: str | None = None) -> ActionResult:
+        """Construit le résultat, écrit le reçu dans l'outbox puis le publie (S10).
+
+        ``rid`` : identifiant de reçu distinct pour une réconciliation (``RCPT-<op>-R<n>``, B08).
+        """
         provisional = self._build_result(run, outcome, AuditStatus.PENDING, None)
         try:
             receipt = build_receipt(run.action, provisional, run.op_id, run.payload_hash)
@@ -469,6 +725,16 @@ class Executor:
             _log.error("reçu impossible à construire : audit INCOMPLETE", exc_info=True)
             return self._build_result(run, outcome, AuditStatus.INCOMPLETE, None)
         audit_status, audit_ref = deliver(
-            self._store, self._audit, receipt, receipt_id(run.op_id), run.op_id, self._clock.now()
+            self._store, self._audit, receipt, rid or receipt_id(run.op_id), run.op_id, self._clock.now()
         )
         return self._build_result(run, outcome, audit_status, audit_ref)
+
+
+_STOPPED = frozenset({RetryOutcome.RETRY_EXHAUSTED, RetryOutcome.GUARD_STOPPED})
+
+
+def _retry_evidence(retrier: Retrier | None) -> tuple[str, ...]:
+    """Preuves ``RTY-…`` : rapports avec ≥ 2 tentatives, ou arrêtés par la borne / la garde (D-033)."""
+    if retrier is None:
+        return ()
+    return tuple(r.report_id for r in retrier.reports if len(r.attempts) > 1 or r.outcome in _STOPPED)

@@ -23,6 +23,7 @@ from a5.schemas import (
     ExecutionPermit,
     OperationStatus,
     CanaryRolloutAction,
+    DeployImageAction,
     ReasonCode,
     RollbackDeploymentAction,
     TargetState,
@@ -91,10 +92,16 @@ def _check_revision(action: ApprovedAction, live: TargetState) -> Refusal | None
         return _stale(GateCheck.REVISION_CHANGED)
     if action.expected_uid is not None and live.uid != action.expected_uid:
         return _stale(GateCheck.UID_CHANGED)
-    if isinstance(action, CanaryRolloutAction):
+    if isinstance(action, CanaryRolloutAction | DeployImageAction):
         known = live.revision_digests.get(action.target.revision)
         if known is not None and known != action.image_digest:
             return _stale(GateCheck.PINNED_DIGEST_MISMATCH)  # révision déjà associée à un autre contenu
+        if (
+            isinstance(action, DeployImageAction)
+            and known is None
+            and action.target.revision in live.available_revisions
+        ):
+            return _stale(GateCheck.PINNED_DIGEST_MISMATCH)  # révision existante au contenu inconnu : fail closed
     if isinstance(action, RollbackDeploymentAction):
         revision = action.rollback_revision
         # Révision cible absente : laissée au playbook (NO_TARGET, EV-020) ; sinon le digest

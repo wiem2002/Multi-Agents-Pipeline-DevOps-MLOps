@@ -14,14 +14,17 @@ from datetime import datetime, timedelta
 from types import MappingProxyType
 
 from a5 import health
-from a5.adapters.base import InfraAdapter, InfraPermanentError
+from a5.adapters.base import AccessDeniedError, InfraAdapter, InfraPermanentError
 from a5.clock import Clock
+from a5.retry import Retrier, RetryAbortedError, RetryExhaustedError
 from a5.schemas import (
     ActionType,
     CanaryDecision,
     CanaryOutcome,
     CanaryRolloutAction,
     CanaryStepResult,
+    DeployImageAction,
+    DeploymentReceipt,
     HealthDeviation,
     MetricsSample,
     ContractModel,
@@ -42,6 +45,7 @@ __all__ = [
     "PlaybookContext",
     "canary_abort",
     "canary_rollout",
+    "deploy_image",
     "PlaybookNotAllowedError",
     "PlaybookOutcome",
     "PlaybookSpec",
@@ -65,6 +69,7 @@ class PlaybookOutcome(ContractModel):
     evidence_ids: tuple[IdStr, ...] = ()
     rollback_receipt: RollbackReceipt | None = None
     canary: CanaryOutcome | None = None
+    deployment_receipt: DeploymentReceipt | None = None
 
 
 @dataclass(frozen=True)
@@ -75,6 +80,14 @@ class PlaybookContext:
     metrics: health.MetricsSource | None
     deadline: datetime
     lock_alive: Callable[[], bool]
+    retrier: Retrier | None = None
+
+
+def _write(ctx: PlaybookContext | None, operation: str, fn: Callable[[], TargetState]) -> TargetState:
+    """Appel mutant : via le ``Retrier`` (S07) s'il est fourni, sinon une seule tentative."""
+    if ctx is not None and ctx.retrier is not None:
+        return ctx.retrier.call(operation, fn)
+    return fn()
 
 
 @dataclass(frozen=True)
@@ -109,12 +122,16 @@ def rollback_deployment(
         return PlaybookOutcome(
             applied=False, reason_code=ReasonCode.STALE_TARGET, before_revision=live.revision, after_revision=None
         )
-    after = infra.restore_revision(
-        action.target,
-        action.rollback_revision,
-        fencing_token=fencing_token,
-        expected_resource_version=action.expected_resource_version,
-        expected_digest=pinned,
+    after = _write(
+        ctx,
+        "restore_revision",
+        lambda: infra.restore_revision(
+            action.target,
+            action.rollback_revision,
+            fencing_token=fencing_token,
+            expected_resource_version=action.expected_resource_version,
+            expected_digest=pinned,
+        ),
     )
     receipt = RollbackReceipt(
         receipt_id=f"RB-{action.action_id}-{fencing_token}",
@@ -188,6 +205,7 @@ def canary_rollout(
     current = live
     applied = 0
     decision = CanaryDecision.PROMOTED
+    stop_reason: ReasonCode | None = None
     for index, step in enumerate(action.canary_plan.steps, start=1):
         pct, monitor = step.percent, step.monitor_sec
         blocked = None
@@ -201,10 +219,29 @@ def canary_rollout(
             break
         expected_rv = action.expected_resource_version if index == 1 else current.resource_version
         try:
-            current = infra.set_traffic(
-                action.target, pct, image_digest=action.image_digest, fencing_token=fencing_token,
-                expected_resource_version=expected_rv,
+            current = _write(
+                ctx,
+                "set_traffic",
+                lambda pct=pct, rv=expected_rv: infra.set_traffic(
+                    action.target, pct, image_digest=action.image_digest, fencing_token=fencing_token,
+                    expected_resource_version=rv,
+                ),
             )
+        except (RetryExhaustedError, RetryAbortedError, AccessDeniedError) as exc:
+            if index == 1:
+                raise  # rien appliqué : l'exécuteur escalade avec la raison
+            # Paliers déjà appliqués : arrêt sans nouvelle écriture, raison conservée (revue humaine).
+            _log.warning("écriture du palier %d %% arrêtée (%s), canary en pause", pct, type(exc).__name__)
+            if isinstance(exc, RetryAbortedError):
+                stop_reason = exc.reason
+            elif isinstance(exc, RetryExhaustedError):
+                stop_reason = ReasonCode.RETRY_EXHAUSTED
+            else:
+                stop_reason = ReasonCode.DENIED
+                evidence.append("INFRA-ACCESS-DENIED")
+            evidence.append(f"CANARY-WRITE-STOPPED-{pct}")
+            decision = CanaryDecision.PAUSED
+            break
         except InfraPermanentError:
             if index == 1:
                 raise  # rien appliqué : l'exécuteur escalade (comportement des erreurs permanentes)
@@ -243,11 +280,53 @@ def canary_rollout(
     )
     return PlaybookOutcome(
         applied=applied > 0,
-        reason_code=None,
+        reason_code=stop_reason,
         before_revision=live.revision,
         after_revision=current.revision,
         evidence_ids=tuple(evidence),
         canary=outcome,
+    )
+
+
+def deploy_image(
+    action: DeployImageAction,
+    live: TargetState,
+    infra: InfraAdapter,
+    fencing_token: int,
+    *,
+    ctx: PlaybookContext | None = None,
+) -> PlaybookOutcome:
+    """S08 : déploie l'image **épinglée par digest** (jamais de tag), avec UID et resourceVersion attendus."""
+    after = _write(ctx, "deploy_image", lambda: infra.deploy_image(
+        action.target, action.image_digest, fencing_token=fencing_token,
+        expected_resource_version=action.expected_resource_version, expected_uid=action.expected_uid,
+    ))
+    reports = ctx.retrier.reports if ctx is not None and ctx.retrier is not None else ()
+    last = reports[-1] if reports else None
+    receipt = DeploymentReceipt(
+        receipt_id=f"DP-{action.action_id}-{fencing_token}",
+        action_id=action.action_id,
+        target=action.target,
+        before_revision=live.revision,
+        after_revision=after.revision,
+        before_digest=live.image_digest,
+        after_digest=after.image_digest,
+        expected_digest=action.image_digest,
+        uid=after.uid,
+        ready_replicas=after.ready_replicas,
+        desired_replicas=after.desired_replicas,
+        resource_version_after=after.resource_version,
+        fencing_token=fencing_token,
+        attempts=len(last.attempts) if last else 1,
+        duration_s=last.elapsed_s if last else 0.0,
+    )
+    return PlaybookOutcome(
+        applied=True,
+        reason_code=None,
+        before_revision=live.revision,
+        after_revision=after.revision,
+        evidence_ids=(f"MUT-{fencing_token}", receipt.receipt_id),
+        deployment_receipt=receipt,
     )
 
 
@@ -266,18 +345,20 @@ def canary_abort(
     current: TargetState,
     infra: InfraAdapter,
     fencing_token: int,
+    *,
+    ctx: PlaybookContext | None = None,
 ) -> PlaybookOutcome:
     """Défait un canary en **une** mutation : retrait du trafic, ou retour au stable épinglé s'il a été promu."""
     if current.canary_percent is not None:
-        after = infra.set_traffic(
+        after = _write(ctx, "set_traffic", lambda: infra.set_traffic(
             action.target, 0, image_digest=action.image_digest, fencing_token=fencing_token,
             expected_resource_version=current.resource_version,
-        )
+        ))
     elif current.revision == action.target.revision and before.image_digest is not None:
-        after = infra.restore_revision(
+        after = _write(ctx, "restore_revision", lambda: infra.restore_revision(
             action.target, action.expected_current_revision, fencing_token=fencing_token,
             expected_resource_version=current.resource_version, expected_digest=before.image_digest,
-        )
+        ))
     else:
         return PlaybookOutcome(
             applied=False, reason_code=None, before_revision=current.revision, after_revision=current.revision
@@ -298,6 +379,11 @@ REGISTRY: Mapping[str, PlaybookSpec] = MappingProxyType(
             action_type=ActionType.CANARY_ROLLOUT,
             allowed_params=frozenset(),
             run=canary_rollout,
+        ),
+        "deploy_image": PlaybookSpec(
+            action_type=ActionType.DEPLOY_IMAGE,
+            allowed_params=frozenset(),
+            run=deploy_image,
         ),
     }
 )

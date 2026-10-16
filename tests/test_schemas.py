@@ -78,6 +78,7 @@ def deploy_payload() -> dict:
     p["action_type"] = "DEPLOY_IMAGE"
     p["image_digest"] = DIGEST
     p["expected_uid"] = "uid-123"
+    p["expected_resource_version"] = "4711"  # obligatoire pour un déploiement (revue sécurité Phase 5b)
     p["playbook_id"] = "deploy_image"
     return p
 

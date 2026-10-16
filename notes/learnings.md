@@ -26,10 +26,18 @@ Notes liées : [[architecture]] · [[decisions]] · [[blockers]] · [[journal]] 
 |---|---|---|---|
 | L-001 | Avant un lot de créations/éditions de fichiers : Glob de vérification + faits GateGuard groupés | Confirmé | Outillage (ECC) |
 | L-002 | Modifier des fichiers via l'outil Edit ou un script Python écrit dans le scratchpad, jamais via heredoc imbriqué | Promu (`Claude.md`) | Outillage (shell) |
+| L-003 | Vérifier qu'un fichier de spécification existe sur disque (`ls`) avant de lancer l'agent qui doit le lire | Confirmé | Orchestration d'agents |
 
 ## Entrées
 
 *(Les entrées s'ajoutent ici, la plus récente en haut. Aucune n'est pré-remplie : cette note ne contient que ce qui a réellement été appris en pratique.)*
+
+### L-003 — Vérifier qu'un fichier existe avant de lancer l'agent qui doit le lire
+- **Statut :** Confirmé · **Date :** 2026-10-16 · **Session :** [[journal]] Sessions 5-6
+- **Ce que j'ai appris :** en Phase 4, l'écriture de la spec a été refusée par GateGuard dans le même lot que le lancement de `tdd-guide` ; l'agent a démarré sur un fichier absent (il s'est arrêté sans deviner, mais un cycle a été perdu). En Phase 5, le contrôle `ls` avant lancement a de nouveau détecté un refus d'écriture → aucun agent lancé à vide.
+- **Ce que je fais désormais :** écrire la spec, **vérifier sa présence**, puis seulement lancer l'agent (jamais dans le même lot parallèle).
+- **Où ça s'applique :** toute délégation à un sous-agent qui dépend d'un fichier produit juste avant.
+- **Promu vers :** —
 
 ### L-002 — Modifier des fichiers via Edit ou un script Python du scratchpad, jamais via heredoc imbriqué
 - **Statut :** Confirmé

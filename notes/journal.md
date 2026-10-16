@@ -20,12 +20,85 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 | # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
 |---|---|---|---|---|
+| 7 | 2026-10-16 | 5c — Reprise B08 (`reconcile`) | réconciliation UNKNOWN, revalidation Policy, MAX_RESUMES=1 ; 3 revues, 2 MEDIUM corrigés | 1757/1757 |
+| 6 | 2026-10-16 | 5a/5b — Retries S07 + deploy S08 (mock) | retrier borné, `deploy_image`, 3 revues + contre-revue, 1 HIGH corrigé | 1698/1698 |
 | 5 | 2026-10-16 | Option (a) + 4 — Canary + D2 | rollback_digest obligatoire ; S03 canary, compensation préautorisée, démo D2 ; 3 revues | 1414/1414 |
 | 4 | 2026-10-16 | 3 — Rollback + vérification | S04 digest épinglé, S05 HealthVerifier + FakePrometheus ; 3 revues | 1114/1114 |
 | 3 | 2026-10-16 | 2 — Démo D1 | porte S01, idempotence S02, préflight S06, exécuteur, audit S10, démo D1 ; 4 revues | 823/823 + 1 xfail |
 | 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
 | 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
 | 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 7 — Phase 5c : reprise après effet incertain (B08) (2026-10-16)
+
+- **Phase :** 5, lot 5c, sur « continue » de l'utilisateur (interprété : V1, V3, V5 de D-033 appliqués tels que proposés, toujours « Proposée » ; aucun commit sans accord).
+- **Environnement :** Windows 11 · Python 3.11.9 · base : Session 6 non commitée.
+
+### Fait (faits constatés)
+- Spec `phase5c_spec.md` (scratchpad), présence vérifiée avant lancement de `ecc:tdd-guide` ([[learnings]] L-003).
+- `ecc:tdd-guide` interrompu par une limite d'API (HTTP 429), repris après la levée de la limite ; RED : `tests/test_reconcile.py` → `ImportError: cannot import name 'MAX_RESUMES'` ; suite sans ce fichier : `1698 passed`.
+- GREEN : `Executor.reconcile(action)`, `MAX_RESUMES`, `NothingToReconcileError`, `_observe` (APPLIED / NOT_APPLIED / DIVERGED / UNSUPPORTED), `store.settle_unknown` / `resume_count`, reçu `RCPT-<op>-R<n>` → `1752 passed`.
+- `tests/test_reconcile_edges.py` : 3 tests de branches (interruption pendant la reprise, réconciliation interrompue, Policy révoquée au recheck) écrits **après** le code (caractérisation, verts d'emblée).
+- Revues : code (0 HIGH, 2 MEDIUM), sécurité (0 HIGH, 2 MEDIUM), base de données SQLite (0 HIGH, 3 MEDIUM). Corrigés en TDD (RED `2 failed, 3 passed`) : NOT_APPLIED exige la resourceVersion attendue (sinon DIVERGED) ; clé jamais bloquée si la finalisation échoue après un statut terminal → [[decisions]] D-035.
+
+### Commandes lancées / sorties notables
+- `.venv\Scripts\python -m pytest -q -p no:cacheprovider` (PowerShell) :
+  ```
+  TOTAL                          2028     14    434      9    99%
+  Required test coverage of 80.0% reached. Total coverage: 98.98%
+  1757 passed in 19.09s
+  ```
+- Démo D1 : `Résultat : 9/9 scénarios conformes.` · Démo D2 : `Résultat : 6/6 scénarios conformes.`
+
+### Décisions prises
+- [[decisions]] D-035 (Proposée).
+
+### Blocages rencontrés
+- [[blockers]] B-003 : 4 refus GateGuard de plus (50 cumulés). Limite d'API du sous-agent (reprise sans perte).
+
+### Reste à faire / prochaine session
+- Validation de V2/V4 avant 5d (saga S09) ; accord de commit 5a/5b/5c.
+
+### Commit(s)
+- aucun (en attente d'accord)
+
+---
+
+## Session 6 — Phase 5a/5b : retries bornés (S07) et déploiement vérifié (S08, mock) (2026-10-16)
+
+- **Phase :** 5 (« go » utilisateur), lots 5a + 5b seulement ; 5c (B08) et 5d (S09) en attente de validation V1-V5.
+- **Environnement :** Windows 11 · Python 3.11.9 · départ commit `be202a6` (option (a) + Phase 4, accord utilisateur).
+
+### Fait (faits constatés)
+- `ecc:planner` → découpage 5a-5d ([[decisions]] D-033) ; spec `phase5ab_spec.md` (scratchpad) vérifiée sur disque avant lancement de `ecc:tdd-guide` ([[learnings]] L-003).
+- RED (`ecc:tdd-guide`) : `tests/test_retry.py`, `tests/test_executor_phase5_retry.py`, `tests/test_deploy_image.py` ; collecte en échec (`ImportError AccessDeniedError`).
+- GREEN : `src/a5/retry.py` (Retrier, RetryPolicy, RetryReport), erreurs `InfraTransientError` / `AccessDeniedError` / `ImageNotFoundError`, `deploy_image` (port + mock + playbook + `DeploymentReceipt`), Retrier branché dans les playbooks et l'exécuteur → `1670 passed`.
+- Revues : python (1 HIGH), code (0 HIGH, 3 MEDIUM), sécurité (1 HIGH = même point, 5 MEDIUM). HIGH : au palier ≥ 2 du canary, un arrêt du retrier (épuisement, garde, 403) était avalé en `PAUSED` sans raison ni preuve.
+- Correctifs en TDD : `tests/test_phase5_review_fixes.py` RED `26 failed, 2 passed` → GREEN ; 1 test Phase 1 ajusté (`deploy_payload` : `expected_resource_version` désormais obligatoire) → [[decisions]] D-034.
+- Contre-revue sécurité des correctifs : aucun CRITICAL/HIGH/MEDIUM.
+
+### Commandes lancées / sorties notables
+- `.venv\Scripts\python -m pytest -q -p no:cacheprovider` (PowerShell) :
+  ```
+  TOTAL                          1917      8    388      7    99%
+  Required test coverage of 80.0% reached. Total coverage: 99.35%
+  1698 passed in 22.53s
+  ```
+- Démo D1 : `Résultat : 9/9 scénarios conformes.` · Démo D2 : `Résultat : 6/6 scénarios conformes.`
+
+### Décisions prises
+- [[decisions]] D-033 (Proposée, points V1-V5 à valider), D-034 (Proposée, durcissements après revues).
+
+### Blocages rencontrés
+- [[blockers]] B-003 : 6 refus GateGuard de plus (46 cumulés) ; un refus du script de patch dans le même lot que son exécution → rien appliqué, relancé après énoncé des faits.
+
+### Reste à faire / prochaine session
+- Validation utilisateur de V1-V5 avant 5c (B08) / 5d (S09) ; commit 5a/5b en attente d'accord.
+
+### Commit(s)
+- aucun (en attente d'accord)
 
 ---
 

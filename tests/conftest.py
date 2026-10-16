@@ -158,6 +158,11 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
     ``canary_metrics=<fenêtres>`` donne à l'``Executor`` une source **dédiée**
     (``env.extras["canary_prometheus"]``), indépendante de S05 (``env.extras["prometheus"]``) ;
     elle fonctionne aussi sans ``health`` (vérificateur de test + canary).
+
+    Phase 5 (S07) : ``rng=`` (source de jitter, ex. ``FixedJitter``) et ``retry_policy=`` sont passés
+    à l'``Executor`` en mots-clés **uniquement s'ils sont fournis** (jamais comme overrides d'action).
+    Avec ``max_duration_s=120`` (défaut des fixtures) le budget de retry est nul (D-032) : les tests
+    de retry de bout en bout surchargent ``max_duration_s`` (ex. 300).
     """
     from a5.adapters.mock import MockInfrastructureAdapter
     from a5.audit import JsonlAuditSink
@@ -188,6 +193,8 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
         health: bool = False,
         metrics: Any = _UNSET,
         canary_metrics: Any = _UNSET,
+        rng: Any = _UNSET,
+        retry_policy: Any = _UNSET,
         **overrides: Any,
     ) -> Env:
         n = next(counter)
@@ -225,6 +232,10 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
             executor_metrics = FakePrometheus(canary_metrics)
             extras["canary_prometheus"] = executor_metrics
         extra_kwargs: dict[str, Any] = {"metrics": executor_metrics} if executor_metrics is not None else {}
+        if rng is not _UNSET:
+            extra_kwargs["rng"] = rng
+        if retry_policy is not _UNSET:
+            extra_kwargs["retry_policy"] = retry_policy
         executor = Executor(
             policy=policy,
             infra=infra,
@@ -339,5 +350,63 @@ def make_canary_env(make_env: Callable[..., Env], canary_live: TargetState) -> C
         if "infra" not in kw:
             kw.setdefault("live", canary_live)
         return make_env(fixture_name, **kw)
+
+    return _make
+
+
+# --------------------------------------------------------------------------
+# Phase 5 : jitter déterministe (S07) et action DEPLOY_IMAGE (S08)
+# --------------------------------------------------------------------------
+class FixedJitter:
+    """Source de jitter déterministe (port ``JitterSource``) : renvoie toujours ``value`` (dans [0, 1))."""
+
+    def __init__(self, value: float = 0.0) -> None:
+        self.value = value
+        self.draws = 0
+
+    def random(self) -> float:
+        self.draws += 1
+        return self.value
+
+
+NEW_DIGEST = "sha256:" + "e" * 64
+"""Digest d'une image neuve : bien formé, absent des révisions de ``AUTH_VALID``."""
+
+DEPLOY_DROP = ("rollback_revision", "rollback_digest")
+"""Champs propres au rollback, retirés d'une action DEPLOY_IMAGE dérivée de ``AUTH_VALID``."""
+
+
+def deploy_overrides(**extra: Any) -> dict[str, Any]:
+    """Overrides ``AUTH_VALID`` -> DEPLOY_IMAGE : digest neuf, ``target.revision='rev19'``, UID du live, playbook ``deploy_image``."""
+    fixture = load_fixture("AUTH_VALID")
+    target = fixture.approved_action.target.model_dump(mode="json")
+    target["revision"] = "rev19"
+    base: dict[str, Any] = {
+        "action_type": "DEPLOY_IMAGE",
+        "playbook_id": "deploy_image",
+        "image_digest": NEW_DIGEST,
+        "target": target,
+        "expected_uid": fixture.live_state.uid,
+    }
+    return {**base, **extra}
+
+
+@pytest.fixture
+def make_deploy_action(make_action: Callable[..., ApprovedAction]) -> Callable[..., ApprovedAction]:
+    """``make_deploy_action(**overrides)`` -> ``DeployImageAction`` dérivée de ``AUTH_VALID`` (sans champs de rollback)."""
+
+    def _make(**overrides: Any) -> ApprovedAction:
+        return make_action("AUTH_VALID", drop=DEPLOY_DROP, **deploy_overrides(**overrides))
+
+    return _make
+
+
+@pytest.fixture
+def make_deploy_env(make_env: Callable[..., Env]) -> Callable[..., Env]:
+    """``make_deploy_env(**kw)`` -> ``Env`` sur ``AUTH_VALID`` avec une action DEPLOY_IMAGE ; ``kw`` va à ``make_env``."""
+
+    def _make(**kw: Any) -> Env:
+        # Les clés de make_env (infra, health, verdict...) passent telles quelles ; les autres écrasent l'action.
+        return make_env("AUTH_VALID", drop=DEPLOY_DROP, **{**deploy_overrides(), **kw})
 
     return _make

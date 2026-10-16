@@ -37,9 +37,9 @@ SRC_DIR = Path(__file__).resolve().parents[1] / "src" / "a5"
 # --------------------------------------------------------------------------
 # Registre et allowlist (EV-031)
 # --------------------------------------------------------------------------
-def test_registry_is_the_phase4_allowlist():
-    """Allowlist de la Phase 4 : rollback + canary ; la compensation ``canary_abort`` n'y figure pas (D-031)."""
-    assert set(REGISTRY) == {"rollback_deployment", "canary_rollout"}
+def test_registry_is_the_phase5_allowlist():
+    """Allowlist de la Phase 5 : rollback + canary + deploy_image ; la compensation ``canary_abort`` n'y figure pas (D-031)."""
+    assert set(REGISTRY) == {"rollback_deployment", "canary_rollout", "deploy_image"}
 
 
 def test_registry_is_read_only():

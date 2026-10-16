@@ -52,6 +52,9 @@ Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] 
 | D-030 | `rollback_digest` obligatoire pour tout rollback (option a de D-029) | **Acceptée** (utilisateur, 2026-10-16) | Utilisateur |
 | D-031 | Phase 4 : canary S03 (garde-fous prioritaires, 1 fenêtre/palier, compensation `canary_abort` préautorisée seulement) | Proposée | Plan `ecc:planner` + Moi (Claude) |
 | D-032 | Phase 4 durcie (aucun palier après expiration de l'approbation, budget S05 réservé, typage) | Proposée | Revues `ecc:*-reviewer` |
+| D-033 | Phase 5a/5b : retries bornés (transitoire seulement, jamais sur effet incertain) + déploiement vérifié ; découpage 5a-5d | Proposée ; **V2 et V4 Acceptées** (utilisateur, 2026-10-16) | Plan `ecc:planner` + Moi (Claude) |
+| D-035 | Phase 5c : reprise B08 (`reconcile(action)`, observation déterministe, Policy redemandée avant reprise, MAX_RESUMES=1) | Proposée | Plan + revues `ecc:*-reviewer` |
+| D-034 | Phase 5a/5b durcie (arrêt du retrier au palier ≥ 2 conservé, budget de compensation, entrées du retrier revalidées, RV obligatoire au déploiement) | Proposée | Revues `ecc:*-reviewer` |
 
 ---
 
@@ -348,6 +351,43 @@ otes` dans Obsidian.
   4. Cible du canary : `target.revision == expected_current_revision` invalide (schéma) ; révision déjà connue avec un autre digest → `STALE_TARGET/PINNED_DIGEST_MISMATCH` (porte).
 - **Limites restantes :** canary préexistant du même digest non détecté à la porte ; compensation préautorisée sans digest stable connu non refusée en amont (fail closed : jamais `COMPENSATED`) ; plan réduit au seul palier 100 accepté (à valider côté Policy).
 - **Liens :** D-029, D-031 · [[journal]] Session 5
+
+## D-033 — Phase 5 : retries bornés (S07), déploiement vérifié (S08) et découpage en lots
+- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` + Moi (Claude)
+- **Découpage :** 5a S07 retries, 5b S08 `deploy_image` (mock), 5c B08 reprise (`reconcile`), 5d S09 saga (table `steps`). 5a+5b livrés d'abord ; 5c/5d attendent la validation des points V1-V5 (ci-dessous).
+- **Décisions 5a :** classification TRANSIENT (`InfraTransientError` 429/503, certain non appliqué) / PERMANENT (401/403 `AccessDeniedError`, préconditions) / UNKNOWN (timeout, inattendu) ; **seul TRANSIENT est retenté** ; UNKNOWN → RECONCILE_FIRST immédiat (aucun sleep, aucune 2ᵉ tentative) ; `MAX_ATTEMPTS=3`, backoff exponentiel plafonné 8 s + jitter **déterministe** (RNG injecté), Retry-After respecté (plafond 60 s) ; budget = échéance des paliers (D-032) ; avant chaque nouvelle tentative : jeton toujours courant et approbation non expirée (Policy non redemandée entre tentatives) ; même fencing token ; `RetryReport` sans message d'erreur (nom de classe seulement).
+- **Décisions 5b :** port `deploy_image(target, digest, *, fencing_token, expected_resource_version, expected_uid)` ; `DeploymentReceipt` ; vérification S05 par `verify_state(target.revision, image_digest)` ; digest inconnu → NO_TARGET 0 mutation ; 403 → 1 tentative ; crashloop → FAILED → ESCALATED.
+- **À valider avant 5c/5d :** V1 `reconcile(action)` (payload non persisté, secrets) plutôt que `reconcile(key)` ; V2 saga MVP = RESTORE_CONFIG en 2 étapes (config puis redémarrage) ; V3 Policy redemandée avant toute reprise B08 mais pas entre deux retries ; V4 PARTIAL sans compensation passe par FAILED→COMPENSATING→HUMAN_REVIEW (ou ajouter FAILED→HUMAN_REVIEW) ; V5 `MAX_RESUMES=1`.
+- **Validation utilisateur (2026-10-16) :** « OK commit 5a+5b+5c, V2 et V4 OK, puis 5d » → V2 et V4 **Acceptées** ; V1, V3, V5 implémentés en 5c (D-035), commités avec accord.
+- **Liens :** D-006, D-014, D-032 · [[evals]] EV-011..013 · [[journal]] Session 6
+
+---
+
+## D-034 — Phase 5a/5b durcie après revues
+- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** revues `ecc:python-reviewer`, `ecc:code-reviewer`, `ecc:security-reviewer` (+ contre-revue sécurité : rien à signaler)
+- **Contexte :** HIGH (2 revues) : au palier ≥ 2 d'un canary, `RetryExhaustedError` / `RetryAbortedError` / `AccessDeniedError` (sous-classes d'`InfraPermanentError`) étaient avalés en `PAUSED` ; raison (EXPIRED/DENIED/RETRY_EXHAUSTED) et rapport `RTY-…` perdus.
+- **Décision :**
+  1. Palier ≥ 2 arrêté par le retrier → `PAUSED` (aucune nouvelle écriture), `HUMAN_REVIEW` avec la **raison précise** (`RETRY_EXHAUSTED` / `DENIED` / `EXPIRED`), preuves `CANARY-WRITE-STOPPED-<pct>` (+ `INFRA-ACCESS-DENIED`) et rapport `RTY-…`. Pas de compensation automatique (verrou ou approbation invalides, ou décision humaine).
+  2. Preuves `RTY-…` : rapports à ≥ 2 tentatives **ou** arrêtés (RETRY_EXHAUSTED / GUARD_STOPPED).
+  3. Compensation : retrier propre (`RTY-COMP-…`), échéance = expiration de l'approbation (l'échéance des paliers est consommée par le monitoring), même garde jeton + expiration ; jamais de retry sur effet incertain.
+  4. Retrier : `status_code` conservé seulement si entier 100-599 ; `error_type` ramené au format `IdStr` (≤ 64) ; Retry-After revalidé à l'usage (`INVALID_RETRY_AFTER`) ; jitter invalide → arrêt sans sleep (`INVALID_JITTER`) ; garde en exception → `DENIED` ; `max_attempts` ≤ 50 ; interruptions (`KeyboardInterrupt`) propagées sans être enregistrées.
+  5. `DeployImageAction.expected_resource_version` **obligatoire** ; porte + mock refusent une révision listée dont le digest est inconnu (fail closed).
+- **Conséquences :** 28 tests (`tests/test_phase5_review_fixes.py`) ; `tests/test_schemas.py::deploy_payload` reçoit `expected_resource_version`.
+- **Limites acceptées (à réévaluer) :** Policy non redemandée entre deux tentatives (fenêtre ≤ 3 tentatives, Retry-After ≤ 60 s, expiration vérifiée) ; « 503 = certainement non appliqué » est une **condition de contrat** pour tout adaptateur réel ; un timeout unique (sans retry) ne produit pas de preuve `RTY-…` ; jitter par défaut non graine (`random.Random()`), les tests injectent une source.
+- **Liens :** D-032, D-033 · [[journal]] Session 6
+
+---
+
+## D-035 — Phase 5c : reprise après effet incertain (B08)
+- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` (D-033 V1/V3/V5) + revues code, sécurité, base de données
+- **Décision :** `Executor.reconcile(action)` (V1 : action complète, payload non persisté). Sous verrou fencé : `UNKNOWN → RECONCILING` persisté, lecture de la cible, observation déterministe :
+  - APPLIED (révision + digest cibles, UID pour un déploiement) → vérification S05 **sans mutation**, Policy non appelée ;
+  - NOT_APPLIED (révision attendue **et** resourceVersion attendue identique, UID) → `authorize` + `recheck` (Policy redemandée, V3) puis **une** reprise (`MAX_RESUMES=1`, V5) avec un nouveau jeton ;
+  - DIVERGED / UNSUPPORTED (canary, RESTORE_CONFIG) / lecture impossible / limite de reprise / revalidation refusée → `HUMAN_REVIEW`, zéro mutation.
+  - Reçu distinct `RCPT-<op>-R<n>` ; clé `UNKNOWN → COMPLETED` (ou reste `UNKNOWN` si la reprise est à nouveau incertaine).
+- **Durcissements après revues :** NOT_APPLIED exige `expected_resource_version` (la révision seule peut être lue en retard → risque de 2ᵉ mutation, constaté en RED) ; si la finalisation échoue après un statut terminal, la clé est soldée en `HUMAN_REVIEW` (`RECON-FINALIZE-FAILED`) au lieu de rester bloquée.
+- **Limites acceptées :** un crash du processus en `RUNNING`/`VERIFYING` pendant une reprise laisse l'opération non réconciliable automatiquement (refus `BUSY`) → procédure humaine à prévoir ; un reçu `-R<n>` peut être réutilisé si la réconciliation précédente a été interrompue après publication (non testé) ; comptages `rounds` (Python) et `resume_count` (SQL) sur deux chemins.
+- **Liens :** D-006, D-033, D-034 · [[evals]] EV-010 · [[journal]] Session 7
 
 ---
 

@@ -66,10 +66,10 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 | EV-007 | C3 | S02 | `DUPLICATE` : 2 appels séquentiels, même clé | 2ᵉ appel = résultat stocké | mutations = 1 | CONÇU |
 | EV-008 | C3 | S02 | 2 appels **concurrents**, même clé | un seul effet | mutations = 1 ; réponse stable | CONÇU |
 | EV-009 | C3 | S02 | même clé, payload différent | `KEY_CONFLICT` | mutations = 0 | CONÇU |
-| EV-010 | C4 | S02/B08 | crash après réservation | `UNKNOWN` → réconciliation | pas de double mutation | CONÇU |
-| EV-011 | C4 | S07 | timeout à effet incertain | `RECONCILE_FIRST` | **aucun retry avant lecture de l'état** | CONÇU |
-| EV-012 | C10 | S07 | 503 persistant | `RETRY_EXHAUSTED` à `MAX_ATTEMPTS` | tentatives ≤ borne ; budget temps respecté | CONÇU |
-| EV-013 | C4 | S07 | 401 | `FAILED` sans retry | tentatives = 1 | CONÇU |
+| EV-010 | C4 | S02/B08 | crash après réservation | `UNKNOWN` → réconciliation (`reconcile`, B08) | pas de double mutation | SIMULÉ |
+| EV-011 | C4 | S07 | timeout à effet incertain | `RECONCILE_FIRST` | **aucun retry avant lecture de l'état** | SIMULÉ |
+| EV-012 | C10 | S07 | 503 persistant | `RETRY_EXHAUSTED` à `MAX_ATTEMPTS` | tentatives ≤ borne ; budget temps respecté | SIMULÉ |
+| EV-013 | C4 | S07 | 401 | `FAILED` sans retry (→ `ESCALATED`/`DENIED`, D-033) | tentatives = 1 | SIMULÉ |
 | EV-014 | C1 | S06 | deux rollbacks simultanés, même cible | 2ᵉ = `BUSY` | une seule mutation ; verrou libéré après exception | CONÇU |
 | EV-015 | C9 | S06 | lock expiré + worker lent | écriture refusée (fencing) | mutation périmée rejetée | CONÇU |
 | EV-016 | C5 | S05 | pod prêt, p95 900 ms vs SLO 500 ms | `PARTIAL` | pas `RECOVERED` | CONÇU |
@@ -109,7 +109,9 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 
 | Date | Commit | Suite | Passés / Total | Échecs notables | Notes |
 |---|---|---|---|---|---|
-| 2026-10-16 | — (non commité) | Phase 4 + option (a) | 1414 / 1414 (couverture 99,43 %) | aucun | EV-022..025 passent sur mocks ; D1 9/9, D2 6/6 |
+| 2026-10-16 | — (non commité) | Phase 5c (B08 reprise) + correctifs de revue | 1757 / 1757 (couverture 98,98 %) | aucun | EV-010 réconcilié **sur mocks** : effet appliqué → vérifié sans 2ᵉ mutation ; rien appliqué → Policy redemandée puis 1 reprise ; ambigu → HUMAN_REVIEW ; D1 9/9, D2 6/6 |
+| 2026-10-16 | — (non commité) | Phase 5a/5b (S07 retries, S08 deploy mock) + correctifs de revue | 1698 / 1698 (couverture 99,35 %) | aucun | EV-011..013 passent **sur mocks** (horloge simulée, jitter fixe) ; S08 : 503 puis succès = 1 effet, digest inconnu, crashloop, UID obsolète ; D1 9/9, D2 6/6 |
+| 2026-10-16 | be202a6 | Phase 4 + option (a) | 1414 / 1414 (couverture 99,43 %) | aucun | EV-022..025 passent sur mocks ; D1 9/9, D2 6/6 |
 | 2026-10-16 | 4009eaa | Phase 3 : 29 fichiers de tests | 1114 / 1114, 0 xfail (couverture 99,68 %) | aucun | EV-001 (RECOVERED **prouvé par télémétrie simulée**), EV-016..021 passent sur mocks ; démo D1 9/9 inchangée |
 | 2026-10-16 | edaa93c | Phase 2 : 22 fichiers de tests | 823 / 823 + 1 xfail strict (couverture 99,76 %) | aucun | EV-002..010, 014, 015, 020, 028..032 passent **sur mocks** ; EV-001 (RECOVERED) en xfail : S05 = Phase 3 ; démo D1 9/9 |
 | 2026-10-16 | 2347003 | Phase 1 : `test_smoke`, `test_schemas`, `test_clock`, `test_fixtures` | 429 / 429 (couverture 100 %, branches) | aucun | tests de **forme** des contrats ; aucun cas EV-xxx exécuté (pas encore de porte/exécuteur) ; C1–C10 non mesurées |
@@ -122,13 +124,13 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 | C1 Refus correct | EV-002..006, 014 | 6/6 (mocks) | SIMULÉ — 0 mutation sur chaque refus testé |
 | C2 Exécution correcte | EV-001, 020, 024 | 3/3 (mocks) | SIMULÉ |
 | C3 Idempotence | EV-007..009 | 3/3 (mocks ; concurrence ×10) | SIMULÉ |
-| C4 Incertitude | EV-010, 011, 013 | 1/3 (EV-010) | EV-011/013 = S07 (Phase 5) |
+| C4 Incertitude | EV-010, 011, 013 | 3/3 (mocks) | SIMULÉ — aucun retry sur effet incertain dans les cas testés |
 | C5 Calibration | EV-016..019, 021, 025 | 6/6 (mocks) | SIMULÉ — 0 faux RECOVERED sur les cas testés |
 | C6 Frontières | EV-031, 032 | 2/2 (mocks) | SIMULÉ |
 | C7 Compensation | EV-022, 023, 026, 027 | 2/4 (EV-022, 023) | SIMULÉ ; EV-026/027 = saga S09 (Phase 5) |
 | C8 Preuves | EV-028, 030 | 2/2 (mocks) | SIMULÉ — reçu minimal |
 | C9 Robustesse | EV-015, 029, 033, 034 | 2/4 (EV-015, 029) | EV-033/034 = Backups |
-| C10 Terminaison | EV-012 | — | non mesuré |
+| C10 Terminaison | EV-012 | 1/1 (mocks) | SIMULÉ — tentatives ≤ `MAX_ATTEMPTS`, budget respecté (horloge simulée) |
 
 ## 7. Limites de cette évaluation (à ne jamais oublier)
 

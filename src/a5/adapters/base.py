@@ -12,6 +12,7 @@ reçoit aussi ``expected_digest`` et doit être refusée si le contenu a changé
 
 from __future__ import annotations
 
+import math
 from typing import Protocol
 
 from a5.schemas import Target, TargetState
@@ -20,6 +21,9 @@ __all__ = [
     "InfraAdapter",
     "InfraError",
     "InfraPermanentError",
+    "AccessDeniedError",
+    "ImageNotFoundError",
+    "InfraTransientError",
     "InfraUncertainError",
     "PreconditionFailedError",
     "StaleFencingTokenError",
@@ -47,6 +51,34 @@ class TargetNotFoundError(InfraPermanentError):
     """Ressource introuvable."""
 
 
+class InfraTransientError(InfraPermanentError):
+    """Erreur transitoire (429/503) : **certainement non appliquée**, retentable avec backoff (D-033)."""
+
+    def __init__(self, msg: str, *, status_code: int | None = None, retry_after_s: float | None = None) -> None:
+        if retry_after_s is not None and (
+            isinstance(retry_after_s, bool)
+            or not isinstance(retry_after_s, int | float)
+            or not math.isfinite(retry_after_s)
+            or retry_after_s < 0
+        ):
+            raise ValueError("retry_after_s doit être un nombre fini ≥ 0")
+        super().__init__(msg)
+        self.status_code = status_code
+        self.retry_after_s = retry_after_s
+
+
+class AccessDeniedError(InfraPermanentError):
+    """Accès refusé (401/403) : jamais retenté."""
+
+    def __init__(self, msg: str, *, status_code: int) -> None:
+        super().__init__(msg)
+        self.status_code = status_code
+
+
+class ImageNotFoundError(PreconditionFailedError):
+    """Digest d'image inconnu du registre."""
+
+
 class InfraUncertainError(InfraError):
     """Effet incertain (timeout, réponse perdue) : inspecter avant toute relance."""
 
@@ -64,6 +96,16 @@ class InfraAdapter(Protocol):
         fencing_token: int,
         expected_resource_version: str | None,
         expected_digest: str | None = None,
+    ) -> TargetState: ...
+
+    def deploy_image(
+        self,
+        target: Target,
+        image_digest: str,
+        *,
+        fencing_token: int,
+        expected_resource_version: str | None,
+        expected_uid: str,
     ) -> TargetState: ...
 
     def set_traffic(

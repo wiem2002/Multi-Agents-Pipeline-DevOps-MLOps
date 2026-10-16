@@ -357,6 +357,14 @@ class DeployImageAction(_ApprovedActionBase):
     image_digest: Sha256Ref
     expected_uid: IdStr
 
+    @model_validator(mode="after")
+    def _check_target_revision(self) -> Self:
+        if self.target.revision == self.expected_current_revision:
+            raise ValueError("un déploiement vise une nouvelle révision, pas celle déjà en service")
+        if self.expected_resource_version is None:
+            raise ValueError("un déploiement exige expected_resource_version (précondition d'écriture)")
+        return self
+
 
 class CanaryRolloutAction(_ApprovedActionBase):
     """Déploiement canary progressif pré-approuvé (S03)."""
@@ -584,6 +592,26 @@ class RollbackReceipt(ContractModel):
     desired_replicas: StrictInt | None = Field(default=None, ge=1)
     resource_version_after: IdStr | None = None
     fencing_token: StrictInt = Field(ge=1)
+
+
+class DeploymentReceipt(ContractModel):
+    """Reçu S08 : déploiement d'une image épinglée par digest (avant/après, UID, replicas, tentatives)."""
+
+    receipt_id: IdStr
+    action_id: IdStr
+    target: Target
+    before_revision: IdStr | None = None
+    after_revision: IdStr | None = None
+    before_digest: Sha256Ref | None = None
+    after_digest: Sha256Ref | None = None
+    expected_digest: Sha256Ref
+    uid: IdStr
+    ready_replicas: StrictInt | None = Field(default=None, ge=0)
+    desired_replicas: StrictInt | None = Field(default=None, ge=1)
+    resource_version_after: IdStr | None = None
+    fencing_token: StrictInt = Field(ge=1)
+    attempts: StrictInt = Field(default=1, ge=1)
+    duration_s: float = Field(default=0.0, ge=0.0, allow_inf_nan=False)
 
 
 class HealthDeviation(StrEnum):

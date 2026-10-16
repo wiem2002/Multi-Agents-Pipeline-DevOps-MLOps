@@ -341,6 +341,27 @@ class SqliteStateStore:
         """``RESERVED → UNKNOWN`` : effet incertain, à réconcilier avant toute relance (D-006)."""
         self._finish(key, operation_id, result, KeyState.UNKNOWN)
 
+    def settle_unknown(self, key: str, operation_id: str, result: ActionResult, state: KeyState) -> None:
+        """Clé ``UNKNOWN`` après réconciliation (B08) : ``COMPLETED``, ou ``UNKNOWN`` avec le nouveau résultat."""
+        if state is KeyState.RESERVED:
+            raise ValueError("une clé réconciliée ne redevient jamais RESERVED")
+        with self._write() as conn:
+            cur = conn.execute(
+                "UPDATE idempotency_keys SET state = ?, result_json = ?, updated_at = ?"
+                " WHERE key = ? AND operation_id = ? AND state = 'UNKNOWN'",
+                (state.value, result.model_dump_json(), _ts(result.timestamp), key, operation_id),
+            )
+            if cur.rowcount != 1:
+                raise KeyStateError("clé non UNKNOWN pour cette opération")
+
+    def resume_count(self, operation_id: str) -> int:
+        """Nombre de reprises déjà tentées (événements ``RECONCILING → RUNNING``) pour une opération."""
+        (count,) = self._conn().execute(
+            "SELECT COUNT(*) FROM operation_events WHERE operation_id = ? AND from_status = ? AND to_status = ?",
+            (operation_id, OperationStatus.RECONCILING.value, OperationStatus.RUNNING.value),
+        ).fetchone()
+        return int(count)
+
     def abandon(self, key: str, operation_id: str) -> None:
         """Libère une réservation (refus après réservation, D-018) ; jamais une clé terminée."""
         with self._write() as conn:

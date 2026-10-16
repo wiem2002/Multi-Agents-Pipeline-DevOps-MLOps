@@ -13,6 +13,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 from a5.adapters.base import (
+    ImageNotFoundError,
     PreconditionFailedError,
     StaleFencingTokenError,
     TargetNotFoundError,
@@ -174,6 +175,52 @@ class MockInfrastructureAdapter:
             return self._commit(
                 self._with_override(rolled), MutationRecord("restore_revision", key, revision, fencing_token), k
             )
+
+    def deploy_image(
+        self,
+        target: Target,
+        image_digest: str,
+        *,
+        fencing_token: int,
+        expected_resource_version: str | None,
+        expected_uid: str,
+    ) -> TargetState:
+        """Déploie l'image épinglée par digest sur ``target.revision`` (S08) ; une mutation."""
+        with self._lock:
+            k = self._enter_mutation("deploy_image")
+            self._check_target(target)
+            key = _key(target)
+            self._check_fencing(key, fencing_token)
+            current = self._state
+            if current.uid != expected_uid:
+                raise PreconditionFailedError("UID de la ressource changé : écriture refusée")
+            if expected_resource_version is not None and expected_resource_version != current.resource_version:
+                raise PreconditionFailedError("resourceVersion modifiée : écriture refusée")
+            if self._image_registry is not None and image_digest not in self._image_registry:
+                raise ImageNotFoundError("digest d'image inconnu du registre")
+            rev = target.revision
+            known = current.revision_digests.get(rev)
+            if (known is not None and known != image_digest) or (known is None and rev in current.available_revisions):
+                raise PreconditionFailedError("révision déjà associée à un autre contenu (ou contenu inconnu)")
+            revisions = current.available_revisions
+            if rev not in revisions:
+                revisions = (*revisions, rev)
+            new = self._with_override(
+                current.model_copy(
+                    update={
+                        "revision": rev,
+                        "image_digest": image_digest,
+                        "revision_digests": {**current.revision_digests, rev: image_digest},
+                        "available_revisions": revisions,
+                        "resource_version": _bump(current.resource_version),
+                        "ready_replicas": current.desired_replicas,
+                        "canary_percent": None,
+                        "canary_digest": None,
+                        "canary_revision": None,
+                    }
+                )
+            )
+            return self._commit(new, MutationRecord("deploy_image", key, rev, fencing_token), k)
 
     def set_traffic(
         self,
