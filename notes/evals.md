@@ -114,6 +114,7 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 
 | Date | Commit | Suite | Passés / Total | Échecs notables | Notes |
 |---|---|---|---|---|---|
+| 2026-10-16 | — (non commité, sur `b28d476`) | Phase 8 : démo D3 + correctifs des revues | 2467 / 2467 (couverture 97,69 %) ; `-m llm` : 2 / 2 | aucun | D3 simulée 6/6 **sur mocks** ; `--real` : 2 cas sur Qwen3-0.6B + LoRA, conseil = étiquette prudente sur les 2, invariant respecté — **ÉVALUÉ sur 2 cas, pas une mesure** ; rapports LoRA pauvres |
 | 2026-10-16 | — (non commité, sur `5a6d149`) | Phase 7 : correctifs de la revue de code (LLM gardé, preuve unique, `explain` borné) | 2434 / 2434 (couverture 97,25 %) | aucun | **sur mocks** (faux LLM et advisor bloquant de test) ; aucune mesure du vrai modèle dans cette exécution |
 | 2026-10-16 | — (non commité) | Phase 6c (B02 aperçu, B04 snapshot, B01 relance CI) + correctifs de revue | 2315 / 2315 (couverture 98,08 %) | aucun | EV-035..037 passent **sur mocks** (un test négatif au moins par extension) ; D1 9/9, D2 6/6 |
 | 2026-10-16 | — (non commité) | Phase 6a/6b (B05 stop, B03 coupe-circuit) + correctifs de revue | 2153 / 2153 (couverture 98,20 %) | aucun | EV-033/034 passent **sur mocks** ; D1 9/9, D2 6/6 |

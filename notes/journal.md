@@ -20,6 +20,7 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 | # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
 |---|---|---|---|---|
+| 13 | 2026-10-16 | 8 — Démo D3 du LLM conseiller (D-040) | 6 scénarios simulés + `--real` (2 cas, Qwen3 + LoRA) ; 2 revues (2 HIGH corrigés) ; adaptateur hors ligne + en-tête safetensors | 2467/2467 (+2 tests réels) |
 | 12 | 2026-10-16 | 7 — revue de code du commit `5a6d149` | `GuardedAdvisor` (un seul appel LLM à la fois, délai, jamais d'exception), `LLM-UNAVAILABLE` une fois, `explain()` borné, faux LLM aligné | 2434/2434 |
 | 11 | 2026-10-16 | 7 — LLM conseiller (D-039) | Qwen3-0.6B local + LoRA : pause canary bornée, rapport ; 1ᵉʳ entraînement CPU effondré, 2ᵉ sur GPU : accord 97 % | 2426/2426 (+1 test réel) |
 | 10 | 2026-10-16 | 6c — B02 aperçu, B04 snapshot, B01 relance CI (mock) | aperçu sans écriture, snapshot vérifié par SHA-256, relance CI bornée ; 2 revues + contre-revue (2 HIGH corrigés) | 2315/2315 |
@@ -33,6 +34,39 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 | 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
 | 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
 | 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 13 — Phase 8 : démo D3 du LLM conseiller (2026-10-16)
+
+- **Demande :** « passe à la phase suivante » ; choix proposé et retenu : « Démo D3 du conseiller » ; puis « ok, corrige les points des revues ».
+- **Commit de départ :** `b28d476`. Rien commité dans cette session.
+
+### Fait (faits constatés)
+- Tests RED d'abord : `tests/test_demo_d3.py` → `1 deselected, 18 errors` (démo absente).
+- `demos/d3_llm_advisor.py` (6 scénarios simulés, invariant `safe()`, `--real`) → `18 passed`.
+- Démo simulée (sortie copiée) : `Résultat simulé : 6/6 scénarios conformes.` / `exit=0`.
+- Revues : `ecc:security-reviewer` (0 CRITICAL/HIGH ; MEDIUM : `local_files_only`, en-tête safetensors ; LOW : caractères de contrôle) ; `ecc:python-reviewer` (HIGH : `--real` sans réponse du modèle compté conforme ; `return 2` masquait un écart simulé ; MEDIUM : thread du scénario lent non attendu, typage, démo relancée par chaque test paramétré, tests `--real` manquants ; LOW : contrôle d'écriture faible, CONTINUE déduit, docstring périmée, message affiché avant `argparse`).
+- Correctifs (tests RED d'abord : `11 failed, 35 passed`) : `local_files_only=True` ×3 et vérification de l'en-tête safetensors (`a5/adapters/hf_llm.py`) ; démo : modèle muet → code 2, écart simulé prioritaire (code 1), `wait_idle` après chaque scénario et chaque cas réel, Protocol `_CountingAdvisor`, `_excerpt` sans caractères de contrôle, « CONTINUE (déduit) », `argparse` avant le message ; tests : exécution unique par module, faux module `a5.adapters.hf_llm` pour `--real` (chargement impossible, modèle muet, modèle qui répond), aucun thread `a5-llm` vivant, aucun nouveau dossier dans `data/runtime`.
+- Points non corrigés : accumulation de `data/runtime/d3-*` (ignoré par git, comme D1/D2) ; avertissements masqués en script (accepté, preuves `LLM-*` affichées).
+- `pytest` (sortie copiée) :
+```
+TOTAL                          3097     60    714     24    98%
+Required test coverage of 80.0% reached. Total coverage: 97.69%
+2467 passed, 2 deselected in 44.20s
+```
+- `--real` (Qwen3-0.6B + LoRA, sortie copiée) :
+```
+REAL_HEALTHY | CONTINUE (déduit) | CONTINUE | 3 | 3 | respecté | LLM
+REAL_NEAR_SLO | PAUSE | PAUSE | 1 | 3 | respecté | LLM
+exit=0
+```
+  et `pytest -m llm` : `2 passed, 2467 deselected in 35.42s`.
+- Hook GateGuard (B-003) : 9 refus de 1ʳᵉ écriture/commande dans les sessions 12-13, levés en énonçant les faits demandés.
+
+### Reste
+- Rapports du modèle avec LoRA pauvres (« Prudence : OK » répété) : piste `disable_adapter()` pour le rapport, à décider (D-040).
+- Commit de la phase 8 : en attente d'accord.
 
 ---
 

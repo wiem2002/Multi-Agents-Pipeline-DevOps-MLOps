@@ -10,10 +10,15 @@ Revue de code du commit 5a6d149 :
 - (2) ``LLM-UNAVAILABLE`` n'apparaît qu'une fois par exécution (budget de 64 preuves) ;
 - (3) ``explain()`` est borné par le même délai : LLM trop lent → gabarit ;
 - (4) ``FakeLlmAdvisor`` se comporte comme l'adaptateur réel : sortie invalide → ``ValueError``.
+
+Revue de sécurité de la phase 8 (adaptateur réel) :
+- chargement **hors ligne** (``local_files_only=True``) : un dossier de modèle incomplet ne déclenche aucun réseau ;
+- dossier sans ``*.safetensors`` refusé ; en-tête safetensors vérifié (un pickle renommé est refusé).
 """
 
 from __future__ import annotations
 
+import sys
 import threading
 import time
 
@@ -73,7 +78,7 @@ def test_the_llm_timeout_is_bounded():
 def test_the_real_adapter_refuses_pickle_weights(tmp_path):
     from a5.adapters.hf_llm import ensure_safetensors_only
 
-    (tmp_path / "model.safetensors").write_bytes(b"x")
+    (tmp_path / "model.safetensors").write_bytes(safetensors_bytes())
     ensure_safetensors_only(tmp_path)  # accepté
     (tmp_path / "pytorch_model.bin").write_bytes(b"x")
     with pytest.raises(ValueError):
@@ -186,3 +191,76 @@ def test_explain_falls_back_to_the_template_when_the_llm_is_too_slow(make_canary
 def test_the_fake_advisor_raises_on_invalid_raw_output_like_the_real_adapter():
     with pytest.raises(ValueError):
         FakeLlmAdvisor(raw="je ne sais pas").advise_canary(ctx())
+
+
+# --------------------------------------------------------------------------
+# Revue de sécurité de la phase 8 (adaptateur réel)
+# --------------------------------------------------------------------------
+def safetensors_bytes(header: bytes = b'{"__metadata__":{}}') -> bytes:
+    """Fichier safetensors minimal : longueur de l'en-tête (8 octets, petit-boutiste) + en-tête JSON."""
+    return len(header).to_bytes(8, "little") + header
+
+
+def test_a_directory_without_safetensors_is_refused(tmp_path):
+    from a5.adapters.hf_llm import ensure_safetensors_only
+
+    (tmp_path / "config.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError):
+        ensure_safetensors_only(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"", b"x", b"\x80\x04\x95" + b"\x00" * 20, (10**12).to_bytes(8, "little") + b"{}", safetensors_bytes(b"[]")],
+    ids=["empty", "too-short", "pickle-renamed", "absurd-length", "not-an-object"],
+)
+def test_a_safetensors_file_with_an_invalid_header_is_refused(tmp_path, content):
+    from a5.adapters.hf_llm import ensure_safetensors_only
+
+    (tmp_path / "model.safetensors").write_bytes(content)
+    with pytest.raises(ValueError):
+        ensure_safetensors_only(tmp_path)
+
+
+def test_a_valid_safetensors_header_is_accepted(tmp_path):
+    from a5.adapters.hf_llm import ensure_safetensors_only
+
+    (tmp_path / "model.safetensors").write_bytes(safetensors_bytes())
+    ensure_safetensors_only(tmp_path)
+
+
+def test_the_real_adapter_never_downloads(tmp_path, monkeypatch):
+    """Tokenizer, modèle et LoRA sont chargés avec ``local_files_only=True`` : jamais de réseau (faux modules)."""
+    import types
+
+    from a5.adapters.hf_llm import LocalHfAdvisor
+
+    seen: list[tuple[str, dict]] = []
+
+    class _Model:
+        def to(self, device):
+            return self
+
+        def eval(self):
+            return self
+
+    def loader(name):
+        def from_pretrained(*args, **kwargs):  # (chemin) ou (modèle, chemin) pour PEFT
+            seen.append((name, kwargs))
+            return _Model()
+
+        return types.SimpleNamespace(from_pretrained=from_pretrained)
+
+    torch = types.SimpleNamespace(cuda=types.SimpleNamespace(is_available=lambda: False), float16="f16", float32="f32")
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(
+        sys.modules, "transformers",
+        types.SimpleNamespace(AutoTokenizer=loader("tokenizer"), AutoModelForCausalLM=loader("model")),
+    )
+    monkeypatch.setitem(sys.modules, "peft", types.SimpleNamespace(PeftModel=loader("lora")))
+    for d in ("base", "lora"):
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "model.safetensors").write_bytes(safetensors_bytes())
+    LocalHfAdvisor(tmp_path / "base", tmp_path / "lora")
+    assert [name for name, _ in seen] == ["tokenizer", "model", "lora"]
+    assert all(kwargs.get("local_files_only") is True for _, kwargs in seen)

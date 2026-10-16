@@ -17,13 +17,34 @@ from a5.llm import CanaryAdvice, CanaryContext, ReportContext, canary_prompt, pa
 __all__ = ["LocalHfAdvisor", "ensure_safetensors_only"]
 
 _PICKLE_SUFFIXES = (".bin", ".pt", ".pth", ".pkl", ".pickle", ".ckpt")
+_MAX_HEADER_BYTES = 100 * 1024 * 1024
+"""Borne de l'en-tête JSON d'un safetensors (la spécification limite l'en-tête à 100 Mo)."""
+
+
+def _check_safetensors_header(path: Path) -> None:
+    """En-tête safetensors : 8 octets (longueur, petit-boutiste) puis un objet JSON ; sinon ``ValueError``."""
+    with path.open("rb") as fh:
+        prefix = fh.read(8)
+        if len(prefix) != 8:
+            raise ValueError(f"safetensors tronqué : {path.name}")
+        size = int.from_bytes(prefix, "little")
+        if not 2 <= size <= _MAX_HEADER_BYTES:
+            raise ValueError(f"en-tête safetensors invalide : {path.name}")
+        if fh.read(1) != b"{":
+            raise ValueError(f"en-tête safetensors invalide : {path.name}")
 
 
 def ensure_safetensors_only(directory: Path | str) -> None:
-    """Refuse tout fichier de poids sérialisé par pickle (exécution de code au chargement) : safetensors seulement."""
-    found = [p.name for p in Path(directory).rglob("*") if p.suffix.lower() in _PICKLE_SUFFIXES]
+    """Refuse tout poids pickle (exécution de code au chargement) : au moins un safetensors à l'en-tête valide."""
+    root = Path(directory)
+    found = [p.name for p in root.rglob("*") if p.suffix.lower() in _PICKLE_SUFFIXES]
     if found:
         raise ValueError(f"poids pickle refusés dans {directory} : {sorted(found)}")
+    tensors = [p for p in root.rglob("*.safetensors") if p.is_file()]
+    if not tensors:
+        raise ValueError(f"aucun fichier safetensors dans {directory}")
+    for path in tensors:
+        _check_safetensors_header(path)
 
 
 class LocalHfAdvisor:
@@ -45,13 +66,16 @@ class LocalHfAdvisor:
         self._device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         dtype = torch.float16 if self._device == "cuda" else torch.float32
         ensure_safetensors_only(model_dir)
-        self._tokenizer = AutoTokenizer.from_pretrained(str(model_dir))
-        model: Any = AutoModelForCausalLM.from_pretrained(str(model_dir), torch_dtype=dtype, use_safetensors=True)
+        # local_files_only : un dossier incomplet échoue au lieu de télécharger depuis le Hub (aucun réseau).
+        self._tokenizer = AutoTokenizer.from_pretrained(str(model_dir), local_files_only=True)
+        model: Any = AutoModelForCausalLM.from_pretrained(
+            str(model_dir), torch_dtype=dtype, use_safetensors=True, local_files_only=True
+        )
         if adapter_dir is not None:
             from peft import PeftModel  # paresseux
 
             ensure_safetensors_only(adapter_dir)
-            model = PeftModel.from_pretrained(model, str(adapter_dir), use_safetensors=True)
+            model = PeftModel.from_pretrained(model, str(adapter_dir), use_safetensors=True, local_files_only=True)
         self._model = model.to(self._device).eval()
         self._max_new_tokens = max_new_tokens
         self._report_tokens = report_tokens

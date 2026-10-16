@@ -53,6 +53,7 @@ Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] 
 | D-031 | Phase 4 : canary S03 (garde-fous prioritaires, 1 fenêtre/palier, compensation `canary_abort` préautorisée seulement) | Proposée | Plan `ecc:planner` + Moi (Claude) |
 | D-032 | Phase 4 durcie (aucun palier après expiration de l'approbation, budget S05 réservé, typage) | Proposée | Revues `ecc:*-reviewer` |
 | D-033 | Phase 5a/5b : retries bornés (transitoire seulement, jamais sur effet incertain) + déploiement vérifié ; découpage 5a-5d | Proposée ; **V2 et V4 Acceptées** (utilisateur, 2026-10-16) | Plan `ecc:planner` + Moi (Claude) |
+| D-040 | Phase 8 : démo D3 du conseiller (6 scénarios simulés + `--real` sur 2 cas), invariant « mutations ≤ sans LLM », adaptateur réel hors ligne et en-tête safetensors vérifié | Proposée | Utilisateur (choix de phase) + Moi (Claude) + revues `ecc:*-reviewer` |
 | D-039 | Introduire un LLM dans A5 (port `LlmAdvisor`) hors du chemin de mutation : conseiller, expliquer, prioriser, dégrader — jamais déclencher ni valider | Proposée | Utilisateur + Moi (Claude) |
 | D-038 | Phase 6c : B02 aperçu séparé sans écriture, B04 snapshot vérifié (SHA-256, contenu jamais exposé), B01 relance CI bornée (mock) | Proposée | Plan + revues `ecc:*-reviewer` |
 | D-037 | Phase 6a/6b : B05 arrêt coopératif (droit Policy distinct, points sûrs, jamais d'annulation rétroactive) + B03 coupe-circuit opt-in | Proposée | Plan `ecc:planner` + revues |
@@ -440,6 +441,21 @@ otes` dans Obsidian.
 - **Choix de l'utilisateur (2026-10-16) :** rôles (d) **choix borné canary** et (a) **rapport / explication** ; fournisseur : « trouve un llm en ligne sur hugging face ou github pour les entrainer et les utiliser » → modèle ouvert local affiné par LoRA ; **accords explicites** : installation de `torch` (CUDA), `transformers`, `peft`, `accelerate` dans `.venv` et téléchargement du modèle (« Oui, tout installer ») ; modèle **Qwen3-0.6B** ; règle n° 3 reformulée (« Oui, reformuler »).
 - **Cadre technique :** machine = RTX 3050 Laptop 4 Go, 32 Go RAM → modèle ≤ 1 B paramètres ; poids et cache dans `D:\A5\models` (hors git) ; jeu d'entraînement **synthétique** produit depuis les fixtures et le juge déterministe ; le LLM ne peut que **mettre en pause** un palier jugé sain (jamais promouvoir, abandonner ni compenser) ; sortie JSON validée par Pydantic, toute erreur → décision déterministe ; tests hors ligne avec un faux LLM, tests du vrai modèle marqués et facultatifs.
 - **Liens :** D-002, D-003, D-007 · [[architecture]] §2 · [[journal]] (à venir)
+
+---
+
+## D-040 — Phase 8 : démo D3 du LLM conseiller
+- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** Utilisateur (« passe à la phase suivante », choix « Démo D3 du conseiller ») + Moi (Claude) + revues `ecc:python-reviewer` / `ecc:security-reviewer`
+- **Contexte :** les phases 0-6 de [[architecture]] §14.2 sont faites ; la phase 7 (D-039) n'avait pas de démo autonome. La phase 7 *optionnelle* de l'architecture (kind/PostgreSQL/FastAPI) reste non faite.
+- **Décision :** `demos/d3_llm_advisor.py`, sur le modèle de D2 :
+  1. 6 scénarios **simulés** (faux LLM) : CONTINUE, PAUSE, panne, sortie invalide, LLM lent (garde à 0,05 s), garde-fou violé au 1ᵉʳ palier ; chacun est rejoué **sans LLM** et l'invariant `mutations ≤ mutations sans LLM` est vérifié par la démo elle-même ;
+  2. `--real` : 2 cas (sain ; sain à 90 % du SLO) sur Qwen3-0.6B + LoRA local, statut **ÉVALUÉ sur 2 cas, pas une mesure** ; code 2 si le modèle est absent, ne se charge pas ou ne répond pas (INDISPONIBLE / rapport par gabarit) ; un écart simulé n'est jamais masqué (code 1 prioritaire) ;
+  3. le conseil CONTINUE n'est pas journalisé (aucune preuve `LLM-CONTINUE`, pour ne pas changer la suite des preuves de D-039) : la démo l'affiche « CONTINUE (déduit) » ;
+  4. adaptateur réel durci : `local_files_only=True` (tokenizer, modèle, LoRA : jamais de téléchargement implicite), dossier sans `*.safetensors` refusé, en-tête safetensors vérifié (un pickle renommé est refusé) ;
+  5. extraits de rapport nettoyés des caractères de contrôle (ANSI) ; avertissements du garde masqués seulement quand la démo est lancée en script.
+- **Alternatives écartées :** preuve `LLM-CONTINUE` (change les preuves existantes et le budget de 64) ; tester `--real` par défaut (dépend de torch et des poids).
+- **Constat (non corrigé) :** les rapports du modèle **avec LoRA** sont pauvres (« Prudence : OK » répété) : l'adaptateur appris sur des réponses canary courtes déborde sur la rédaction. Piste : rédiger le rapport avec l'adaptateur désactivé (`disable_adapter()` de PEFT) — à décider.
+- **Liens :** D-039 · [[architecture]] §14 · [[journal]] session 13 · [[evals]]
 
 ---
 
