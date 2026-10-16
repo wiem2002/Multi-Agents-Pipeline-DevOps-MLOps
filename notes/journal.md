@@ -36,6 +36,18 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 ---
 
+## Correction — Session 12 (2026-10-16)
+
+- **Objet :** l'entrée « Session 12 » ci-dessous indique « correctifs ci-dessous **non commités** » et « Commit des correctifs : en attente d'accord » ; la ligne correspondante de [[evals]] §5 indique « — (non commité, sur `5a6d149`) ».
+- **Fait :** accord utilisateur (« oui, commit ») ; correctifs commités en `a4e8028` (`fix(a5): phase 7 review - guarded LLM advisor, single LLM-UNAVAILABLE proof, bounded explain`), parent `5a6d149`. Sortie de `git log --oneline -2` copiée :
+```
+a4e8028 fix(a5): phase 7 review - guarded LLM advisor, single LLM-UNAVAILABLE proof, bounded explain
+5a6d149 feat(a5): phase 7 - bounded LLM advisor (D-039): canary PAUSE-only advice + incident report
+```
+- Aucun code modifié depuis ; aucune nouvelle exécution de `pytest` (dernier résultat : 2434 passed, 1 deselected).
+
+---
+
 ## Session 12 — Phase 7 : revue de code du commit `5a6d149` (2026-10-16)
 
 - **Demande :** « commit et fais la revue de code » puis « oui, corrige les points 1 à 5 ».
