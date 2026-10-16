@@ -45,6 +45,8 @@ Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] 
 | D-023 | Phase 0 : dépendances figées + lockfile, pas de modules vides, pytest-cov | Proposée (pytest-cov et git init acceptés) | Moi (Claude) |
 | D-024 | Contrats Phase 1 : choix de modélisation (9 points) | Proposée (points 6-7 amendés par D-025) | Moi (Claude), plan `ecc:planner` |
 | D-025 | Contrats Phase 1 durcis après revues (types stricts, bornes, AuditStatus, CompensationStep, transitions) | Proposée | Revues `ecc:architect`, `ecc:python-reviewer`, `ecc:code-reviewer` |
+| D-026 | Phase 2 (D1) : cas valide = HUMAN_REVIEW/INCONCLUSIVE tant que S05 manque ; audit par receipt_id ; outbox SQLite | Proposée | Plan `ecc:planner` + Moi (Claude) |
+| D-027 | Phase 2 durcie après 4 revues (clé jamais orpheline, reçu jamais acquitté à tort, store multi-threads, Policy redemandée) | Proposée | Revues `ecc:*-reviewer` |
 
 ---
 
@@ -250,6 +252,41 @@ otes` dans Obsidian.
 - **À trancher plus tard (non codé) :** table verdict → statut en Phase 3 (proposition : `PARTIAL`→`HUMAN_REVIEW`, `WATCH`→`HUMAN_REVIEW` à l'échéance de `max_duration_s`, `INCONCLUSIVE`→`HUMAN_REVIEW`, `FAILED`→`FAILED`) ; `expected_uid`/`expected_resource_version` obligatoires au préflight (fail closed) pour quels types ; dernier palier canary forcé à 100 % (règle conservée, à confirmer avec Policy).
 - **Écart avec [[architecture]] §4.2/§4.4 :** `health_status` et `AUDIT_*` en `reason_code` sont remplacés — non reporté dans `architecture.md` (choix de conception, pas incohérence) ; à valider avec l'équipe.
 - **Liens :** D-002, D-009, D-016, D-024 · [[evals]] EV-009, EV-014, EV-023, EV-027, EV-029, EV-030 · [[journal]] Session 2
+
+## D-026 — Phase 2 (D1) : choix d'implémentation de la porte et de l'idempotence
+- **Statut :** Proposée
+- **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` + arbitrages Moi (Claude)
+- **Contexte :** D1 doit prouver « zéro mutation sur refus » et « un seul effet sur doublon » avant que S05 (vérification) n'existe (Phase 3).
+- **Décisions :**
+  1. **Cas valide en Phase 2 → `HUMAN_REVIEW` + verdict `INCONCLUSIVE`** via `NoTelemetryVerifier` (port `Verifier`). Jamais `RECOVERED` sans télémétrie (D-007). Les attendus `RECOVERED` des fixtures restent la cible Phase 3, documentée par un test `xfail(strict=True)`. La démo affiche « action exécutée : OUI / incident résolu : NON PROUVÉ ».
+  2. Table verdict → statut : `RECOVERED→RECOVERED` ; `INCONCLUSIVE/PARTIAL/WATCH→HUMAN_REVIEW` ; `FAILED→FAILED→ESCALATED` (aucune compensation en Phase 2).
+  3. Transition ajoutée **`READY → STALE_TARGET`** (revérification TOCTOU juste avant RUNNING).
+  4. Ordre §6 conservé (D-018) ; **un refus n'est jamais stocké sous la clé** ; un refus après réservation libère la clé (`abandon`).
+  5. Exceptions d'infra classées : `InfraPermanentError` (rien appliqué, certain) → `FAILED→ESCALATED` ; `InfraUncertainError`/inattendue → `UNKNOWN` + `RECONCILE_FIRST`, rappel = résultat stocké, **aucune** nouvelle mutation (réconciliation en Phase 5).
+  6. Fencing : la méthode mutante de l'adaptateur reçoit le `fencing_token` ; l'adaptateur refuse un jeton inférieur au plus haut vu (EV-015). Verrou SQLite : ligne jamais supprimée → jeton monotone.
+  7. Audit : clé de publication = **`receipt_id`** (par opération, pas `action_id`) ; outbox durable = table SQLite `audit_outbox` (écrite **avant** publication) ; `JsonlAuditSink` = faux BO05 ; `ActionReceipt.params_redacted` (secrets → `***`).
+  8. Policy injoignable = **exception** (pas une valeur) → toute exception de `verify` ⇒ `DENIED` (fail closed).
+  9. Dossiers de test sous `D:\A5\data\runtime\pytest\` (règle « rien hors de `D:\A5` ») ; **jamais supprimés automatiquement** (suppression = accord utilisateur).
+- **Limites assumées :** un vrai crash du processus laisse la clé `RESERVED` (rappel → `BUSY`) jusqu'à la reprise B08 (Phase 5) ; `expected_uid`/`expected_resource_version` absents ⇒ contrôles sautés (D-024 ouverte).
+- **Liens :** [[architecture]] §6, §7 S01/S02/S06/S10 · D-007, D-014, D-015, D-018 · [[journal]] Session 3
+
+## D-027 — Phase 2 durcie après 4 revues (sécurité, Python, code, base de données)
+- **Statut :** Proposée
+- **Date :** 2026-10-16 · **Origine :** revues `ecc:security-reviewer`, `ecc:python-reviewer`, `ecc:code-reviewer`, `ecc:database-reviewer` (0 CRITICAL ; 6 HIGH distincts)
+- **Constat central (sécurité) :** aucun chemin trouvé vers `restore_revision` sans permis valide, après expiration, hors scope, sur cible modifiée, Policy en panne, ni deux fois pour la même clé (sondes dans le scratchpad).
+- **Décisions (HIGH corrigés, tests écrits avant le code) :**
+  1. **Jamais de clé `RESERVED` orpheline** : toute exception entre réservation et RUNNING → `abandon` ; toute exception après RUNNING → clé `UNKNOWN`/`RECONCILE_FIRST` (résultat minimal sans I/O), opération → `UNKNOWN` si encore `RUNNING`, puis l'erreur **remonte** (aucun succès inventé).
+  2. **Reçu jamais acquitté à tort** : le faux BO05 stocke une empreinte du reçu ; même clé + contenu différent → `AuditConflictError` → `audit_status=PENDING` (visible), au lieu d'un faux `DELIVERED`.
+  3. **Store** : `close()` ferme tout et toute utilisation ultérieure lève `StoreClosedError` dans **tous** les threads ; connexions des threads terminés fermées (`weakref.finalize`) ; `COMMIT` dans le `try` (rollback si échec) ; datetime naïf refusé ; identifiant `OP-n` calculé sur l'identifiant (plus sur `rowid`).
+  4. **Typage** : `ApprovedAction` au lieu de `Any` ; variantes dérivées de l'union (`get_args`), plus de liste dupliquée.
+- **Décisions (MEDIUM retenus) :** détail du refus tracé (`evidence_ids` = `GATE-<contrôle>`, aussi dans le reçu via `ActionReceipt.evidence_ids`) ; **Policy redemandée à la revérification** (révocation tardive vue avant RUNNING) ; masquage élargi (noms : auth, credential, passwd, cookie, session, private… ; valeurs : `Bearer`, clé AWS, PEM, JWT) ; ligne JSONL corrompue ignorée ; journalisation `logging` dans chaque `except`.
+- **Limites assumées (non corrigées en Phase 2, à revoir) :**
+  - recul d'horloge (`SystemClock` non monotone) : une approbation expirée redevient valide si l'horloge recule → garde-fou monotone à prévoir (Phase 5 / B08) ; un test existant simule volontairement ce recul ;
+  - réutilisation d'un `approval_ref` avec une autre clé : contrôle d'usage unique = responsabilité de Policy (frontière D-003) ;
+  - `params` reste un dict mutable : protégé par `payload_hash` + revérification avant RUNNING ;
+  - faux BO05 : verrou intra-processus seulement ; intégrité de la base SQLite non signée (HMAC à envisager hors MVP) ;
+  - pas de migrations de schéma (`user_version`) ; index secondaires absents (volumes de démo).
+- **Liens :** D-002, D-005, D-006, D-014, D-015, D-026 · [[journal]] Session 3 · [[evals]]
 
 ---
 

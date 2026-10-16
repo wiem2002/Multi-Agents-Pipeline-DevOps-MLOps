@@ -1,0 +1,152 @@
+"""Porte d'autorisation S01 : ``ApprovedAction`` → ``ExecutionPermit`` ou ``Refusal``.
+
+A5 n'approuve rien (D-003) : il vérifie. Ordre figé, le premier échec gagne :
+playbook (allowlist) → expiration → Policy (toute exception = refus, D-002) →
+scope → cible live → révision / UID (TOCTOU). La porte n'a aucun accès en
+écriture : elle ne peut pas muter. Le contrôle en cause (``GateCheck``) est
+porté par le résultat et le reçu (``evidence_ids`` = ``GATE-<contrôle>``).
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Self
+
+from pydantic import model_validator
+
+from a5 import playbooks
+from a5.clock import Clock
+from a5.policy_client import PolicyDecision, PolicyService
+from a5.schemas import (
+    ApprovedAction,
+    ContractModel,
+    ExecutionPermit,
+    OperationStatus,
+    ReasonCode,
+    TargetState,
+    payload_hash,
+)
+
+__all__ = ["GateCheck", "Refusal", "authorize", "recheck"]
+
+
+class GateCheck(StrEnum):
+    """Contrôle à l'origine d'un refus (détail technique, journalisé)."""
+
+    PLAYBOOK_NOT_ALLOWED = "PLAYBOOK_NOT_ALLOWED"
+    APPROVAL_EXPIRED = "APPROVAL_EXPIRED"
+    POLICY_UNREACHABLE = "POLICY_UNREACHABLE"
+    POLICY_REVOKED = "POLICY_REVOKED"
+    POLICY_UNKNOWN_REF = "POLICY_UNKNOWN_REF"
+    ENV_OUT_OF_SCOPE = "ENV_OUT_OF_SCOPE"
+    NAMESPACE_OUT_OF_SCOPE = "NAMESPACE_OUT_OF_SCOPE"
+    TARGET_MISMATCH = "TARGET_MISMATCH"
+    REVISION_CHANGED = "REVISION_CHANGED"
+    UID_CHANGED = "UID_CHANGED"
+    PAYLOAD_CHANGED = "PAYLOAD_CHANGED"
+    RESOURCE_VERSION_CHANGED = "RESOURCE_VERSION_CHANGED"
+    LOCK_LOST = "LOCK_LOST"
+    TARGET_NOT_FOUND = "TARGET_NOT_FOUND"
+    DUPLICATE_IN_FLIGHT = "DUPLICATE_IN_FLIGHT"
+    KEY_CONFLICT = "KEY_CONFLICT"
+    MAX_TARGETS = "MAX_TARGETS"
+
+
+_REFUSAL_STATUSES = frozenset({OperationStatus.DENIED, OperationStatus.EXPIRED, OperationStatus.STALE_TARGET})
+
+
+class Refusal(ContractModel):
+    """Refus explicite : statut, motif et contrôle en cause. Jamais de permis."""
+
+    status: OperationStatus
+    reason_code: ReasonCode
+    detail: GateCheck
+
+    @model_validator(mode="after")
+    def _check_status(self) -> Self:
+        if self.status not in _REFUSAL_STATUSES:
+            raise ValueError("un refus a le statut DENIED, EXPIRED ou STALE_TARGET")
+        return self
+
+
+def _denied(detail: GateCheck, reason: ReasonCode = ReasonCode.DENIED) -> Refusal:
+    return Refusal(status=OperationStatus.DENIED, reason_code=reason, detail=detail)
+
+
+def _expired() -> Refusal:
+    return Refusal(status=OperationStatus.EXPIRED, reason_code=ReasonCode.EXPIRED, detail=GateCheck.APPROVAL_EXPIRED)
+
+
+def _stale(detail: GateCheck) -> Refusal:
+    return Refusal(status=OperationStatus.STALE_TARGET, reason_code=ReasonCode.STALE_TARGET, detail=detail)
+
+
+def _check_revision(action: ApprovedAction, live: TargetState) -> Refusal | None:
+    if live.revision != action.expected_current_revision:
+        return _stale(GateCheck.REVISION_CHANGED)
+    if action.expected_uid is not None and live.uid != action.expected_uid:
+        return _stale(GateCheck.UID_CHANGED)
+    return None
+
+
+def _check_policy(action: ApprovedAction, policy: PolicyService) -> Refusal | None:
+    try:
+        decision = policy.verify(action)
+    except Exception:  # noqa: BLE001 - fail closed : toute panne de Policy est un refus (D-002)
+        return _denied(GateCheck.POLICY_UNREACHABLE)
+    if decision is PolicyDecision.VALID:
+        return None
+    if decision is PolicyDecision.REVOKED:
+        return _denied(GateCheck.POLICY_REVOKED)
+    return _denied(GateCheck.POLICY_UNKNOWN_REF)
+
+
+def authorize(action: ApprovedAction, live: TargetState, policy: PolicyService, clock: Clock) -> ExecutionPermit | Refusal:
+    """Contrôle complet S01 ; renvoie un permis lié à **cette** action (hash du payload)."""
+    if not playbooks.is_allowed(action.playbook_id, action.action_type, action.params):
+        return _denied(GateCheck.PLAYBOOK_NOT_ALLOWED)
+    if clock.now() >= action.approval_expires_at:
+        return _expired()
+    if (refusal := _check_policy(action, policy)) is not None:
+        return refusal
+    if action.target.env not in action.scope.envs:
+        return _denied(GateCheck.ENV_OUT_OF_SCOPE)
+    if action.target.namespace not in action.scope.namespaces:
+        return _denied(GateCheck.NAMESPACE_OUT_OF_SCOPE)
+    t = action.target
+    if (live.env, live.namespace, live.deployment) != (t.env, t.namespace, t.deployment):
+        return _denied(GateCheck.TARGET_MISMATCH)
+    if (refusal := _check_revision(action, live)) is not None:
+        return refusal
+    return ExecutionPermit(
+        action_id=action.action_id,
+        incident_id=action.incident_id,
+        idempotency_key=action.idempotency_key,
+        target=action.target,
+        approval_ref=action.approval_ref,
+        approval_expires_at=action.approval_expires_at,
+        payload_hash=payload_hash(action),
+        checks_passed=("playbook", "expiry", "policy", "scope", "target", "revision"),
+        issued_at=clock.now(),
+    )
+
+
+def recheck(
+    permit: ExecutionPermit,
+    action: ApprovedAction,
+    live: TargetState,
+    clock: Clock,
+    policy: PolicyService | None = None,
+) -> Refusal | None:
+    """Revérification juste avant RUNNING (I3, B08) : expiration, payload, Policy, révision, UID.
+
+    Avec ``policy``, l'autorisation est redemandée : une révocation survenue après
+    la porte est vue avant toute mutation (fail closed).
+    """
+    if clock.now() >= permit.approval_expires_at:
+        return _expired()
+    if payload_hash(action) != permit.payload_hash:
+        return _denied(GateCheck.PAYLOAD_CHANGED)
+    if policy is not None and (refusal := _check_policy(action, policy)) is not None:
+        return refusal
+    return _check_revision(action, live)

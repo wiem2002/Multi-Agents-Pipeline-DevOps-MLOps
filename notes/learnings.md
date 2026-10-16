@@ -25,7 +25,7 @@ Notes liées : [[architecture]] · [[decisions]] · [[blockers]] · [[journal]] 
 | ID | Règle | Statut | Domaine |
 |---|---|---|---|
 | L-001 | Avant un lot de créations/éditions de fichiers : Glob de vérification + faits GateGuard groupés | Confirmé | Outillage (ECC) |
-| L-002 | Modifier des fichiers via l'outil Edit ou un script Python écrit dans le scratchpad, jamais via heredoc imbriqué | Confirmé | Outillage (shell) |
+| L-002 | Modifier des fichiers via l'outil Edit ou un script Python écrit dans le scratchpad, jamais via heredoc imbriqué | Promu (`Claude.md`) | Outillage (shell) |
 
 ## Entrées
 
@@ -38,7 +38,8 @@ Notes liées : [[architecture]] · [[decisions]] · [[blockers]] · [[journal]] 
 - **Ce que j'ai appris :** deux échecs dans la même session : (1) heredoc bash contenant du Python avec `'''` → `unexpected EOF while looking for matching '` (rien exécuté) ; (2) séquence `"abc\n"` dans un heredoc Python non brut → vrai saut de ligne écrit dans `tests/test_schemas.py` → `SyntaxError: unterminated string literal`.
 - **Ce que je fais désormais :** petites modifications → outil Edit ; modifications multiples → script Python **écrit avec l'outil Write** dans le scratchpad, chaînes brutes `r'''...'''`, `assert s.count(old) == 1` avant chaque remplacement ; puis relancer `pytest`.
 - **Où ça s'applique :** toute édition de code ou de notes.
-- **Promu vers :** —
+- **Récidive :** 3ᵉ occurrence en Session 3 (heredoc bash + Python multi-lignes → `unexpected EOF`), rien exécuté.
+- **Promu vers :** `Claude.md` §5 (2026-10-16)
 
 ### L-001 — Avant un lot de créations/éditions de fichiers : Glob de vérification + faits GateGuard groupés
 - **Statut :** Confirmé

@@ -1,0 +1,334 @@
+"""Exécuteur A5 : pipeline déterministe et machine à états (architecture §5-§6, D-018, D-026, D-027).
+
+Ordre : lookup d'idempotence (lecture seule) → lecture de la cible → porte S01 →
+préflight S06 (verrou + jeton) → réservation atomique de la clé → revérification
+juste avant RUNNING (Policy comprise) → playbook allowlisté → vérification →
+reçu + outbox → complétion de la clé → libération du verrou (``finally``).
+
+Invariants : un refus ne mute rien et n'est pas stocké sous la clé ; un effet
+incertain donne ``UNKNOWN`` sans relance aveugle ; ``RECOVERED`` n'existe que
+sur verdict ``RECOVERED`` du vérificateur ; une clé réservée n'est **jamais**
+laissée orpheline (abandonnée avant RUNNING, ``UNKNOWN`` après). Aucun LLM, aucun shell.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any, get_args
+
+from a5 import playbooks
+from a5.adapters.base import InfraAdapter, InfraPermanentError, InfraUncertainError, TargetNotFoundError
+from a5.audit import AuditSink, build_receipt, deliver, receipt_id
+from a5.clock import Clock
+from a5.gate import GateCheck, Refusal, authorize, recheck
+from a5.policy_client import PolicyService
+from a5.preflight import preflight
+from a5.schemas import (
+    ActionResult,
+    ApprovedAction,
+    AuditStatus,
+    ExecutionPermit,
+    OperationStatus,
+    PreflightStatus,
+    ReasonCode,
+    RecoveryVerdict,
+    TargetState,
+    parse_approved_action,
+    payload_hash,
+)
+from a5.store import Conflict, Existing, KeyState, SqliteStateStore, target_key
+from a5.verifier import VERDICT_TO_STATUS, Verifier
+
+__all__ = ["Executor", "InvalidActionError"]
+
+_log = logging.getLogger(__name__)
+_S = OperationStatus
+_ACTION_TYPES: tuple[type, ...] = get_args(get_args(ApprovedAction)[0])
+"""Les variantes de l'union discriminée ``ApprovedAction`` (aucune liste dupliquée)."""
+
+_PREFLIGHT_REFUSALS: Mapping[PreflightStatus, tuple[OperationStatus, ReasonCode, GateCheck | None]] = {
+    PreflightStatus.STALE: (_S.STALE_TARGET, ReasonCode.STALE_TARGET, GateCheck.RESOURCE_VERSION_CHANGED),
+    PreflightStatus.BUSY: (_S.DENIED, ReasonCode.BUSY, None),
+    PreflightStatus.DENIED: (_S.DENIED, ReasonCode.DENIED, GateCheck.MAX_TARGETS),
+}
+
+
+class InvalidActionError(ValueError):
+    """Entrée qui n'est pas un ``ApprovedAction`` valide (aucun appel d'adaptateur, EV-032)."""
+
+
+@dataclass(frozen=True)
+class _Op:
+    """Contexte d'une opération en cours (évite de répéter action / id / hash)."""
+
+    action: ApprovedAction
+    op_id: str
+    payload_hash: str
+
+    @property
+    def key(self) -> str:
+        return self.action.idempotency_key
+
+
+@dataclass(frozen=True)
+class _Outcome:
+    """Résultat en construction (avant audit)."""
+
+    status: OperationStatus
+    reason_code: ReasonCode | None = None
+    verdict: RecoveryVerdict | None = None
+    before_revision: str | None = None
+    after_revision: str | None = None
+    evidence_ids: tuple[str, ...] = ()
+
+
+def _gate_evidence(detail: GateCheck | None) -> tuple[str, ...]:
+    return (f"GATE-{detail.value}",) if detail is not None else ()
+
+
+class Executor:
+    """Exécute un ``ApprovedAction`` une seule fois, ou le refuse sans aucune mutation."""
+
+    def __init__(
+        self,
+        policy: PolicyService,
+        infra: InfraAdapter,
+        store: SqliteStateStore,
+        audit: AuditSink,
+        clock: Clock,
+        verifier: Verifier,
+        owner: str = "a5-worker-1",
+    ) -> None:
+        self._policy = policy
+        self._infra = infra
+        self._store = store
+        self._audit = audit
+        self._clock = clock
+        self._verifier = verifier
+        self._owner = owner
+
+    # ------------------------------------------------------------------ entrées
+    def execute_payload(self, raw: Mapping[str, Any] | str | bytes) -> ActionResult:
+        """Valide un payload brut puis l'exécute ; payload invalide → ``InvalidActionError``."""
+        try:
+            action = parse_approved_action(raw)
+        except (ValueError, TypeError) as exc:
+            raise InvalidActionError("payload ApprovedAction invalide") from exc
+        return self.execute(action)
+
+    def execute(self, action: object) -> ActionResult:
+        """Pipeline complet ; n'accepte qu'un ``ApprovedAction`` déjà validé (D-003)."""
+        if not isinstance(action, _ACTION_TYPES):
+            raise InvalidActionError("A5 n'agit que sur un ApprovedAction (D-003)")
+        approved: ApprovedAction = action  # type: ignore[assignment]  # garanti par isinstance
+        ph = payload_hash(approved)
+
+        record = self._store.lookup(approved.idempotency_key)
+        if record is not None:
+            if record.payload_hash != ph:
+                return self._refuse_new(approved, ph, ReasonCode.KEY_CONFLICT, GateCheck.KEY_CONFLICT)
+            if record.state is not KeyState.RESERVED and record.result is not None:
+                return record.result  # doublon : résultat stocké, aucun effet (EV-007, EV-010)
+            return self._refuse_new(approved, ph, ReasonCode.BUSY, GateCheck.DUPLICATE_IN_FLIGHT)
+
+        run = _Op(approved, self._store.create_operation(approved, ph, self._clock.now()), ph)
+        self._move(run, _S.RECEIVED, _S.VALIDATING)
+        try:
+            live = self._infra.read_target(approved.target)
+        except TargetNotFoundError:
+            return self._close_refusal(run, _S.VALIDATING, _S.DENIED, ReasonCode.DENIED, GateCheck.TARGET_NOT_FOUND)
+        except Exception:  # noqa: BLE001 - cible illisible : fail closed
+            _log.warning("lecture de la cible impossible, refus", exc_info=True)
+            return self._close_refusal(run, _S.VALIDATING, _S.DENIED, ReasonCode.DENIED, GateCheck.TARGET_NOT_FOUND)
+
+        gate = authorize(approved, live, self._policy, self._clock)
+        if isinstance(gate, Refusal):
+            return self._close_refusal(run, _S.VALIDATING, gate.status, gate.reason_code, gate.detail)
+
+        pre = preflight(approved, live, self._store, self._clock, self._owner)
+        if pre.status is not PreflightStatus.READY or pre.fencing_token is None:
+            status, reason, detail = _PREFLIGHT_REFUSALS[pre.status]
+            return self._close_refusal(run, _S.VALIDATING, status, reason, detail)
+
+        token = pre.fencing_token
+        try:
+            return self._run_locked(run, gate, token)
+        finally:
+            self._store.release_lock(target_key(approved.target), self._owner, token)
+
+    # ------------------------------------------------------------------ cœur (verrou tenu)
+    def _run_locked(self, run: _Op, permit: ExecutionPermit, token: int) -> ActionResult:
+        reservation = self._store.reserve(run.key, run.payload_hash, run.op_id, self._clock.now())
+        if isinstance(reservation, Conflict):
+            return self._close_refusal(run, _S.VALIDATING, _S.DENIED, ReasonCode.KEY_CONFLICT, GateCheck.KEY_CONFLICT)
+        if isinstance(reservation, Existing):
+            # Course perdue : l'opération est close et tracée ; on rejoue le résultat du gagnant s'il existe.
+            refusal = self._close_refusal(
+                run, _S.VALIDATING, _S.DENIED, ReasonCode.BUSY, GateCheck.DUPLICATE_IN_FLIGHT
+            )
+            stored = reservation.record
+            return stored.result if stored.state is not KeyState.RESERVED and stored.result else refusal
+
+        try:  # réservée, aucune mutation encore : tout échec libère la clé
+            self._move(run, _S.VALIDATING, _S.READY)
+            checked = self._recheck(run.action, permit, token)
+            if isinstance(checked, Refusal):
+                self._store.abandon(run.key, run.op_id)
+                return self._close_refusal(run, _S.READY, checked.status, checked.reason_code, checked.detail)
+            self._move(run, _S.READY, _S.RUNNING)  # persisté AVANT la mutation (point de reprise)
+        except BaseException:
+            self._store.abandon(run.key, run.op_id)
+            raise
+
+        try:  # mutation possible : tout échec laisse une clé UNKNOWN, jamais RESERVED
+            outcome = self._run_playbook(run, checked, token)
+            result = self._finalize(run, outcome)
+            if outcome.status is _S.UNKNOWN:
+                self._store.mark_unknown(run.key, run.op_id, result)
+            else:
+                self._store.complete(run.key, run.op_id, result)
+            return result
+        except BaseException:
+            self._quarantine(run)
+            raise
+
+    def _recheck(self, action: ApprovedAction, permit: ExecutionPermit, token: int) -> TargetState | Refusal:
+        """Dernière revérification avant RUNNING (cible, approbation, payload, Policy, jeton).
+
+        Renvoie l'état live relu (utilisé tel quel par le playbook) ou un refus.
+        """
+        try:
+            live = self._infra.read_target(action.target)
+        except Exception:  # noqa: BLE001 - fail closed
+            _log.warning("relecture de la cible impossible avant RUNNING, refus", exc_info=True)
+            return Refusal(status=_S.DENIED, reason_code=ReasonCode.DENIED, detail=GateCheck.TARGET_NOT_FOUND)
+        refusal = recheck(permit, action, live, self._clock, policy=self._policy)
+        if refusal is not None:
+            return refusal
+        if not self._store.check_token(target_key(action.target), token, self._clock.now()):
+            return Refusal(status=_S.DENIED, reason_code=ReasonCode.DENIED, detail=GateCheck.LOCK_LOST)
+        return live
+
+    def _run_playbook(self, run: _Op, live: TargetState, token: int) -> _Outcome:
+        spec = playbooks.get(run.action.playbook_id)
+        try:
+            pb = spec.run(run.action, live, self._infra, token)
+        except InfraPermanentError:
+            # Certain : rien appliqué. Pas de compensation en Phase 2 → escalade.
+            _log.warning("erreur d'infrastructure permanente, escalade", exc_info=True)
+            self._escalate(run, _S.RUNNING)
+            return _Outcome(_S.ESCALATED, ReasonCode.DENIED, before_revision=live.revision)
+        except InfraUncertainError:
+            self._move(run, _S.RUNNING, _S.UNKNOWN)
+            return _Outcome(_S.UNKNOWN, ReasonCode.RECONCILE_FIRST, before_revision=live.revision)
+        except Exception:  # noqa: BLE001 - erreur inattendue : effet possible → UNKNOWN (D-006)
+            _log.exception("erreur inattendue pendant le playbook, état UNKNOWN")
+            self._move(run, _S.RUNNING, _S.UNKNOWN)
+            return _Outcome(_S.UNKNOWN, ReasonCode.RECONCILE_FIRST, before_revision=live.revision)
+        if not pb.applied:
+            self._escalate(run, _S.RUNNING)
+            return _Outcome(_S.ESCALATED, pb.reason_code, before_revision=pb.before_revision)
+        return self._verify(run, pb)
+
+    def _verify(self, run: _Op, pb: playbooks.PlaybookOutcome) -> _Outcome:
+        self._move(run, _S.RUNNING, _S.VERIFYING)
+        evidence = list(pb.evidence_ids)
+        try:
+            after = self._infra.read_target(run.action.target)
+            check = self._verifier.verify(run.action, after)
+            verdict = check.verdict
+            evidence += check.evidence_ids
+        except Exception:  # noqa: BLE001 - vérification impossible : jamais RECOVERED par défaut (D-007)
+            _log.warning("vérification impossible, verdict INCONCLUSIVE", exc_info=True)
+            verdict = RecoveryVerdict.INCONCLUSIVE
+            evidence.append("VERIF-ERROR")
+        status = VERDICT_TO_STATUS[verdict]
+        if status is _S.FAILED:
+            self._escalate(run, _S.VERIFYING)
+            status = _S.ESCALATED
+        else:
+            self._move(run, _S.VERIFYING, status)
+        return _Outcome(
+            status,
+            verdict=verdict,
+            before_revision=pb.before_revision,
+            after_revision=pb.after_revision,
+            evidence_ids=tuple(evidence),
+        )
+
+    def _quarantine(self, run: _Op) -> None:
+        """Après une erreur post-RUNNING : clé → UNKNOWN (sans I/O d'audit), opération → UNKNOWN si possible."""
+        result = self._build_result(
+            run, _Outcome(_S.UNKNOWN, ReasonCode.RECONCILE_FIRST), AuditStatus.PENDING, None
+        )
+        try:
+            self._store.mark_unknown(run.key, run.op_id, result)
+        except Exception:  # noqa: BLE001 - meilleur effort ; l'erreur d'origine est relancée
+            _log.exception("impossible de marquer la clé UNKNOWN après erreur")
+        try:
+            if self._store.get_status(run.op_id) is _S.RUNNING:
+                self._move(run, _S.RUNNING, _S.UNKNOWN)
+        except Exception:  # noqa: BLE001 - meilleur effort
+            _log.exception("impossible de passer l'opération en UNKNOWN après erreur")
+
+    # ------------------------------------------------------------------ refus et finalisation
+    def _move(self, run: _Op, src: OperationStatus, dst: OperationStatus) -> None:
+        self._store.transition(run.op_id, src, dst, self._clock.now())
+
+    def _escalate(self, run: _Op, src: OperationStatus) -> None:
+        self._move(run, src, _S.FAILED)
+        self._move(run, _S.FAILED, _S.ESCALATED)
+
+    def _refuse_new(
+        self, action: ApprovedAction, ph: str, reason: ReasonCode, detail: GateCheck
+    ) -> ActionResult:
+        """Refus décidé avant toute opération (conflit de clé, clé en vol) : opération créée et close."""
+        run = _Op(action, self._store.create_operation(action, ph, self._clock.now()), ph)
+        self._move(run, _S.RECEIVED, _S.VALIDATING)
+        return self._close_refusal(run, _S.VALIDATING, _S.DENIED, reason, detail)
+
+    def _close_refusal(
+        self,
+        run: _Op,
+        src: OperationStatus,
+        status: OperationStatus,
+        reason: ReasonCode,
+        detail: GateCheck | None,
+    ) -> ActionResult:
+        """Clôt l'opération sur un refus (jamais stocké sous la clé) et émet le reçu tracé ``GATE-<détail>``."""
+        self._move(run, src, status)
+        return self._finalize(run, _Outcome(status, reason, evidence_ids=_gate_evidence(detail)))
+
+    def _build_result(
+        self, run: _Op, outcome: _Outcome, audit_status: AuditStatus, audit_ref: str | None
+    ) -> ActionResult:
+        return ActionResult(
+            schema_version="1.0",
+            incident_id=run.action.incident_id,
+            action_id=run.action.action_id,
+            idempotency_key=run.action.idempotency_key,
+            status=outcome.status,
+            reason_code=outcome.reason_code,
+            verdict=outcome.verdict,
+            before_revision=outcome.before_revision,
+            after_revision=outcome.after_revision,
+            evidence_ids=outcome.evidence_ids,
+            audit_status=audit_status,
+            audit_ref=audit_ref,
+            timestamp=self._clock.now(),
+        )
+
+    def _finalize(self, run: _Op, outcome: _Outcome) -> ActionResult:
+        """Construit le résultat, écrit le reçu dans l'outbox puis le publie (S10)."""
+        provisional = self._build_result(run, outcome, AuditStatus.PENDING, None)
+        try:
+            receipt = build_receipt(run.action, provisional, run.op_id, run.payload_hash)
+        except ValueError:
+            _log.error("reçu impossible à construire : audit INCOMPLETE", exc_info=True)
+            return self._build_result(run, outcome, AuditStatus.INCOMPLETE, None)
+        audit_status, audit_ref = deliver(
+            self._store, self._audit, receipt, receipt_id(run.op_id), run.op_id, self._clock.now()
+        )
+        return self._build_result(run, outcome, audit_status, audit_ref)

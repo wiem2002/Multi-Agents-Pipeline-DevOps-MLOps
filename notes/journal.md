@@ -20,9 +20,62 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 | # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
 |---|---|---|---|---|
+| 3 | 2026-10-16 | 2 — Démo D1 | porte S01, idempotence S02, préflight S06, exécuteur, audit S10, démo D1 ; 4 revues | 823/823 + 1 xfail |
 | 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
 | 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
 | 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 3 — Phase 2 : démo D1 porte + idempotence (2026-10-16)
+
+- **Phase :** 2 · **Composants :** S01, S02, S06, S10 (minimal), exécuteur + machine à états, mocks
+- **Objectif :** zéro mutation sur tout refus, un seul effet sur doublon, démo D1 lançable.
+- **Environnement :** Windows 11 · Python 3.11.9 · départ commit `2347003` (Phase 0+1, accord utilisateur).
+
+### Fait (faits constatés)
+- Commit `2347003 feat(a5): phase 0 scaffolding + phase 1 contracts` (accord : « commit phase 0+1 d'abord »).
+- `ecc:planner` : spécification d'API Phase 2 → arbitrages [[decisions]] D-026 ; spec consolidée (scratchpad).
+- `ecc:tdd-guide` : tests RED (10 fichiers + conftest) ; collecte en échec `ModuleNotFoundError: No module named 'a5.store'` (etc.).
+- GREEN : 10 modules (`policy_client`, `adapters/base`, `adapters/mock`, `store`, `gate`, `preflight`, `playbooks`, `verifier`, `audit`, `executor`) + `demos/d1_gate_idempotence.py` → `790 passed, 1 xfailed` ; branches défensives testées ensuite (`798 passed`, 100 %).
+- Revues : `security-reviewer` (0 CRITICAL, 1 HIGH : reçu acquitté à tort), `python-reviewer` (2 HIGH), `code-reviewer` (1 HIGH : clé RESERVED orpheline après exception), `database-reviewer` (2 HIGH : `close()` multi-threads, fuite de connexions). Corrigés en TDD (tests d'abord, RED : collecte en échec sur `AuditConflictError`/`StoreClosedError`) → [[decisions]] D-027.
+- Sécurité : aucun chemin de mutation sans permis valide ni double mutation trouvé (constat de la revue, sur mocks).
+
+### Fichiers touchés
+- `src/a5/` : `policy_client.py`, `gate.py`, `preflight.py`, `store.py`, `playbooks.py`, `verifier.py`, `audit.py`, `executor.py`, `adapters/base.py`, `adapters/mock.py` (créés) ; `schemas.py` (READY→STALE_TARGET, `ActionReceipt.params_redacted`/`evidence_ids`)
+- `tests/` : `conftest.py` + 10 fichiers Phase 2 (tdd-guide), `test_executor_defensive.py`, `test_phase2_hardening.py` ; `test_schemas.py`, `test_fixtures.py` (màj)
+- `demos/d1_gate_idempotence.py` (créé)
+- `notes/` : decisions (D-026, D-027), evals, journal, blockers, learnings ; `Claude.md` (L-002 promu)
+
+### Commandes lancées / sorties notables
+- `.venv\Scripts\python -m pytest -q` (PowerShell) :
+  ```
+  TOTAL                          1100      1    172      2    99%
+  Required test coverage of 80.0% reached. Total coverage: 99.76%
+  XFAIL tests/test_executor.py::test_auth_valid_matches_fixture_expected - S05 Phase 3 : RECOVERED exige la télémétrie
+  823 passed, 1 xfailed in 10.87s
+  ```
+- `.venv\Scripts\python demos\d1_gate_idempotence.py` → `Résultat : 9/9 scénarios conformes.` (exit 0) ; `Incident résolu : NON PROUVÉ pour tous les scénarios`.
+
+### Tests
+- Avant : 429 · Après : 823 + 1 xfail strict · Couverture : 99,76 % (branches).
+
+### Décisions prises
+- [[decisions]] D-026, D-027 (Proposées).
+
+### Blocages rencontrés
+- [[blockers]] B-003 (GateGuard : 26 refus cumulés).
+- 3ᵉ heredoc bash cassé (`unexpected EOF`) malgré L-002 → règle promue dans `Claude.md`.
+
+### Ce qui m'a surpris (→ candidat pour [[learnings]])
+- La revue sécurité a trouvé un « faux DELIVERED » (reçu perdu) qu'aucun test RED n'avait anticipé : l'idempotence par clé seule doit vérifier le **contenu**.
+
+### Reste à faire / prochaine session
+- Valider D-026 / D-027 (notamment limites assumées : recul d'horloge, usage unique de l'approbation).
+- Commit Phase 2 (en attente d'accord). Phase 3 — S04 + S05 + fake Prometheus (après OK).
+
+### Commit(s)
+- aucun pour la Phase 2 (en attente d'accord)
 
 ---
 

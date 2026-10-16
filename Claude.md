@@ -47,5 +47,6 @@ py -3.11 -m venv .venv                         # créer le venv (une fois)
 ```
 Démos (à venir) : `.venv\Scripts\python demos\d1_gate_idempotence.py` (Phase 2), `.venv\Scripts\python demos\d2_canary_rollback_verify.py` (Phase 4).
 Toujours `python -m pytest` (garantit le pytest du venv). Fichiers en UTF-8 sans BOM ; `encoding="utf-8"` explicite pour JSON/JSONL.
+**Édition de fichiers (L-002) :** outil Edit, ou script Python écrit avec l'outil Write dans le scratchpad puis exécuté ; **jamais** de heredoc bash contenant du Python multi-lignes.
 
 Blocage connu non bloquant : `SessionStart hook error` (voir `notes/blockers.md` B-001).

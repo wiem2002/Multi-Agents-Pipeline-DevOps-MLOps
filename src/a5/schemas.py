@@ -517,6 +517,8 @@ class ActionReceipt(ContractModel):
     target: Target
     approval_ref: IdStr
     payload_hash: Sha256Ref
+    params_redacted: Params = Field(default_factory=dict)
+    evidence_ids: tuple[IdStr, ...] = Field(default=(), max_length=64)
     before_revision: IdStr | None = None
     after_revision: IdStr | None = None
     status: OperationStatus
@@ -547,7 +549,7 @@ ALLOWED_TRANSITIONS: Mapping[OperationStatus, frozenset[OperationStatus]] = Mapp
         # BUSY et KEY_CONFLICT sortent en DENIED avec leur reason_code (D-025).
         _S.VALIDATING: frozenset({_S.READY, _S.DENIED, _S.EXPIRED, _S.STALE_TARGET}),
         # READY : dernière revérification juste avant la mutation (I3, B08) → peut encore refuser.
-        _S.READY: frozenset({_S.RUNNING, _S.EXPIRED, _S.DENIED, _S.CANCELLED}),
+        _S.READY: frozenset({_S.RUNNING, _S.EXPIRED, _S.DENIED, _S.STALE_TARGET, _S.CANCELLED}),
         _S.RUNNING: frozenset({_S.VERIFYING, _S.FAILED, _S.UNKNOWN, _S.CANCELLED}),
         _S.UNKNOWN: frozenset({_S.RECONCILING}),
         # RECONCILING → VERIFYING : effet constaté appliqué, on vérifie sans re-muter (D-025).

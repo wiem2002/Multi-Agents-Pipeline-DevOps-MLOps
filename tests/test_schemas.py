@@ -823,7 +823,7 @@ def test_payload_hash_changes_with_params():
 EXPECTED_TRANSITIONS = {
     OS.RECEIVED: {OS.VALIDATING, OS.CANCELLED},
     OS.VALIDATING: {OS.READY, OS.DENIED, OS.EXPIRED, OS.STALE_TARGET},
-    OS.READY: {OS.RUNNING, OS.EXPIRED, OS.DENIED, OS.CANCELLED},
+    OS.READY: {OS.RUNNING, OS.EXPIRED, OS.DENIED, OS.STALE_TARGET, OS.CANCELLED},
     OS.RUNNING: {OS.VERIFYING, OS.FAILED, OS.UNKNOWN, OS.CANCELLED},
     OS.UNKNOWN: {OS.RECONCILING},
     OS.RECONCILING: {OS.RUNNING, OS.VERIFYING, OS.HUMAN_REVIEW},
@@ -1166,7 +1166,16 @@ def test_oversized_json_rejected():
         parse_approved_action(" " * 1_000_001 + "{}")
 
 
-@pytest.mark.parametrize("dst", [OS.EXPIRED, OS.DENIED, OS.CANCELLED])
+@pytest.mark.parametrize("dst", [OS.EXPIRED, OS.DENIED, OS.STALE_TARGET, OS.CANCELLED])
 def test_ready_can_fail_closed_before_running(dst):
     """Revérification juste avant RUNNING (I3, B08) : READY peut encore refuser."""
     assert is_allowed_transition(OS.READY, dst)
+
+
+def test_receipt_params_redacted_defaults_to_empty():
+    assert ActionReceipt(**receipt_payload()).params_redacted == {}
+
+
+def test_receipt_params_redacted_accepts_masked_values():
+    r = ActionReceipt(**receipt_payload(params_redacted={"api_token": "***"}))
+    assert r.params_redacted == {"api_token": "***"}

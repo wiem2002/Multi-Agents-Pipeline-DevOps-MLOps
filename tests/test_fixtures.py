@@ -95,17 +95,17 @@ def test_unknown_fixture_error_is_value_error():
     assert issubclass(UnknownFixtureError, ValueError)
 
 
-def test_unknown_name_rejected_even_with_base_dir(tmp_path):
+def test_unknown_name_rejected_even_with_base_dir(a5_tmp):
     with pytest.raises(UnknownFixtureError):
-        load_fixture("../AUTH_VALID", base_dir=tmp_path)
+        load_fixture("../AUTH_VALID", base_dir=a5_tmp)
 
 
-def test_fixture_id_mismatch_with_file_name_rejected(tmp_path):
+def test_fixture_id_mismatch_with_file_name_rejected(a5_tmp):
     """Un fichier renommé (contenu AUTH_VALID sous le nom AUTH_EXPIRED) est refusé."""
     content = (FIXTURES_DIR / "AUTH_VALID.json").read_text(encoding="utf-8")
-    (tmp_path / "AUTH_EXPIRED.json").write_text(content, encoding="utf-8")
+    (a5_tmp / "AUTH_EXPIRED.json").write_text(content, encoding="utf-8")
     with pytest.raises(ValueError, match="fixture_id"):
-        load_fixture("AUTH_EXPIRED", base_dir=tmp_path)
+        load_fixture("AUTH_EXPIRED", base_dir=a5_tmp)
 
 
 # --------------------------------------------------------------------------
@@ -253,9 +253,9 @@ def test_audit_status_matches_audit_availability(name):
     assert fx.expected.audit_status == expected
 
 
-def test_duplicate_keys_in_fixture_file_rejected(tmp_path):
+def test_duplicate_keys_in_fixture_file_rejected(a5_tmp):
     content = (FIXTURES_DIR / "AUTH_VALID.json").read_text(encoding="utf-8")
     content = content.replace('"calls": 1,', '"calls": 1, "calls": 2,', 1)
-    (tmp_path / "AUTH_VALID.json").write_text(content, encoding="utf-8")
+    (a5_tmp / "AUTH_VALID.json").write_text(content, encoding="utf-8")
     with pytest.raises(ValueError, match="dupliqu"):
-        load_fixture("AUTH_VALID", base_dir=tmp_path)
+        load_fixture("AUTH_VALID", base_dir=a5_tmp)

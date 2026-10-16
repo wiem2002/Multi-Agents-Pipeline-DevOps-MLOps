@@ -19,7 +19,7 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[journal]]
 |---|---|---|---|---|
 | B-001 | `SessionStart:startup hook error` au lancement de Claude Code | 2 | Faible (non bloquant) | Ouvert |
 | B-002 | Pas de champ « Claude API Key » dans Smart Connections | 1 | Faible | Résolu (sans objet) |
-| B-003 | Hook ECC GateGuard (« Fact-Forcing Gate ») refuse la 1ʳᵉ commande / 1ʳᵉ écriture de chaque fichier | 17 refus (sessions 1-2) | Faible | Contourné |
+| B-003 | Hook ECC GateGuard (« Fact-Forcing Gate ») refuse la 1ʳᵉ commande / 1ʳᵉ écriture de chaque fichier | 26 refus (sessions 1-3) | Faible | Contourné |
 
 **Gravité :** `Bloquant` (impossible d'avancer) · `Majeur` (ralentit nettement) · `Faible` (gêne, contournable).
 
@@ -65,7 +65,7 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[journal]]
 | Motif | Nb de fois | Dernière date | Action de prévention | Promu vers |
 |---|---|---|---|---|
 | Hook SessionStart en erreur | 2 | 2026-10-16 | diagnostiquer (B-001) | — |
-| Hook GateGuard (faits avant 1ʳᵉ action) | 17 | 2026-10-16 | Glob + faits groupés avant chaque lot | L-001 |
+| Hook GateGuard (faits avant 1ʳᵉ action) | 26 | 2026-10-16 | Glob + faits groupés avant chaque lot | L-001 |
 
 ---
 
