@@ -20,6 +20,7 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 | # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
 |---|---|---|---|---|
+| 11 | 2026-10-16 | 7 — LLM conseiller (D-039) | Qwen3-0.6B local + LoRA : pause canary bornée, rapport ; 1ᵉʳ entraînement CPU effondré, 2ᵉ sur GPU : accord 97 % | 2426/2426 (+1 test réel) |
 | 10 | 2026-10-16 | 6c — B02 aperçu, B04 snapshot, B01 relance CI (mock) | aperçu sans écriture, snapshot vérifié par SHA-256, relance CI bornée ; 2 revues + contre-revue (2 HIGH corrigés) | 2315/2315 |
 | 9 | 2026-10-16 | 6a/6b — B05 Emergency Stop + B03 coupe-circuit | arrêt coopératif (droit distinct), coupe-circuit opt-in ; 3 revues (5 HIGH corrigés) + contre-revue (1 HIGH corrigé) | 2153/2153 |
 | 8 | 2026-10-16 | 5d — Saga S09 RESTORE_CONFIG | 2 étapes journalisées, compensation `config_revert`, reprise B08 à l'étape 2 ; architecte + 3 revues + contre-revue | 2018/2018 |
@@ -31,6 +32,32 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 | 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
 | 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
 | 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 11 — Phase 7 : LLM conseiller (D-039) (2026-10-16)
+
+- **Demande :** « je dois me baser sur un llm (eviter que l'agent soit entierement determinist …) » ; choix : choix borné canary + rapport ; « trouve un llm en ligne sur hugging face ou github pour les entrainer et les utiliser » ; accords : installation torch/transformers/peft/accelerate, Qwen3-0.6B, règle n° 3 reformulée (`Claude.md`).
+- **Commit de départ :** `e4906e6` (Phase 6, accord utilisateur).
+
+### Fait (faits constatés)
+- Machine : RTX 3050 Laptop 4 Go, 32 Go RAM, i7-11800H. Installés dans `.venv` : transformers 4.51.3, peft 0.15.2, accelerate 1.6.0, torch 2.14.1 **CPU** (le torch CUDA 2.4 Go a expiré à 0,3 Go à ~1 Mo/s ; nouvel essai avec délai long en cours).
+- Modèle `Qwen/Qwen3-0.6B` téléchargé dans `models/` (1,5 Go, licence **Apache-2.0** vérifiée dans `LICENSE`) ; téléchargement désormais épinglé au commit `c1899de289a04d12100db370d81485cdf75e47ca`, safetensors seulement.
+- RED (`ecc:tdd-guide`) : `tests/test_llm.py` → `ModuleNotFoundError: a5.llm` ; GREEN : `src/a5/llm.py`, `src/a5/adapters/hf_llm.py`, `PlaybookContext.advisor` + pause bornée dans `canary_rollout`, `Executor(advisor=…)` + `Executor.explain` ; `scripts/llm/` (download, build_dataset, train_lora, evaluate).
+- Revue sécurité : 0 CRITICAL/HIGH, 3 MEDIUM corrigés en TDD (`tests/test_llm_review_fixes.py`, RED 4 échecs) : contexte invalide → déterministe, délai `LLM_TIMEOUT_S = 20 s`, poids pickle refusés + révision épinglée.
+- **Mesures réelles (ÉVALUÉ, CPU, 100 exemples de test synthétiques)** :
+  - modèle de base : JSON valide 100 %, accord 42 %, PAUSE manquées 0, latence 9,4 s ;
+  - LoRA (2 époques, 400 exemples, 61 min CPU, perte 0,195 → 0,023) : JSON valide 100 %, accord 43 %, PAUSE manquées 0, latence 5,1 s.
+  - Diagnostic : **effondrement sur PAUSE** (sûr mais inutile) ; la perte basse était trompeuse (un seul jeton porte la décision). Correctif : ratios précalculés dans le prompt (toujours des nombres) + justifications courtes ; réentraînement à faire.
+
+### Commandes / sorties
+- `.venv\\Scripts\\python -m pytest -q` : `2426 passed, 1 deselected` (couverture 97 %) ; test réel `-m llm` : `1 passed`.
+
+- Passage GPU à la demande de l'utilisateur (« avec le cpu c'est trop lent … passe sur gpu ») : 2ᵉ essai CUDA via pip refusé (empreinte SHA-256 du fichier téléchargé incorrecte), puis `uv pip install torch==2.7.1 --index-url …/cu128` → `2.7.1+cu128 True 12.8 NVIDIA GeForce RTX 3050 Laptop GPU`. Entraînement CPU interrompu (TaskStop).
+- **LoRA 2 sur GPU** (bf16, gradient checkpointing, ratios dans le prompt, justifications courtes) : 249 s (contre 3 643 s sur CPU), perte 0,129 → 0,029 ; **accord 97 %**, JSON valide 100 %, 3 PAUSE manquées (CONTINUE = décision déterministe : pas un risque, une prudence en moins), latence 1,55 s. Base avec le même prompt : 42 % (toujours PAUSE) → le gain vient de l'affinage.
+
+### Reste à faire
+- Revue de code de la phase ; accord de commit ; démo du conseiller sur un canary.
 
 ---
 

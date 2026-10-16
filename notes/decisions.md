@@ -53,6 +53,7 @@ Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] 
 | D-031 | Phase 4 : canary S03 (garde-fous prioritaires, 1 fenêtre/palier, compensation `canary_abort` préautorisée seulement) | Proposée | Plan `ecc:planner` + Moi (Claude) |
 | D-032 | Phase 4 durcie (aucun palier après expiration de l'approbation, budget S05 réservé, typage) | Proposée | Revues `ecc:*-reviewer` |
 | D-033 | Phase 5a/5b : retries bornés (transitoire seulement, jamais sur effet incertain) + déploiement vérifié ; découpage 5a-5d | Proposée ; **V2 et V4 Acceptées** (utilisateur, 2026-10-16) | Plan `ecc:planner` + Moi (Claude) |
+| D-039 | Introduire un LLM dans A5 (port `LlmAdvisor`) hors du chemin de mutation : conseiller, expliquer, prioriser, dégrader — jamais déclencher ni valider | Proposée | Utilisateur + Moi (Claude) |
 | D-038 | Phase 6c : B02 aperçu séparé sans écriture, B04 snapshot vérifié (SHA-256, contenu jamais exposé), B01 relance CI bornée (mock) | Proposée | Plan + revues `ecc:*-reviewer` |
 | D-037 | Phase 6a/6b : B05 arrêt coopératif (droit Policy distinct, points sûrs, jamais d'annulation rétroactive) + B03 coupe-circuit opt-in | Proposée | Plan `ecc:planner` + revues |
 | D-036 | Phase 5d : saga S09 RESTORE_CONFIG (2 étapes journalisées, `config_revert` préautorisée, reprise depuis l'étape 2) | Proposée | Plan + `ecc:architect` + revues |
@@ -427,6 +428,18 @@ otes` dans Obsidian.
 - **Coupe-circuit :** les issues **sans effet** (préconditions refusées : ALREADY_RUNNING, IMAGE-NOT-FOUND, snapshot refusé…) ne sont pas comptées comme échecs.
 - **Limites acceptées :** l'aperçu expose des détails de refus (oracle) sans limitation de débit ; un adaptateur CI réel devra valider le jeton de fencing ; un RERUN_CI_JOB en `UNKNOWN` part en revue humaine (pas de reprise automatique) ; le mock ne peut pas prouver l'absence de TOCTOU d'un adaptateur réel.
 - **Liens :** D-033, D-036, D-037 · [[evals]] EV-035, EV-036, EV-037 · [[journal]] Session 10
+
+---
+
+## D-039 — Introduire un LLM dans A5 sans le mettre dans le chemin de mutation
+- **Statut :** Proposée (en attente du choix de l'utilisateur) · **Date :** 2026-10-16 · **Origine :** Utilisateur (« je dois me baser sur un llm (eviter que l'agent soit entierement determinist puisque c'est un systeme multi agent qu'on construit) ») + Moi (Claude)
+- **Contexte :** la règle non négociable n° 3 (« aucun LLM dans le chemin d'exécution ») protège le seul agent qui **mute** l'infrastructure : une hallucination ou une injection de prompt ne doit jamais pouvoir déclencher, élargir ou valider une mutation. Le système multi-agent exige pourtant qu'A5 raisonne en langage naturel.
+- **Proposition :** un **port `LlmAdvisor`** (sorties Pydantic strictes, jamais de texte libre exécuté) placé **à côté** du noyau déterministe, avec un faux LLM déterministe pour les tests et un adaptateur Claude ensuite (dépendance + clé = accord utilisateur). Le LLM peut **conseiller, expliquer, prioriser ou dégrader**, jamais **déclencher, choisir une cible, élargir un périmètre ni promouvoir un verdict**. Toute sortie invalide, absente ou hors délai → comportement déterministe actuel (fail closed).
+- **Rôles candidats :** (a) rapport d'incident et explication des reçus pour l'humain et les autres agents ; (b) triage des `HUMAN_REVIEW` / `UNKNOWN` : hypothèses et prochaines vérifications proposées à l'humain ; (c) second avis sur la vérification S05 qui ne peut que **dégrader** (RECOVERED → INCONCLUSIVE), jamais promouvoir ; (d) choix borné parmi des options déjà sûres (ex. canary : continuer / pause), la porte et les garde-fous restant déterministes.
+- **Ce qui ne change pas :** porte S01, allowlist, idempotence, verrous, fencing, compensation préautorisée, aucune commande construite depuis un texte généré.
+- **Choix de l'utilisateur (2026-10-16) :** rôles (d) **choix borné canary** et (a) **rapport / explication** ; fournisseur : « trouve un llm en ligne sur hugging face ou github pour les entrainer et les utiliser » → modèle ouvert local affiné par LoRA ; **accords explicites** : installation de `torch` (CUDA), `transformers`, `peft`, `accelerate` dans `.venv` et téléchargement du modèle (« Oui, tout installer ») ; modèle **Qwen3-0.6B** ; règle n° 3 reformulée (« Oui, reformuler »).
+- **Cadre technique :** machine = RTX 3050 Laptop 4 Go, 32 Go RAM → modèle ≤ 1 B paramètres ; poids et cache dans `D:\A5\models` (hors git) ; jeu d'entraînement **synthétique** produit depuis les fixtures et le juge déterministe ; le LLM ne peut que **mettre en pause** un palier jugé sain (jamais promouvoir, abandonner ni compenser) ; sortie JSON validée par Pydantic, toute erreur → décision déterministe ; tests hors ligne avec un faux LLM, tests du vrai modèle marqués et facultatifs.
+- **Liens :** D-002, D-003, D-007 · [[architecture]] §2 · [[journal]] (à venir)
 
 ---
 

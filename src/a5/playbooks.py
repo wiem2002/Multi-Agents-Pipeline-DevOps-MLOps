@@ -10,6 +10,8 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeoutError
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -25,6 +27,7 @@ from a5.adapters.base import (
     TargetNotFoundError,
 )
 from a5.adapters.ci import CiAdapter
+from a5.llm import CanaryAdvice, CanaryContext, LlmAdvisor
 from a5.clock import Clock
 from a5.retry import Retrier, RetryAbortedError, RetryExhaustedError
 from a5.saga import StepJournal
@@ -103,6 +106,31 @@ def _never() -> bool:
     return False
 
 
+LLM_TIMEOUT_S = 20.0
+"""Délai maximal (temps réel) d'un conseil LLM : au-delà, décision déterministe (le canary n'est jamais gelé)."""
+
+
+def _consult_advisor(advisor: LlmAdvisor, build: Callable[[], CanaryContext]) -> CanaryAdvice | None:
+    """Conseil LLM borné ; contexte invalide, panne, délai dépassé, sortie invalide → ``None`` (déterministe)."""
+    try:
+        context = build()
+    except Exception:  # noqa: BLE001 - contexte hors bornes : le LLM n'est pas consulté
+        _log.warning("contexte du conseiller LLM invalide, décision déterministe appliquée", exc_info=True)
+        return None
+    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="a5-llm")
+    try:
+        advice = pool.submit(advisor.advise_canary, context).result(timeout=LLM_TIMEOUT_S)
+    except FutureTimeoutError:
+        _log.warning("conseiller LLM trop lent (> %s s), décision déterministe appliquée", LLM_TIMEOUT_S)
+        return None
+    except Exception:  # noqa: BLE001 - LLM indisponible : jamais bloquant, jamais décisionnaire
+        _log.warning("conseiller LLM indisponible, décision déterministe appliquée", exc_info=True)
+        return None
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    return advice if isinstance(advice, CanaryAdvice) else None
+
+
 @dataclass(frozen=True)
 class PlaybookContext:
     """Contexte fourni par l'exécuteur : horloge, télémétrie, échéance et état du verrou."""
@@ -117,6 +145,8 @@ class PlaybookContext:
     """Étape de reprise d'une saga (B08) : 1 = depuis le début, 2 = redémarrage seul."""
     stop_requested: Callable[[], bool] = _never
     ci: CiAdapter | None = None
+    advisor: LlmAdvisor | None = None
+    """D-039 : LLM conseiller (canary seulement) ; il ne peut que mettre en pause un palier jugé sain."""
     """B01 : port CI (absent → la relance CI est refusée avant tout appel)."""
     """Arrêt d'urgence demandé (B05), consulté aux points sûrs seulement."""
 
@@ -314,6 +344,21 @@ def canary_rollout(
         if verdict is not None:
             decision = verdict
             break
+        if ctx.advisor is not None and index < len(action.canary_plan.steps):
+            # D-039 : palier jugé sain par les garde-fous ; le LLM ne peut que rendre la décision plus prudente.
+            advice = _consult_advisor(ctx.advisor, lambda pct=pct, monitor=monitor, sample=sample, index=index: (
+                CanaryContext(
+                    step_percent=pct, next_percent=action.canary_plan.steps[index].percent, monitor_sec=monitor,
+                    samples=sample.samples, requests=sample.requests, error_rate=sample.error_rate,
+                    p95_ms=sample.p95_ms, max_error_rate=slo.max_error_rate, max_p95_ms=float(slo.max_p95_ms),
+                )
+            ))
+            if advice is None:
+                evidence.append("LLM-UNAVAILABLE")
+            elif advice.decision == "PAUSE":
+                evidence.append("LLM-PAUSE")
+                decision = CanaryDecision.PAUSED
+                break
     evidence.append(f"CANARY-{decision.value}")
     outcome = CanaryOutcome(
         decision=decision,

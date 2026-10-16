@@ -23,6 +23,7 @@ from typing import Any, get_args
 
 from a5 import playbooks, saga
 from a5.health import REQUIRED_WINDOWS, STABILIZATION_S, WINDOW_S, MetricsSource
+from a5.llm import IncidentReport, LlmAdvisor, ReportContext, template_report
 from a5.adapters.base import (
     AccessDeniedError,
     DryRunUnsupportedError,
@@ -191,7 +192,9 @@ class Executor:
         retry_policy: RetryPolicy | None = None,
         circuit: CircuitBreaker | None = None,
         ci: CiAdapter | None = None,
+        advisor: LlmAdvisor | None = None,
     ) -> None:
+        self._advisor = advisor
         self._ci = ci
         self._circuit = circuit
         self._metrics = metrics
@@ -274,6 +277,24 @@ class Executor:
             if family is not None and not self._reached_running(run.op_id):
                 self._circuit_release(family, run.op_id)
             self._settle_stop_if_final(run.op_id)
+
+    # ------------------------------------------------------------------ rapport (D-039)
+    def explain(self, result: ActionResult) -> IncidentReport:
+        """Rapport d'incident pour les humains et les autres agents ; n'écrit rien, ne modifie pas le résultat.
+
+        Le LLM ne reçoit que des codes et identifiants (jamais de paramètres d'action) ; panne, texte vide
+        ou type inattendu → gabarit déterministe.
+        """
+        ctx = ReportContext.from_result(result)
+        if self._advisor is not None:
+            try:
+                text = self._advisor.write_report(ctx)
+            except Exception:  # noqa: BLE001 - LLM indisponible : gabarit déterministe
+                _log.warning("conseiller LLM indisponible pour le rapport, gabarit utilisé", exc_info=True)
+                text = None
+            if isinstance(text, str) and text.strip():
+                return IncidentReport(text=text.strip()[:2000], source="LLM")
+        return IncidentReport(text=template_report(ctx), source="TEMPLATE")
 
     # ------------------------------------------------------------------ aperçu B02
     def preview(self, action: object) -> PreviewResult:
@@ -663,6 +684,7 @@ class Executor:
             resume_from=resume_from,
             stop_requested=lambda: self._store.stop_state(run.op_id) == "REQUESTED",
             ci=self._ci,
+            advisor=self._advisor,
         )
 
     def _retrier(self, action: ApprovedAction, token: int, deadline: datetime, label: str | None = None) -> Retrier:

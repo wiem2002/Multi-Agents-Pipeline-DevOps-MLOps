@@ -18,7 +18,7 @@ A5 **n'approuve rien, ne choisit pas de plan, ne calcule pas de risque, ne diagn
 ## 2. Règles non négociables
 1. **Frontière** : n'agir que sur un `ApprovedAction`.
 2. **Fail closed** : autorisation invalide / expirée / hors scope, cible modifiée, Policy injoignable → refus, **zéro mutation**.
-3. **Déterministe** : aucun LLM dans le chemin d'exécution ; playbooks en **allowlist** ; **aucun shell libre** ; aucune commande construite depuis un texte généré.
+3. **Mutation déterministe** : aucun LLM ne déclenche, n'élargit ni ne valide une mutation ; un LLM peut seulement conseiller, expliquer, ou rendre une décision **plus prudente** (ex. mettre un canary en pause), et toute sortie LLM invalide → décision déterministe (D-039) ; playbooks en **allowlist** ; **aucun shell libre** ; aucune commande construite depuis un texte généré.
 4. **Mocks d'abord** : `FakePolicyService`, `MockInfrastructureAdapter` (compteur de mutations + injection de pannes), fake Prometheus, outbox JSONL locale. Aucun cluster, aucune clé, aucun réseau, rien hors de `D:\A5`.
 5. **Horloge injectable** (`Clock.now()`, `Clock.sleep()`), timestamps ISO 8601 UTC ; jamais de `time.sleep` réel dans les tests.
 6. **Honnêteté** : ne jamais dire « fait / ça marche » sans sortie réelle de `pytest`. Statuts CONÇU / SIMULÉ / EXÉCUTÉ / ÉVALUÉ. Un résultat sur mocks n'est jamais une mesure réelle.

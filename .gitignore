@@ -15,3 +15,9 @@ dist/
 *.db
 data/runtime/
 notes/.obsidian/workspace*.json
+
+# Modèles LLM et cache Hugging Face (D-039) : jamais versionnés
+models/
+
+# Jeux de données et évaluations LLM générés (D-039) : reproductibles, non versionnés
+data/llm/

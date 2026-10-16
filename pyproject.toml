@@ -28,7 +28,10 @@ version = { attr = "a5.__version__" }
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-ra --strict-markers --strict-config --cov=a5 --cov-report=term-missing"
+addopts = "-ra --strict-markers --strict-config --cov=a5 --cov-report=term-missing -m 'not llm'"
+markers = [
+    "llm: test du vrai modèle local (Qwen3-0.6B) ; exclu par défaut, à lancer avec -m llm",
+]
 xfail_strict = true
 filterwarnings = ["error"]
 

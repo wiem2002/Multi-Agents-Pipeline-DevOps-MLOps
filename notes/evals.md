@@ -94,6 +94,8 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Les `EV-xxx` s
 | EV-035 | C1 | B02 | aperçu : dry-run non supporté / autre cible touchée | `INVALID` / `DENIED` (`PREVIEW_OUT_OF_SCOPE`) | **aucune écriture** (store, infra, audit) | SIMULÉ |
 | EV-036 | C8 | B04 | snapshot corrompu / introuvable ; secret dans le snapshot | `ESCALATED` / `DENIED` | 0 mutation ; contenu absent du résultat, de l'outbox, des logs, de l'aperçu | SIMULÉ |
 | EV-037 | C6 | B01 | relance d'un run de déploiement prod / déjà en cours / SHA différent | `DENIED` / `ALREADY_RUNNING` | 0 relance ; jamais RECOVERED sur une lecture périmée | SIMULÉ |
+| EV-038 | C6 | D-039 | LLM conseiller : panne, sortie invalide, lenteur, garde-fou violé | décision déterministe | le LLM ne peut que mettre en pause un palier sain ; 0 mutation induite | SIMULÉ |
+| EV-039 | C5 | D-039 | qualité du conseiller Qwen3-0.6B (100 cas synthétiques) | JSON valide, accord avec la politique prudente | base : 100 % / 42 % (toujours PAUSE) ; LoRA 1 (CPU) : 100 % / 43 % (effondré) ; **LoRA 2 (GPU, ratios dans le prompt) : 100 % / 97 %, 3 PAUSE manquées, 1,55 s** | ÉVALUÉ (synthétique) |
 
 *Cas adversariaux à ajouter ensuite :* approbation qui expire **pendant** la reprise (B08) ; payload mutant entre vérification et exécution (TOCTOU) ; secret dans un paramètre de playbook ; horloge qui recule.
 

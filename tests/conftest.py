@@ -168,6 +168,9 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
     Phase 6c (B01) : ``ci=`` (ex. ``MockCiAdapter``) est transmis à l'``Executor`` **uniquement s'il est fourni**
     et exposé dans ``env.extras["ci"]``.
 
+    Phase 7 (D-039) : ``advisor=`` (LLM conseiller) est transmis à l'``Executor`` **uniquement s'il est fourni**
+    et exposé dans ``env.extras["advisor"]``.
+
     Avec ``max_duration_s=120`` (défaut des fixtures) le budget de retry est nul (D-032) : les tests
     de retry de bout en bout surchargent ``max_duration_s`` (ex. 300).
     """
@@ -204,6 +207,7 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
         retry_policy: Any = _UNSET,
         circuit: Any = _UNSET,
         ci: Any = _UNSET,
+        advisor: Any = _UNSET,
         **overrides: Any,
     ) -> Env:
         n = next(counter)
@@ -256,6 +260,10 @@ def make_env(a5_tmp: Path, clock: FakeClock, make_action: Callable[..., Approved
             # Phase 6c (B01) : faux service CI, transmis seulement s'il est fourni.
             extra_kwargs["ci"] = ci
             extras["ci"] = ci
+        if advisor is not _UNSET:
+            # Phase 7 (D-039) : LLM conseiller (ex. FakeLlmAdvisor), transmis seulement s'il est fourni.
+            extra_kwargs["advisor"] = advisor
+            extras["advisor"] = advisor
         executor = Executor(
             policy=policy,
             infra=infra,
