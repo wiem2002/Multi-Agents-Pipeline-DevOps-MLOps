@@ -37,6 +37,18 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 ---
 
+## Correction — Session 13 (2026-10-19)
+
+- **Objet :** l'entrée « Session 13 » ci-dessous indique « Rien commité dans cette session » et « Commit de la phase 8 : en attente d'accord » ; la ligne correspondante de [[evals]] §5 indique « — (non commité, sur `b28d476`) ».
+- **Fait :** phase 8 commitée en `7c06340` (`feat(a5): phase 8 - demo D3 for the LLM advisor (D-040)`), parent `b28d476`. Sortie de `git log --oneline -2` copiée :
+```
+7c06340 feat(a5): phase 8 - demo D3 for the LLM advisor (D-040)
+b28d476 docs(notes): journal correction - review fixes committed in a4e8028
+```
+- Aucun code modifié depuis ; aucune nouvelle exécution de `pytest` (dernier résultat : 2467 passed, 2 deselected ; `-m llm` : 2 passed).
+
+---
+
 ## Session 13 — Phase 8 : démo D3 du LLM conseiller (2026-10-16)
 
 - **Demande :** « passe à la phase suivante » ; choix proposé et retenu : « Démo D3 du conseiller » ; puis « ok, corrige les points des revues ».
