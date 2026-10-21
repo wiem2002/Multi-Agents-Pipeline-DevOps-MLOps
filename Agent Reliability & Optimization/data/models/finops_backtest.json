@@ -1,0 +1,13 @@
+{
+  "groups_evaluated": 6,
+  "groups_skipped_non_linux": 0,
+  "groups_with_proposal": 6,
+  "auto_executable": 0,
+  "cost_saving_pct_total": 90.49685867411853,
+  "time_change_pct_on_changed": 0.0,
+  "mean_risk": 0.5045000000000001,
+  "recommended_runners": {
+    "azure_f2s_v2_spot": 6
+  },
+  "assumptions": "Amdahl, runner actuel = linux_2_core, providers = ['aws', 'azure'], utilization = 0.5"
+}
