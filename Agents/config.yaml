@@ -1,0 +1,85 @@
+agent:
+  name: optimizer
+  bo: BO07
+  redis_stream: ad.optimization
+  subscribe: [anomaly_event, early_warning, ci_run_completed]
+
+duration_predictor:
+  model: lightgbm
+  objective: quantile
+  quantiles: [0.1, 0.5, 0.9]
+  features:
+    numerical: [num_jobs, run_attempt, is_pr, hist_mean_duration, hist_std_duration, hist_fail_rate, hist_median_duration, lag1_duration, lag2_duration, n_prev_runs, repo_hist_mean, repo_n_prev, fname_hist_mean, commit_size, files_changed]
+    categorical: [job_type, event, branch_kind, workflow_path]
+
+finops:
+  providers: [aws, azure]
+  price_cache_ttl_h: 24
+  min_saving_pct: 10
+  llm_explain: true
+  max_slowdown_pct: 30
+  allow_arm: true
+  default_runner: linux_2_core
+  min_runs: 20
+  azure_region: westeurope
+  utilization: 0.5
+  self_hosted_fee_per_min: 0.0
+  include_spot: true
+
+test_selection:
+  strategy: lambdarank        # fallback: dependency_graph
+  max_tests_ratio: 0.3
+  safety_full_run_every_n: 20 # filet de sécurité
+
+docker:
+  rules_enabled:
+    layer_order_deps_before_source: true    # Déplacer COPY . après l'installation des dépendances
+    apt_no_install_recommends: true         # apt-get --no-install-recommends (évite paquets inutiles)
+    apt_lists_cleanup: true                 # rm -rf /var/lib/apt/lists/* (allège l'image)
+    pip_no_cache_dir: true                  # pip --no-cache-dir (pas de cache pip dans le conteneur)
+    base_image_slim_variant: true           # python/node -> -slim (réduit taille image de ~60-80%)
+    check_untagged_or_latest: true          # avertissement si image non épinglée
+    check_multistage_compilation: true      # recommandation build multi-étapes si gcc/cmake
+  measure:
+    metrics: [image_size_mb, cold_build_time_s, rebuild_time_code_change_s]
+    target_size_reduction_pct: 60           # objectif réduction taille image
+    target_rebuild_speedup_factor: 5        # accélération visée sur rebuild après modif de code
+
+cache:
+  targets: [pip, npm, yarn, pnpm, maven, gradle, docker_layers, actions/cache]
+  timeout_policy:
+    p99_multiplier: 1.5                     # timeout = 1.5 x durée P99 mesurée
+    min_minutes: 10
+    max_minutes: 360
+    round_to_minutes: 5
+  concurrency_policy:
+    cancel_in_progress_prs: true            # annuler les builds obsolètes d'une même PR
+    protect_push_events: true               # ne jamais annuler un push sur master/main
+  rules_enabled:
+    python_cache: true
+    node_cache: true
+    java_cache: true
+    docker_gha_cache: true
+    old_actions_migration_v4: true
+    static_cache_key_detection: true
+    concurrency_injection: true
+    timeout_minutes_injection: true
+
+carbon:
+  api: uk_carbon_intensity
+  forecast_horizon_h: 48
+  max_delay_h: {critical: 0, normal: 6, low: 24}
+  min_saving_pct: 10
+  watts_per_core: 3.0
+  pue: 1.2
+  urgency_mix: {critical: 0.2, normal: 0.5, low: 0.3}
+
+autoscaler:
+  forecaster: prophet
+  horizon_min: 60
+  min_runners: 1
+  max_runners: 20
+
+hitl:
+  risk_max: 0.40
+  confidence_min: 0.80
