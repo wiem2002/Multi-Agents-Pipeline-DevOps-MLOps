@@ -1,0 +1,30 @@
+# Secrets & Environnement sensible
+*secret.env
+*.env
+
+# Fichiers volumineux (> 100 Mo rejetés par GitHub)
+*.xml
+*.7z
+dso3_final/data/**/*.xml
+dso3_final/data/**/*.7z
+
+# Cache Python & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.cpython-*.pyc
+
+# Simulation générée (contient un dépôt git imbriqué mlservice)
+dso3_final/ws*/
+ws*/
+
+# Dossiers d'environnement virtuel
+.venv/
+env/
+venv/
+
+# Dossiers d'IDE et OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

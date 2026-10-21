@@ -1,0 +1,7 @@
+streamlit
+fastapi
+numpy
+scikit-learn
+pydantic
+pandas
+google-genai

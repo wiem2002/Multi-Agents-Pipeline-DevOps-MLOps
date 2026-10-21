@@ -1,0 +1,8 @@
+numpy
+scikit-learn
+pydantic
+# optionnel : embeddings neuronaux
+# sentence-transformers
+# optionnel : vrai LLM (un seul des deux)
+# google-genai   (Gemini)
+# anthropic      (Claude)

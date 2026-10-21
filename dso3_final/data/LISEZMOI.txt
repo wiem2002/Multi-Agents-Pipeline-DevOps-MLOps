@@ -1,0 +1,7 @@
+Mettez ici les fichiers téléchargés, puis décompressez chacun dans son sous-dossier :
+
+  data/datascience.stackexchange.com.7z  ->  data/datascience/Posts.xml   (85 Mo, obligatoire)
+  data/devops.stackexchange.com.7z       ->  data/devops/Posts.xml        (16 Mo, recommandé)
+
+Liens : https://archive.org/download/stackexchange/datascience.stackexchange.com.7z
+        https://archive.org/download/stackexchange/devops.stackexchange.com.7z
