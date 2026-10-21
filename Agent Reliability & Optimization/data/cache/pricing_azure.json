@@ -1,0 +1,18 @@
+{
+ "region": "westeurope",
+ "fetched_at": 1792572493.1231916,
+ "prices": {
+  "Standard_D2s_v5|ondemand": 0.115,
+  "Standard_D2s_v5|spot": 0.021252,
+  "Standard_D4s_v5|ondemand": 0.23,
+  "Standard_D4s_v5|spot": 0.042504,
+  "Standard_D8s_v5|ondemand": 0.46,
+  "Standard_D8s_v5|spot": 0.085008,
+  "Standard_F2s_v2|ondemand": 0.097,
+  "Standard_F2s_v2|spot": 0.017926,
+  "Standard_F4s_v2|spot": 0.035851,
+  "Standard_F4s_v2|ondemand": 0.194,
+  "Standard_F8s_v2|ondemand": 0.388,
+  "Standard_F8s_v2|spot": 0.071702
+ }
+}

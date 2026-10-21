@@ -1,0 +1,1765 @@
+[
+  {
+    "event_id": "e3b2d535-29d1-42eb-8b6d-722d391f0acc",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.3,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:50:07.748453+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "803940a2-2b94-4b3b-b83d-bb9ae7f30db1",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.35,
+    "expected_gain": {
+      "cost_pct": 25.0,
+      "time_pct": 25.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:50:07.770794+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "adcb338d-dfeb-4f70-99e1-e73cee7b5481",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.3,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:50:34.139585+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "21f0c178-d95d-4a88-99b2-05270a1de048",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.35,
+    "expected_gain": {
+      "cost_pct": 25.0,
+      "time_pct": 25.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:50:34.160322+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "bc2b583e-3d7e-4e8c-bf49-141b8800d25d",
+    "proposal_type": "patch_dockerfile",
+    "confidence": 0.9,
+    "risk": 0.55,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:50:34.170434+00:00",
+    "payload_summary": [
+      "repo",
+      "dockerfile",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_dockerfile",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "7f7c35d0-f58c-42b7-8449-da08833e8890",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.3,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:50:55.637059+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "7c94e66d-71d0-4bb2-ad72-cd033026e9bc",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.35,
+    "expected_gain": {
+      "cost_pct": 25.0,
+      "time_pct": 25.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:50:55.662232+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "079955e7-6dc2-4bd9-aeb3-1add557ff161",
+    "proposal_type": "patch_dockerfile",
+    "confidence": 0.9,
+    "risk": 0.55,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:50:55.665125+00:00",
+    "payload_summary": [
+      "repo",
+      "dockerfile",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_dockerfile",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "7e5d52c5-8a65-41ba-abe2-f28f47ad7a35",
+    "proposal_type": "delay_job",
+    "confidence": 0.738,
+    "risk": 0.271,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.033
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:50:56.461478+00:00",
+    "payload_summary": [
+      "job_id",
+      "decision",
+      "urgency",
+      "run_at",
+      "delay_minutes",
+      "predicted_duration_s",
+      "intensity_gco2_per_kwh",
+      "energy_kwh",
+      "co2_g",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "9b553105-ea65-4514-a732-3d2412a148bc",
+    "proposal_type": "scale_runners",
+    "confidence": 0.87,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 10.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:50:56.462537+00:00",
+    "payload_summary": [
+      "target_pool_size",
+      "current_pool_size",
+      "delta",
+      "action",
+      "load_intensity",
+      "hour_utc",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "ae50fd44-8e4e-444b-949b-f388f68de9f9",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.3,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:51:28.655312+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "6a173802-2eeb-4a2c-851c-30dff1ce79d4",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.15,
+    "expected_gain": {
+      "cost_pct": 88.9,
+      "time_pct": 88.9,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:51:28.683302+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "e30de901-32a2-49e4-8c81-5da401f6e5b8",
+    "proposal_type": "patch_dockerfile",
+    "confidence": 0.9,
+    "risk": 0.55,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:51:28.687001+00:00",
+    "payload_summary": [
+      "repo",
+      "dockerfile",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_dockerfile",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "9bf8663c-12fc-41f1-be4b-0a56b8020217",
+    "proposal_type": "delay_job",
+    "confidence": 0.738,
+    "risk": 0.271,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.033
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:51:28.731174+00:00",
+    "payload_summary": [
+      "job_id",
+      "decision",
+      "urgency",
+      "run_at",
+      "delay_minutes",
+      "predicted_duration_s",
+      "intensity_gco2_per_kwh",
+      "energy_kwh",
+      "co2_g",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "6fbbaf5b-6009-423a-8cad-8dcdea748107",
+    "proposal_type": "scale_runners",
+    "confidence": 0.87,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 10.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:51:28.732690+00:00",
+    "payload_summary": [
+      "target_pool_size",
+      "current_pool_size",
+      "delta",
+      "action",
+      "load_intensity",
+      "hour_utc",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "a9ac1df9-b200-4c6e-b7ab-d4547885c19a",
+    "proposal_type": "patch_cache",
+    "confidence": 0.9,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 30.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:51:28.761287+00:00",
+    "payload_summary": [
+      "job"
+    ]
+  },
+  {
+    "event_id": "ec2f7929-c517-416e-b7b8-123eaa0ba59a",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.3,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:51:47.051862+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "94ecc8d1-bae5-4e13-bc8b-1ff1d7de788b",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.15,
+    "expected_gain": {
+      "cost_pct": 88.9,
+      "time_pct": 88.9,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:51:47.073369+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "3747e7a1-e3ae-47e2-9893-2b20a070fd53",
+    "proposal_type": "patch_dockerfile",
+    "confidence": 0.9,
+    "risk": 0.55,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:51:47.077003+00:00",
+    "payload_summary": [
+      "repo",
+      "dockerfile",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_dockerfile",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "6264f680-3845-4d3d-a348-ce63562035b3",
+    "proposal_type": "delay_job",
+    "confidence": 0.738,
+    "risk": 0.27,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.033
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:51:47.111216+00:00",
+    "payload_summary": [
+      "job_id",
+      "decision",
+      "urgency",
+      "run_at",
+      "delay_minutes",
+      "predicted_duration_s",
+      "intensity_gco2_per_kwh",
+      "energy_kwh",
+      "co2_g",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "67b7aed6-edc1-4857-8af9-f62b205ef4ce",
+    "proposal_type": "scale_runners",
+    "confidence": 0.87,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 10.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:51:47.112632+00:00",
+    "payload_summary": [
+      "target_pool_size",
+      "current_pool_size",
+      "delta",
+      "action",
+      "load_intensity",
+      "hour_utc",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "3748a8fa-0907-4c11-ab5b-e8c5ca2073de",
+    "proposal_type": "patch_cache",
+    "confidence": 0.9,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 30.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:51:47.134380+00:00",
+    "payload_summary": [
+      "job"
+    ]
+  },
+  {
+    "event_id": "dadbe4cb-6f0c-449d-bb82-2ef5e0d86f10",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.3,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:52:27.654067+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "5578527e-b96c-47d2-9553-11d6b3e55832",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.35,
+    "expected_gain": {
+      "cost_pct": 66.7,
+      "time_pct": 66.7,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:52:27.675762+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "dd8112f3-baee-47b2-8ef4-b6a835df67f0",
+    "proposal_type": "patch_dockerfile",
+    "confidence": 0.9,
+    "risk": 0.55,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:52:27.677592+00:00",
+    "payload_summary": [
+      "repo",
+      "dockerfile",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_dockerfile",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "ff5d30f8-8abc-4089-9248-fbb476b6ae9d",
+    "proposal_type": "delay_job",
+    "confidence": 0.738,
+    "risk": 0.27,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.033
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:52:27.711483+00:00",
+    "payload_summary": [
+      "job_id",
+      "decision",
+      "urgency",
+      "run_at",
+      "delay_minutes",
+      "predicted_duration_s",
+      "intensity_gco2_per_kwh",
+      "energy_kwh",
+      "co2_g",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "50013485-fea3-4bd4-bc48-73f0588dc52b",
+    "proposal_type": "scale_runners",
+    "confidence": 0.87,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 10.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:52:27.713412+00:00",
+    "payload_summary": [
+      "target_pool_size",
+      "current_pool_size",
+      "delta",
+      "action",
+      "load_intensity",
+      "hour_utc",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "829d8d44-7248-41bc-8238-b31c2089749e",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.3,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:53:00.925971+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "87d3ff6c-9170-47e2-9837-0343e83c84de",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.35,
+    "expected_gain": {
+      "cost_pct": 66.7,
+      "time_pct": 66.7,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:53:00.951110+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "6b679048-70dd-4c4a-8f02-76b3cc309cc0",
+    "proposal_type": "patch_dockerfile",
+    "confidence": 0.9,
+    "risk": 0.55,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:53:00.954987+00:00",
+    "payload_summary": [
+      "repo",
+      "dockerfile",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_dockerfile",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "2cd78bfd-8e74-46c0-808c-15941250f9bc",
+    "proposal_type": "patch_cache",
+    "confidence": 0.9,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:53:01.084595+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow_path",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_yaml",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "d829d504-70bf-468e-b0aa-8c6dd4df7635",
+    "proposal_type": "delay_job",
+    "confidence": 0.739,
+    "risk": 0.27,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.033
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:53:01.098645+00:00",
+    "payload_summary": [
+      "job_id",
+      "decision",
+      "urgency",
+      "run_at",
+      "delay_minutes",
+      "predicted_duration_s",
+      "intensity_gco2_per_kwh",
+      "energy_kwh",
+      "co2_g",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "8c5cedc9-954d-45e0-a561-f275933ee4b4",
+    "proposal_type": "scale_runners",
+    "confidence": 0.87,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 10.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:53:01.100386+00:00",
+    "payload_summary": [
+      "target_pool_size",
+      "current_pool_size",
+      "delta",
+      "action",
+      "load_intensity",
+      "hour_utc",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "5372295a-35ef-4019-bf32-27d41425a962",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.3,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:55:00.004203+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "28b1f383-c566-44b7-a246-ed3154e35d78",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.15,
+    "expected_gain": {
+      "cost_pct": 88.9,
+      "time_pct": 88.9,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:55:00.032457+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "0ff44bed-1461-476f-aeae-4424c10cb87e",
+    "proposal_type": "patch_dockerfile",
+    "confidence": 0.9,
+    "risk": 0.55,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:55:00.036431+00:00",
+    "payload_summary": [
+      "repo",
+      "dockerfile",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_dockerfile",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "2385a7a8-8ed5-4dcb-8ce2-dc1cda89d7b0",
+    "proposal_type": "patch_cache",
+    "confidence": 0.9,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:55:00.118982+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow_path",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_yaml",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "5c634448-4136-4b13-abb8-c123f6ed1898",
+    "proposal_type": "delay_job",
+    "confidence": 0.739,
+    "risk": 0.27,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.033
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:55:00.135533+00:00",
+    "payload_summary": [
+      "job_id",
+      "decision",
+      "urgency",
+      "run_at",
+      "delay_minutes",
+      "predicted_duration_s",
+      "intensity_gco2_per_kwh",
+      "energy_kwh",
+      "co2_g",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "4ef0fbda-a838-4dad-ad01-1ba076f1c115",
+    "proposal_type": "scale_runners",
+    "confidence": 0.87,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 10.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:55:00.138329+00:00",
+    "payload_summary": [
+      "target_pool_size",
+      "current_pool_size",
+      "delta",
+      "action",
+      "load_intensity",
+      "hour_utc",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "4ffcb6e5-edaa-4a89-b105-d83f26ed61a4",
+    "proposal_type": "patch_cache",
+    "confidence": 0.9,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 30.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T08:55:00.161716+00:00",
+    "payload_summary": [
+      "job"
+    ]
+  },
+  {
+    "event_id": "495307f0-f848-4441-a23d-6650901cdf6f",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.3,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:13:38.540402+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "94ae2d7b-1be6-408f-9b64-508f33dc7367",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.35,
+    "expected_gain": {
+      "cost_pct": 66.7,
+      "time_pct": 66.7,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:13:38.573975+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "02cfa9e4-2a7d-4673-9d42-73f092bcac3f",
+    "proposal_type": "patch_dockerfile",
+    "confidence": 0.9,
+    "risk": 0.55,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:13:38.579501+00:00",
+    "payload_summary": [
+      "repo",
+      "dockerfile",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_dockerfile",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "a64ae7d1-b0c4-4157-8d4a-05d997d4d879",
+    "proposal_type": "patch_cache",
+    "confidence": 0.9,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:13:38.651121+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow_path",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_yaml",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "92c84c96-660d-459f-9866-93336c093d2f",
+    "proposal_type": "delay_job",
+    "confidence": 0.743,
+    "risk": 0.266,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.028
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:13:38.669750+00:00",
+    "payload_summary": [
+      "job_id",
+      "decision",
+      "urgency",
+      "run_at",
+      "delay_minutes",
+      "predicted_duration_s",
+      "intensity_gco2_per_kwh",
+      "energy_kwh",
+      "co2_g",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "f8ae88b0-a576-465a-baff-36bfcfb7b11b",
+    "proposal_type": "scale_runners",
+    "confidence": 0.87,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 10.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:13:38.672590+00:00",
+    "payload_summary": [
+      "target_pool_size",
+      "current_pool_size",
+      "delta",
+      "action",
+      "load_intensity",
+      "hour_utc",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "a0ca3651-a123-4afe-88fb-0a6d21bea5bf",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.3,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:14:05.010204+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "e49c8415-05d5-4095-85d2-5429b834f5f6",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.35,
+    "expected_gain": {
+      "cost_pct": 66.7,
+      "time_pct": 66.7,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:14:05.036883+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "a7f61844-c095-4210-bc2d-8d6f11af3a49",
+    "proposal_type": "patch_dockerfile",
+    "confidence": 0.9,
+    "risk": 0.55,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:14:05.042811+00:00",
+    "payload_summary": [
+      "repo",
+      "dockerfile",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_dockerfile",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "2598bdcf-23e3-4c36-8770-0b368e51e745",
+    "proposal_type": "patch_cache",
+    "confidence": 0.9,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:14:05.110101+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow_path",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_yaml",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "f1e783cc-9e77-4446-bc48-5ab9b6feca5f",
+    "proposal_type": "delay_job",
+    "confidence": 0.743,
+    "risk": 0.266,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.028
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:14:05.124519+00:00",
+    "payload_summary": [
+      "job_id",
+      "decision",
+      "urgency",
+      "run_at",
+      "delay_minutes",
+      "predicted_duration_s",
+      "intensity_gco2_per_kwh",
+      "energy_kwh",
+      "co2_g",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "f01798ac-5f5c-41a1-ac79-375e76db91c7",
+    "proposal_type": "scale_runners",
+    "confidence": 0.87,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 10.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:14:05.127688+00:00",
+    "payload_summary": [
+      "target_pool_size",
+      "current_pool_size",
+      "delta",
+      "action",
+      "load_intensity",
+      "hour_utc",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "2e7f1603-ef50-4db2-ab0c-d96a86c0f185",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.3,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:53:19.776393+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "86daf796-3ed5-408e-b9a9-7820aa792b4a",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.15,
+    "expected_gain": {
+      "cost_pct": 88.9,
+      "time_pct": 88.9,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:53:19.801927+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "2ebd2c82-14fa-4db2-bdae-e4a7f540d5ea",
+    "proposal_type": "patch_dockerfile",
+    "confidence": 0.9,
+    "risk": 0.55,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:53:19.806090+00:00",
+    "payload_summary": [
+      "repo",
+      "dockerfile",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_dockerfile",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "9b7fdf29-3aa0-4935-864b-c56502f92b83",
+    "proposal_type": "patch_cache",
+    "confidence": 0.9,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:53:19.892417+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow_path",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_yaml",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "0efd3421-3ca6-496a-9b3a-8ff8472cf8f8",
+    "proposal_type": "delay_job",
+    "confidence": 0.745,
+    "risk": 0.264,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.029
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:53:23.402344+00:00",
+    "payload_summary": [
+      "job_id",
+      "decision",
+      "urgency",
+      "run_at",
+      "delay_minutes",
+      "predicted_duration_s",
+      "intensity_gco2_per_kwh",
+      "energy_kwh",
+      "co2_g",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "9574edb8-044d-4d8c-ab0b-dc3d677646cc",
+    "proposal_type": "scale_runners",
+    "confidence": 0.87,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 10.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:53:23.407442+00:00",
+    "payload_summary": [
+      "target_pool_size",
+      "current_pool_size",
+      "delta",
+      "action",
+      "load_intensity",
+      "hour_utc",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "312fda4e-8810-4966-8587-8718dcfa19b7",
+    "proposal_type": "patch_cache",
+    "confidence": 0.9,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 30.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T09:53:28.699591+00:00",
+    "payload_summary": [
+      "job"
+    ]
+  },
+  {
+    "event_id": "0ce59e92-0b49-4d63-b08f-1c803cd3c787",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.5,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T10:09:23.455607+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "b6f7a5a0-8098-4776-9e3f-79712f7cf50d",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.15,
+    "expected_gain": {
+      "cost_pct": 88.9,
+      "time_pct": 88.9,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T10:09:23.489668+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "0cfb7f02-2630-4323-a950-2954aedc79f0",
+    "proposal_type": "patch_dockerfile",
+    "confidence": 0.9,
+    "risk": 0.55,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T10:09:23.495945+00:00",
+    "payload_summary": [
+      "repo",
+      "dockerfile",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_dockerfile",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "0537fb7c-9cf1-4643-b838-d337977dd6c1",
+    "proposal_type": "patch_cache",
+    "confidence": 0.9,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T10:09:23.568272+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow_path",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_yaml",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "189e77dd-16d2-4a6e-a361-b70b2bdc9fa8",
+    "proposal_type": "delay_job",
+    "confidence": 0.748,
+    "risk": 0.261,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.027
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T10:09:23.598408+00:00",
+    "payload_summary": [
+      "job_id",
+      "decision",
+      "urgency",
+      "run_at",
+      "delay_minutes",
+      "predicted_duration_s",
+      "intensity_gco2_per_kwh",
+      "energy_kwh",
+      "co2_g",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "95f0de13-34ce-4865-8bd3-f62e24032dbf",
+    "proposal_type": "scale_runners",
+    "confidence": 0.87,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 10.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T10:09:23.602613+00:00",
+    "payload_summary": [
+      "target_pool_size",
+      "current_pool_size",
+      "delta",
+      "action",
+      "load_intensity",
+      "hour_utc",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "051d6371-a7e6-4a0d-9f1f-471a62afa805",
+    "proposal_type": "change_runner",
+    "confidence": 0.79,
+    "risk": 0.57,
+    "expected_gain": {
+      "cost_pct": 90.5,
+      "time_pct": -0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T10:09:49.894227+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow",
+      "current_runner",
+      "recommended_runner",
+      "hosting",
+      "interruptible",
+      "predicted_duration_s",
+      "cost_per_run_usd",
+      "monthly_saving_usd",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "41394ae4-283f-455b-b576-8f909009a23e",
+    "proposal_type": "select_tests",
+    "confidence": 0.88,
+    "risk": 0.15,
+    "expected_gain": {
+      "cost_pct": 88.9,
+      "time_pct": 88.9,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T10:09:49.916459+00:00",
+    "payload_summary": [
+      "repo",
+      "modified_files",
+      "all_tests_count",
+      "selected_tests_count",
+      "selected_tests",
+      "skipped_tests_count",
+      "is_core_impact",
+      "pytest_command",
+      "estimated_duration_s",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "f2859d6b-4a7e-4780-8e83-b9d69b85bcc1",
+    "proposal_type": "patch_dockerfile",
+    "confidence": 0.9,
+    "risk": 0.55,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T10:09:49.920878+00:00",
+    "payload_summary": [
+      "repo",
+      "dockerfile",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_dockerfile",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "d138ee08-c964-4863-a3a2-dee751e5396f",
+    "proposal_type": "patch_cache",
+    "confidence": 0.9,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T10:09:49.987443+00:00",
+    "payload_summary": [
+      "repo",
+      "workflow_path",
+      "applied_fixes",
+      "not_applied",
+      "risk_notes",
+      "diff",
+      "patched_yaml",
+      "gain_estimate"
+    ]
+  },
+  {
+    "event_id": "451cce7b-d6a5-42cd-b0e5-d5c79b9b2ee5",
+    "proposal_type": "delay_job",
+    "confidence": 0.748,
+    "risk": 0.26,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 0.0,
+      "co2_g": 0.027
+    },
+    "auto_executable": false,
+    "status": "pending",
+    "timestamp": "2026-10-21T10:09:50.004046+00:00",
+    "payload_summary": [
+      "job_id",
+      "decision",
+      "urgency",
+      "run_at",
+      "delay_minutes",
+      "predicted_duration_s",
+      "intensity_gco2_per_kwh",
+      "energy_kwh",
+      "co2_g",
+      "assumptions",
+      "explanation"
+    ]
+  },
+  {
+    "event_id": "9f0a1c61-036f-4e94-8fdc-2ceed34d5458",
+    "proposal_type": "scale_runners",
+    "confidence": 0.87,
+    "risk": 0.2,
+    "expected_gain": {
+      "cost_pct": 0.0,
+      "time_pct": 10.0,
+      "co2_g": 0.0
+    },
+    "auto_executable": true,
+    "status": "pending",
+    "timestamp": "2026-10-21T10:09:50.009267+00:00",
+    "payload_summary": [
+      "target_pool_size",
+      "current_pool_size",
+      "delta",
+      "action",
+      "load_intensity",
+      "hour_utc",
+      "explanation"
+    ]
+  }
+]
