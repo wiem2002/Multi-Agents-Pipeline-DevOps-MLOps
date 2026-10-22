@@ -11,6 +11,7 @@ sys.path.insert(0, str(HERE))
 
 import api
 import agent2
+import agent3
 import db
 import dso3
 
@@ -89,8 +90,34 @@ def main():
     print(f"    • Titre : {res2['pr']['title']}")
     print(f"    • Description :\n{res2['pr']['body']}\n")
 
+    # 5. Handoff Agent 3
+    print("🛡️ [8] EXÉCUTION DE L'AGENT 3 (IMMUNITÉ CI/CD, POST-MORTEM & CANARY) :")
+    res3 = agent3.run_agent3(w, agent2.repo_of(wd), wd / "obs", diag_payload, res2)
+
+    for s in res3["steps"]:
+        icon = "✅" if s["status"] == "ok" else "⚠️"
+        print(f"    {icon} Étape {s['id']} — {s['title']} : {s['summary']}")
+
+    print("\n🔬 [9] VÉRIFICATION BIRECTIONNELLE D'IMMUNITÉ (DUAL CHECK) :")
+    im = res3["immunity"]
+    print(f"    • Échec avant correctif : {'🔴 Confirmé (le test capture le bug)' if im['fails_before'] else 'Non'}")
+    print(f"    • Succès après correctif : {'🟢 Confirmé (le test passe)' if im['passes_after'] else 'Non'}")
+    print(f"    • Fichier de test synthétisé : tests/{res3['test_filename']}")
+    print(f"    • Verdict d'immunité : {im['verdict']}\n")
+
+    print("🚀 [10] DÉPLOIEMENT PROGRESSIF CANARY (SIMULATION MONITOR.PY) :")
+    for stage in res3["canary"]["stages"]:
+        print(f"    • {stage['stage']} : {stage['requests']} requêtes, Erreur: {stage['error_rate']} ➔ {stage['status']}")
+    print(f"    • Verdict Canary : {res3['canary']['verdict']}\n")
+
+    print("📑 [11] EXTRAIT DU POST-MORTEM SRE BLAMELESS GÉNÉRÉ :")
+    print("----------------------------------------------------------------------")
+    print("\n".join(res3["postmortem"]["markdown"].splitlines()[:25]))
+    print("    [... suite du rapport complet ...] ")
+    print("----------------------------------------------------------------------\n")
+
     print("======================================================================")
-    print("   CONCLUSION : TRAVAIL DE L'AGENT 1 ET DE L'AGENT 2 VÉRIFIÉ À 100%")
+    print("   CONCLUSION : BOUCLE COMPLÈTE SRE VÉRIFIÉE (AGENT 1 ➔ AGENT 2 ➔ AGENT 3)")
     print("======================================================================")
 
 if __name__ == "__main__":
