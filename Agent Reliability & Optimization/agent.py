@@ -97,28 +97,51 @@ class OptimizerAgent:
     def run_m3_test_selection(
         self,
         modified_files: List[str],
+        all_tests: Optional[List[str]] = None,
         repo_name: str = "owner/repo",
         baseline_time_s: float = 600.0,
     ) -> OptimizationProposal:
         """M3 : Sélection Intelligente de Tests (Test Impact Analysis)."""
         self.memory.working.log_step("Exécution de M3 (Smart Test Selection)")
-        prop = propose_test_selection(modified_files, repo_name=repo_name, baseline_test_time_s=baseline_time_s)
+        prop = propose_test_selection(modified_files, all_tests=all_tests, repo_name=repo_name, baseline_test_time_s=baseline_time_s)
         if prop:
             self.memory.audit.record_proposal(prop)
         return prop
 
-    def run_m4_docker(self, dockerfile_path: str = "Dockerfile.original") -> Optional[OptimizationProposal]:
+    def run_m4_docker(
+        self,
+        dockerfile_path: Optional[str] = "Dockerfile.original",
+        docker_content: Optional[str] = None,
+        repo: str = "local/repo",
+        files_list: Optional[List[str]] = None,
+    ) -> Optional[OptimizationProposal]:
         """M4 : Optimiseur de Build Docker."""
-        self.memory.working.log_step(f"Exécution de M4 (Docker Optimizer sur {dockerfile_path})")
-        prop = propose_docker_optimization(dockerfile_path)
+        self.memory.working.log_step(f"Exécution de M4 (Docker Optimizer sur {dockerfile_path or 'Dockerfile'})")
+        prop = propose_docker_optimization(
+            dockerfile_path=dockerfile_path,
+            repo=repo,
+            content=docker_content,
+            files_list=files_list,
+        )
         if prop:
             self.memory.audit.record_proposal(prop)
         return prop
 
-    def run_m5_cache(self, workflow_path: str = "data/raw/workflows/pytables/pytables/pytables__pytables__wheels.yml") -> Optional[OptimizationProposal]:
+    def run_m5_cache(
+        self,
+        workflow_path: str = "ci.yml",
+        workflow_content: Optional[str] = None,
+        repo: str = "local/repo",
+        files_list: Optional[List[str]] = None,
+    ) -> Optional[OptimizationProposal]:
         """M5 : Optimiseur de Cache CI GitHub Actions."""
         self.memory.working.log_step(f"Exécution de M5 (Cache Optimizer sur {workflow_path})")
-        prop = propose_cache_optimization(workflow_path)
+        prop = propose_cache_optimization(
+            workflow_path=workflow_path,
+            repo=repo,
+            content=workflow_content,
+            files_list=files_list,
+        )
         if prop:
             self.memory.audit.record_proposal(prop)
         return prop
@@ -152,52 +175,83 @@ class OptimizerAgent:
         self,
         repo: str = "agentdeploy/core-service",
         workflow: str = ".github/workflows/ci.yml",
-        dockerfile: str = "Dockerfile.original",
+        dockerfile: Optional[str] = "Dockerfile.original",
         modified_files: Optional[List[str]] = None,
         job_type: JobType = JobType.TEST,
+        features: Optional[JobFeatures] = None,
+        workflow_content: Optional[str] = None,
+        docker_content: Optional[str] = None,
+        files_list: Optional[List[str]] = None,
+        current_runner: str = "linux_2_core",
     ) -> Dict[str, Any]:
         """Exécute l'analyse globale et orchestre tous les modules d'optimisation."""
-        modified_files = modified_files or ["modules/docker_optimizer/proposal.py", "config.yaml"]
         self.memory.working.clear()
         self.memory.working.target_repo = repo
         self.memory.working.workflow_path = workflow
 
-        # 1. M1 : Prédiction de durée
-        feats = JobFeatures(
-            job_type=job_type,
-            workflow_path=workflow,
-            branch="feature/opt-pipeline",
-            is_pr=True,
-            num_jobs=2,
-            commit_size=120,
-            files_changed=len(modified_files),
-        )
+        # 1. M1 : Prédiction de durée basée sur les features réelles
+        if features is not None:
+            feats = features
+        else:
+            mod_files = modified_files or ["modules/docker_optimizer/proposal.py", "config.yaml"]
+            feats = JobFeatures(
+                job_type=job_type,
+                workflow_path=workflow,
+                branch="feature/opt-pipeline",
+                is_pr=True,
+                num_jobs=2,
+                commit_size=120,
+                files_changed=len(mod_files),
+            )
         duration_pred = self.run_m1_duration(feats)
 
         # 2. M2 : FinOps
-        finops_prop = self.run_m2_finops(repo, workflow, q50_duration=duration_pred.q50, job_type="test")
+        jtype_str = feats.job_type.value if hasattr(feats.job_type, "value") else str(feats.job_type)
+        finops_prop = self.run_m2_finops(
+            repo,
+            workflow,
+            q50_duration=duration_pred.q50,
+            job_type=jtype_str,
+            current_runner=current_runner,
+        )
 
         # 3. M3 : Sélection de tests
-        test_prop = self.run_m3_test_selection(modified_files, repo_name=repo, baseline_time_s=duration_pred.q50)
+        all_proj_tests = [f for f in (files_list or []) if "test" in f.lower() or "spec" in f.lower()]
+        source_files = [f for f in (files_list or []) if f not in all_proj_tests and any(f.endswith(ext) for ext in [".py", ".ts", ".js", ".c", ".cpp"])]
+        selected_mods = modified_files or (source_files[:5] if source_files else ["src/main.py"])
+        test_prop = self.run_m3_test_selection(
+            modified_files=selected_mods,
+            all_tests=all_proj_tests if all_proj_tests else None,
+            repo_name=repo,
+            baseline_time_s=duration_pred.q50,
+        )
 
-        # 4. M4 : Docker
-        docker_prop = self.run_m4_docker(dockerfile) if Path(dockerfile).exists() else None
+        # 4. M4 : Docker (Optimisation si existant ou Génération sur-mesure si absent)
+        docker_prop = self.run_m4_docker(
+            dockerfile_path=dockerfile,
+            docker_content=docker_content,
+            repo=repo,
+            files_list=files_list or modified_files,
+        )
 
-        # 5. M5 : Cache
-        wf_target = "data/raw/workflows/pytables__pytables__wheels.yml"
-        if not Path(wf_target).exists():
-            sample_wf = list(Path("data/raw/workflows").glob("*.yml"))
-            wf_target = str(sample_wf[0]) if sample_wf else ""
-        cache_prop = self.run_m5_cache(wf_target) if wf_target and Path(wf_target).exists() else None
+        # 5. M5 : Cache (Optimisation AST du workflow réel ou du contenu fourni)
+        cache_prop = self.run_m5_cache(
+            workflow_path=workflow,
+            workflow_content=workflow_content,
+            repo=repo,
+            files_list=files_list or modified_files,
+        )
 
         # 6. M6 : Carbone
         carbon_prop = self.run_m6_carbon(duration_s=duration_pred.q50, urgency="low", job_id=f"{repo}-run")
 
-        # 7. M7 : Autoscaler
-        autoscaler_prop = self.run_m7_autoscaler(current_pool=12, queue_pending=2)
+        # 7. M7 : Autoscaler (dimensionné sur les caractéristiques réelles de la file)
+        pool_size = max(6, feats.num_jobs * 3)
+        pending_queue = max(1, feats.files_changed // 8)
+        autoscaler_prop = self.run_m7_autoscaler(current_pool=pool_size, queue_pending=pending_queue)
 
         proposals = [p for p in [finops_prop, test_prop, docker_prop, cache_prop, carbon_prop, autoscaler_prop] if p is not None]
-        
+
         # Filtrage HITL
         auto_proposals = [p for p in proposals if p.is_auto_executable()]
         review_proposals = [p for p in proposals if not p.is_auto_executable()]
@@ -206,11 +260,11 @@ class OptimizerAgent:
             "session_id": self.memory.working.session_id,
             "target_repo": repo,
             "target_workflow": workflow,
-            "m1_predicted_duration": duration_pred.model_dump(),
+            "m1_predicted_duration": duration_pred.model_dump(mode="json"),
             "proposals_count": len(proposals),
             "auto_executable_count": len(auto_proposals),
             "hitl_review_required_count": len(review_proposals),
-            "proposals": [p.model_dump() for p in proposals],
+            "proposals": [p.model_dump(mode="json") for p in proposals],
             "execution_trace": self.memory.working.execution_trace,
         }
 
