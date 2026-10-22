@@ -31,6 +31,9 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field, model_validator
 
 import dso3
+import agent2
+import agent3
+import db
 
 LOCK = threading.RLock()          # dso3 utilise un état global (CFG, stats, cache) : un seul appel LLM à la fois
 STATE = dict(world=None, settings={}, error=None)
@@ -307,3 +310,53 @@ def list_jobs(): return [{k: v for k, v in j.items() if k != "result"} for j in 
 def job(job_id: str):
     if job_id not in JOBS: raise HTTPException(404, "tâche inconnue")
     return JOBS[job_id]
+
+
+# ----------------------------------------------------------------------------- routes : Agent 3 (Immunité, Post-Mortem & Canary)
+class Agent3RunIn(BaseModel):
+    alert_id: str
+    alert_text: Optional[str] = None
+    suspect_commit: str
+    author: Optional[str] = "N/A"
+    message: Optional[str] = ""
+    suspicion_score: Optional[float] = 1.0
+    reason: Optional[str] = ""
+    routing_hint: Optional[str] = "automatique"
+    strategy: Optional[str] = "revert"
+    diff: Optional[str] = ""
+
+
+@app.post("/agent3/run", tags=["agent 3 (immunité & post-mortem)"], summary="Exécuter l'Agent 3 (test non-régression, post-mortem, canary)")
+def run_agent3_api(req: Agent3RunIn):
+    W = world()
+    wd = _path(STATE["settings"]["workdir"])
+    diag = dict(
+        alert_id=req.alert_id,
+        alert_text=req.alert_text or "",
+        suspect_commit=req.suspect_commit,
+        author=req.author,
+        message=req.message,
+        suspicion_score=req.suspicion_score,
+        reason=req.reason,
+        routing_hint=req.routing_hint
+    )
+    a2_res = dict(
+        status="ready",
+        strategy=req.strategy,
+        suspect_used=req.suspect_commit,
+        diff=req.diff,
+        before={},
+        after={}
+    )
+    res3 = agent3.run_agent3(W, agent2.repo_of(wd), wd / "obs", diag, a2_res)
+    return res3
+
+
+@app.get("/agent3/postmortems", tags=["agent 3 (immunité & post-mortem)"], summary="Lister les rapports Post-Mortems générés")
+def list_postmortems(limit: int = 20):
+    return db.get_postmortems(limit=limit)
+
+
+@app.get("/agent3/immunity_tests", tags=["agent 3 (immunité & post-mortem)"], summary="Lister les tests de non-régression d'immunité générés")
+def list_immunity_tests(limit: int = 20):
+    return db.get_immunity_tests(limit=limit)

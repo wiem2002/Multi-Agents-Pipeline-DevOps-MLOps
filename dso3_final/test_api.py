@@ -64,4 +64,20 @@ with TestClient(api.app) as c:
     print("— changement de configuration")
     r = c.post("/config", json=dict(backend="stub", prompt="P0_zero_shot", window_hours=48)); check(r.status_code == 200 and r.json()["applied"]["window_hours"] == 48, "POST /config : prompt et fenêtre modifiés")
     check(c.post("/config", json=dict(workdir="n_importe_quoi")).status_code == 422, "workdir invalide → 422 (pas de plantage)")
+
+    print("— agent 3 (immunité & post-mortem)")
+    diag_for_a3 = c.post("/diagnose", json=dict(alert_id=aid)).json()
+    r_a3 = c.post("/agent3/run", json=dict(
+        alert_id=aid,
+        suspect_commit=diag_for_a3["suspect_commit"],
+        author=diag_for_a3.get("author", "N/A"),
+        message=diag_for_a3.get("message", ""),
+        suspicion_score=diag_for_a3.get("suspicion_score", 1.0),
+        reason=diag_for_a3.get("reason", "")
+    )).json()
+    check(r_a3["immunity"]["valid"], "agent 3 : immunité birectionnelle validée")
+    check(r_a3["canary"]["promoted"], "agent 3 : canary 100% promu")
+    check(len(r_a3["postmortem"]["markdown"]) > 500, "agent 3 : post-mortem rédigé")
+    check(len(c.get("/agent3/postmortems").json()) >= 1, "agent 3 : liste des post-mortems en base")
+    check(len(c.get("/agent3/immunity_tests").json()) >= 1, "agent 3 : liste des tests d'immunité en base")
 print(f"\n{n_ok} vérifications réussies.")
