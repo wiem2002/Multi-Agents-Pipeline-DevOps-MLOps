@@ -135,11 +135,44 @@ def init_db(db_path: Optional[Path] = None) -> None:
             created_at TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS postmortems (
+            postmortem_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            alert_id TEXT NOT NULL,
+            incident_title TEXT NOT NULL,
+            severity TEXT DEFAULT 'P1',
+            service TEXT NOT NULL,
+            culprit_sha TEXT,
+            culprit_author TEXT,
+            failure_type TEXT NOT NULL,
+            mttd_seconds REAL,
+            mttr_seconds REAL,
+            executive_summary TEXT NOT NULL,
+            root_cause TEXT NOT NULL,
+            five_whys TEXT NOT NULL,
+            action_items TEXT NOT NULL,
+            markdown_content TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS immunity_tests (
+            test_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            alert_id TEXT NOT NULL,
+            test_name TEXT NOT NULL,
+            failure_type TEXT NOT NULL,
+            test_code TEXT NOT NULL,
+            verified_fails_before INTEGER DEFAULT 1,
+            verified_passes_after INTEGER DEFAULT 1,
+            status TEXT DEFAULT 'verified',
+            created_at TEXT NOT NULL
+        );
+
         CREATE INDEX IF NOT EXISTS idx_commits_ts ON commits(ts);
         CREATE INDEX IF NOT EXISTS idx_alerts_ts ON alerts(ts);
         CREATE INDEX IF NOT EXISTS idx_kb_category ON kb_errors(category);
         CREATE INDEX IF NOT EXISTS idx_kb_signature ON kb_errors(signature);
         CREATE INDEX IF NOT EXISTS idx_mem_type ON agent2_memory(failure_type);
+        CREATE INDEX IF NOT EXISTS idx_pm_alert ON postmortems(alert_id);
+        CREATE INDEX IF NOT EXISTS idx_test_alert ON immunity_tests(alert_id);
         """)
     conn.close()
 
@@ -402,7 +435,7 @@ def get_stats() -> Dict[str, Any]:
     try:
         cur = conn.cursor()
         stats = {}
-        for table in ["commits", "alerts", "incidents", "kb_errors", "agent2_memory", "llm_cache", "finetune_experiments"]:
+        for table in ["commits", "alerts", "incidents", "kb_errors", "agent2_memory", "postmortems", "immunity_tests", "llm_cache", "finetune_experiments"]:
             try:
                 cur.execute(f"SELECT COUNT(*) as c FROM {table}")
                 stats[table] = cur.fetchone()["c"]
@@ -418,7 +451,7 @@ def get_stats() -> Dict[str, Any]:
 
 def query_table(table_name: str, limit: int = 50, offset: int = 0, search: Optional[str] = None) -> List[Dict[str, Any]]:
     """Récupère des enregistrements paginés d'une table avec recherche optionnelle."""
-    allowed = ["commits", "alerts", "incidents", "kb_errors", "agent2_memory", "llm_cache", "quota_tracker", "finetune_experiments"]
+    allowed = ["commits", "alerts", "incidents", "kb_errors", "agent2_memory", "postmortems", "immunity_tests", "llm_cache", "quota_tracker", "finetune_experiments"]
     if table_name not in allowed:
         raise ValueError(f"Table non autorisée : {table_name}")
     conn = get_connection()
@@ -438,6 +471,12 @@ def query_table(table_name: str, limit: int = 50, offset: int = 0, search: Optio
             elif table_name == "agent2_memory":
                 cur.execute("SELECT * FROM agent2_memory WHERE alert_text LIKE ? OR fix_summary LIKE ? OR failure_type LIKE ? LIMIT ? OFFSET ?",
                             (s, s, s, limit, offset))
+            elif table_name == "postmortems":
+                cur.execute("SELECT * FROM postmortems WHERE alert_id LIKE ? OR incident_title LIKE ? OR root_cause LIKE ? LIMIT ? OFFSET ?",
+                            (s, s, s, limit, offset))
+            elif table_name == "immunity_tests":
+                cur.execute("SELECT * FROM immunity_tests WHERE alert_id LIKE ? OR test_name LIKE ? OR test_code LIKE ? LIMIT ? OFFSET ?",
+                            (s, s, s, limit, offset))
             else:
                 cur.execute(f"SELECT * FROM {table_name} LIMIT ? OFFSET ?", (limit, offset))
         else:
@@ -445,6 +484,62 @@ def query_table(table_name: str, limit: int = 50, offset: int = 0, search: Optio
         return [dict(row) for row in cur.fetchall()]
     finally:
         conn.close()
+
+
+def save_postmortem(alert_id: str, incident_title: str, severity: str, service: str,
+                    culprit_sha: str, culprit_author: str, failure_type: str,
+                    mttd_seconds: float, mttr_seconds: float, executive_summary: str,
+                    root_cause: str, five_whys: str, action_items: str, markdown_content: str) -> int:
+    """Enregistre un rapport Post-Mortem SRE dans la base de données."""
+    conn = get_connection()
+    try:
+        with conn:
+            cur = conn.cursor()
+            cur.execute("""
+                INSERT INTO postmortems 
+                (alert_id, incident_title, severity, service, culprit_sha, culprit_author, failure_type,
+                 mttd_seconds, mttr_seconds, executive_summary, root_cause, five_whys, action_items, markdown_content, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                alert_id, incident_title, severity, service, culprit_sha, culprit_author, failure_type,
+                mttd_seconds, mttr_seconds, executive_summary, root_cause, five_whys, action_items, markdown_content,
+                datetime.now().isoformat()
+            ))
+            return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def get_postmortems(limit: int = 20) -> List[Dict[str, Any]]:
+    """Récupère les derniers Post-Mortems générés."""
+    return query_table("postmortems", limit=limit, offset=0)
+
+
+def save_immunity_test(alert_id: str, test_name: str, failure_type: str, test_code: str,
+                       verified_fails_before: bool = True, verified_passes_after: bool = True,
+                       status: str = "verified") -> int:
+    """Enregistre un test de non-régression (synthèse d'immunité) dans la base."""
+    conn = get_connection()
+    try:
+        with conn:
+            cur = conn.cursor()
+            cur.execute("""
+                INSERT INTO immunity_tests
+                (alert_id, test_name, failure_type, test_code, verified_fails_before, verified_passes_after, status, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                alert_id, test_name, failure_type, test_code,
+                1 if verified_fails_before else 0, 1 if verified_passes_after else 0,
+                status, datetime.now().isoformat()
+            ))
+            return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def get_immunity_tests(limit: int = 20) -> List[Dict[str, Any]]:
+    """Récupère les derniers tests d'immunité enregistrés."""
+    return query_table("immunity_tests", limit=limit, offset=0)
 
 
 def save_agent2_learning(alert_id: str, alert_text: str, failure_type: str, strategy: str,
