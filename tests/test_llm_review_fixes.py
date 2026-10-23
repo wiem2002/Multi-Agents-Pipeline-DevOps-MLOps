@@ -264,3 +264,115 @@ def test_the_real_adapter_never_downloads(tmp_path, monkeypatch):
     LocalHfAdvisor(tmp_path / "base", tmp_path / "lora")
     assert [name for name, _ in seen] == ["tokenizer", "model", "lora"]
     assert all(kwargs.get("local_files_only") is True for _, kwargs in seen)
+
+
+# --------------------------------------------------------------------------
+# Point ouvert de D-040 : rapport rédigé sans l'adaptateur LoRA
+# --------------------------------------------------------------------------
+def fake_hf_advisor(tmp_path, monkeypatch, *, lora: bool, generate=None):
+    """``LocalHfAdvisor`` sur faux modules ; ``generate`` note si l'adaptateur était actif à chaque appel."""
+    import contextlib
+    import types
+
+    from a5.adapters.hf_llm import LocalHfAdvisor
+
+    class _Model:
+        adapter_enabled = True
+
+        def to(self, device):
+            return self
+
+        def eval(self):
+            return self
+
+    class _PeftModel(_Model):
+        @contextlib.contextmanager
+        def disable_adapter(self):
+            self.adapter_enabled = False
+            try:
+                yield
+            finally:
+                self.adapter_enabled = True
+
+    def loader(model_cls):
+        return types.SimpleNamespace(from_pretrained=lambda *args, **kwargs: model_cls())
+
+    torch = types.SimpleNamespace(cuda=types.SimpleNamespace(is_available=lambda: False), float16="f16", float32="f32")
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(
+        sys.modules, "transformers",
+        types.SimpleNamespace(AutoTokenizer=loader(_Model), AutoModelForCausalLM=loader(_Model)),
+    )
+    monkeypatch.setitem(sys.modules, "peft", types.SimpleNamespace(PeftModel=loader(_PeftModel)))
+    for d in ("base", "lora"):
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "model.safetensors").write_bytes(safetensors_bytes())
+    advisor = LocalHfAdvisor(tmp_path / "base", tmp_path / "lora" if lora else None)
+    adapter_states: list[bool] = []
+
+    def recording_generate(prompt, max_new_tokens):
+        adapter_states.append(advisor._model.adapter_enabled)
+        if generate is not None:
+            return generate(prompt, max_new_tokens)
+        return '{"decision": "PAUSE", "rationale": "prudence"}'
+
+    monkeypatch.setattr(advisor, "generate", recording_generate)
+    return advisor, adapter_states
+
+
+def test_the_report_is_written_with_the_lora_adapter_disabled(tmp_path, monkeypatch):
+    """La LoRA, apprise sur des réponses canary courtes, appauvrit la rédaction : le rapport s'en passe."""
+    advisor, states = fake_hf_advisor(tmp_path, monkeypatch, lora=True)
+    advisor.write_report(report_ctx())
+    assert states == [False]
+    assert advisor._model.adapter_enabled is True  # adaptateur réactivé après le rapport
+
+
+def test_the_canary_advice_keeps_the_lora_adapter(tmp_path, monkeypatch):
+    advisor, states = fake_hf_advisor(tmp_path, monkeypatch, lora=True)
+    advisor.advise_canary(ctx())
+    advisor.write_report(report_ctx())
+    advisor.advise_canary(ctx())
+    assert states == [True, False, True]
+
+
+def test_without_lora_the_report_uses_the_base_model_unchanged(tmp_path, monkeypatch):
+    """Sans adaptateur, aucun ``disable_adapter`` n'est appelé (le modèle de base n'en a pas)."""
+    advisor, states = fake_hf_advisor(tmp_path, monkeypatch, lora=False)
+    advisor.write_report(report_ctx())
+    assert states == [True]
+
+
+def test_the_adapter_is_re_enabled_when_the_report_generation_fails(tmp_path, monkeypatch):
+    def failing(prompt, max_new_tokens):
+        raise RuntimeError("panne de génération")
+
+    advisor, _ = fake_hf_advisor(tmp_path, monkeypatch, lora=True, generate=failing)
+    with pytest.raises(RuntimeError):
+        advisor.write_report(report_ctx())
+    assert advisor._model.adapter_enabled is True
+
+
+def test_a_concurrent_canary_advice_never_runs_while_the_adapter_is_disabled(tmp_path, monkeypatch):
+    """Revues (MEDIUM) : sans ``GuardedAdvisor``, deux threads sur le même adaptateur restent sérialisés."""
+    report_started = threading.Event()
+    release_report = threading.Event()
+
+    def slow_report_then_json(prompt, max_new_tokens):
+        if not report_started.is_set():
+            report_started.set()
+            assert release_report.wait(5)
+        return '{"decision": "PAUSE", "rationale": "prudence"}'
+
+    advisor, states = fake_hf_advisor(tmp_path, monkeypatch, lora=True, generate=slow_report_then_json)
+    report = threading.Thread(target=advisor.write_report, args=(report_ctx(),))
+    report.start()
+    assert report_started.wait(5)
+    canary = threading.Thread(target=advisor.advise_canary, args=(ctx(),))
+    canary.start()
+    canary.join(0.2)
+    assert canary.is_alive()  # attend la fin du rapport au lieu de tourner sans LoRA
+    release_report.set()
+    report.join(5)
+    canary.join(5)
+    assert states == [False, True]

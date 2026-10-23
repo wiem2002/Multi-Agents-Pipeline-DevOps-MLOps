@@ -9,6 +9,8 @@ sur la décision déterministe).
 
 from __future__ import annotations
 
+import contextlib
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -77,6 +79,9 @@ class LocalHfAdvisor:
             ensure_safetensors_only(adapter_dir)
             model = PeftModel.from_pretrained(model, str(adapter_dir), use_safetensors=True, local_files_only=True)
         self._model = model.to(self._device).eval()
+        self._has_adapter = adapter_dir is not None
+        # disable_adapter() modifie le modèle partagé : un seul appel à la fois, même sans GuardedAdvisor.
+        self._lock = threading.Lock()
         self._max_new_tokens = max_new_tokens
         self._report_tokens = report_tokens
 
@@ -96,10 +101,16 @@ class LocalHfAdvisor:
         return self._tokenizer.decode(output[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
 
     def advise_canary(self, ctx: CanaryContext) -> CanaryAdvice:
-        advice = parse_canary_advice(self.generate(canary_prompt(ctx), self._max_new_tokens))
+        with self._lock:
+            raw = self.generate(canary_prompt(ctx), self._max_new_tokens)
+        advice = parse_canary_advice(raw)
         if advice is None:
             raise ValueError("sortie du LLM invalide : décision déterministe appliquée")
         return advice
 
     def write_report(self, ctx: ReportContext) -> str:
-        return self.generate(report_prompt(ctx), self._report_tokens)
+        """Rapport rédigé par le modèle de base : la LoRA, apprise sur des réponses canary courtes, appauvrit
+        la rédaction (« Prudence : OK » répété, D-040) ; elle est désactivée le temps du rapport seulement."""
+        base_model = self._model.disable_adapter() if self._has_adapter else contextlib.nullcontext()
+        with self._lock, base_model:
+            return self.generate(report_prompt(ctx), self._report_tokens)

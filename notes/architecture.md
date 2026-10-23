@@ -743,13 +743,15 @@ D:\A5\
 
 ## 20. Checklist « prêt pour le prototype »
 
-- [ ] A5 ne fait ni diagnostic, ni scoring de risque, ni approbation
-- [ ] Aucune recommandation n'est exécutée sans `ApprovedAction` authentifiée et bornée
-- [ ] Idempotence, timeouts incertains, version cible et rollback décrits **et testés**
-- [ ] Outputs avec preuves, états et horodatages exploitables pour l'audit
-- [ ] Deux démos locales reproductibles (D1, D2) avec tests Pytest
-- [ ] Seulement des jeux de test fictifs et des infrastructures sandbox
-- [ ] Résultats simulés/non exécutés **jamais** présentés comme mesures réelles
-- [ ] Statuts « propositions » (S06–S10, Backups) annoncés comme tels
+*Cochée le 2026-10-19 (D-042), preuves sur mocks.*
+
+- [x] A5 ne fait ni diagnostic, ni scoring de risque, ni approbation — EV-031/032 ; le LLM ne peut que mettre en pause (EV-038)
+- [x] Aucune recommandation n'est exécutée sans `ApprovedAction` authentifiée et bornée — EV-002..006, 032 (Policy simulée)
+- [x] Idempotence, timeouts incertains, version cible et rollback décrits **et testés** — EV-007..013, 020, 021 (sur mocks)
+- [x] Outputs avec preuves, états et horodatages exploitables pour l'audit — EV-028..030 (reçu minimal)
+- [x] Deux démos locales reproductibles (D1, D2) avec tests Pytest — D1 9/9, D2 6/6 (+ D3)
+- [x] Seulement des jeux de test fictifs et des infrastructures sandbox — mocks seulement ; aucun cluster
+- [x] Résultats simulés/non exécutés **jamais** présentés comme mesures réelles — statuts SIMULÉ / ÉVALUÉ de [[evals]]
+- [x] Statuts « propositions » (S06–S10, Backups) annoncés comme tels — acceptés par l'utilisateur le 2026-10-19 (D-042) ; validation équipe/enseignante non consignée
 
 **Conclusion :** A5 transforme une autorisation limitée en intervention observable et contrôlée. Un bon prototype doit prouver autant son **refus des actions invalides** que sa capacité à **exécuter et vérifier** une remédiation sûre.

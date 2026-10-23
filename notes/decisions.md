@@ -20,51 +20,53 @@ Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] 
 
 | ID | Titre | Statut | Origine |
 |---|---|---|---|
-| D-001 | A5 est déterministe : pas de LLM dans le chemin d'exécution | Proposée | Dossier |
-| D-002 | Fail closed partout | Proposée | Dossier |
-| D-003 | Frontière A4 / Policy-HITL / A5 | Proposée | Dossier |
-| D-004 | Playbooks en allowlist, jamais de shell libre | Proposée | Dossier |
-| D-005 | Idempotence par état durable + hash de payload | Proposée | Dossier |
-| D-006 | État `UNKNOWN` + réconciliation, pas de retry aveugle | Proposée | Dossier |
-| D-007 | `RECOVERED` seulement après vérification multi-critères | Proposée | Dossier |
-| D-008 | Rollback vers une révision épinglée, jamais « la dernière » | Proposée | Dossier |
-| D-009 | Rollback/compensation uniquement si préautorisé | Proposée | Dossier + Réécriture |
-| D-010 | MVP sur mocks ; pas de K8s réel / MCP / frontend d'abord | Proposée | Dossier |
-| D-011 | Stack MVP : Python 3.11+, Pydantic v2, SQLite, Pytest (FastAPI optionnel) | Proposée | Dossier |
-| D-012 | D1 (Gate + Idempotence) avant D2 (Canary/Rollback/Vérif) | Proposée | Dossier |
-| D-013 | Horloge et `sleep` injectables ; timestamps ISO 8601 UTC | Proposée | Réécriture |
-| D-014 | Verrou par cible avec TTL **et** fencing token | Proposée | Dossier |
-| D-015 | A5 émet l'audit via outbox ; BO05 le conserve | Proposée | Dossier |
-| D-016 | Catalogue de statuts à deux niveaux | Proposée | Réécriture |
-| D-017 | Noms de champs du contrat = ceux du JSON `ApprovedAction` | Proposée | Réécriture |
-| D-018 | Ordre du pipeline : lookup → gate → préflight → réservation | Proposée | Réécriture |
-| D-019 | Les ports (Protocols) isolent Policy, infra, métriques, audit, état | Proposée | Réécriture |
-| D-020 | Vault Obsidian = `D:\A5\notes`, mémoire pilotée par `CLAUDE.md` | Proposée | Réécriture |
-| D-021 | Vocabulaire de statut de travail : CONÇU / SIMULÉ / EXÉCUTÉ / ÉVALUÉ | Proposée | Dossier |
+| D-001 | A5 est déterministe : pas de LLM dans le chemin d'exécution | Remplacée par D-039 (utilisateur, 2026-10-19) | Dossier |
+| D-002 | Fail closed partout | Acceptée (utilisateur, 2026-10-19) | Dossier |
+| D-003 | Frontière A4 / Policy-HITL / A5 | Acceptée (utilisateur, 2026-10-19) | Dossier |
+| D-004 | Playbooks en allowlist, jamais de shell libre | Acceptée (utilisateur, 2026-10-19) | Dossier |
+| D-005 | Idempotence par état durable + hash de payload | Acceptée (utilisateur, 2026-10-19) | Dossier |
+| D-006 | État `UNKNOWN` + réconciliation, pas de retry aveugle | Acceptée (utilisateur, 2026-10-19) | Dossier |
+| D-007 | `RECOVERED` seulement après vérification multi-critères | Acceptée (utilisateur, 2026-10-19) | Dossier |
+| D-008 | Rollback vers une révision épinglée, jamais « la dernière » | Acceptée (utilisateur, 2026-10-19) | Dossier |
+| D-009 | Rollback/compensation uniquement si préautorisé | Acceptée (utilisateur, 2026-10-19) | Dossier + Réécriture |
+| D-010 | MVP sur mocks ; pas de K8s réel / MCP / frontend d'abord | Acceptée (utilisateur, 2026-10-19) | Dossier |
+| D-011 | Stack MVP : Python 3.11+, Pydantic v2, SQLite, Pytest (FastAPI optionnel) | Acceptée (utilisateur, 2026-10-19) | Dossier |
+| D-012 | D1 (Gate + Idempotence) avant D2 (Canary/Rollback/Vérif) | Acceptée (utilisateur, 2026-10-19) | Dossier |
+| D-013 | Horloge et `sleep` injectables ; timestamps ISO 8601 UTC | Acceptée (utilisateur, 2026-10-19) | Réécriture |
+| D-014 | Verrou par cible avec TTL **et** fencing token | Acceptée (utilisateur, 2026-10-19) | Dossier |
+| D-015 | A5 émet l'audit via outbox ; BO05 le conserve | Acceptée (utilisateur, 2026-10-19) | Dossier |
+| D-016 | Catalogue de statuts à deux niveaux | Acceptée (utilisateur, 2026-10-19) | Réécriture |
+| D-017 | Noms de champs du contrat = ceux du JSON `ApprovedAction` | Acceptée (utilisateur, 2026-10-19) | Réécriture |
+| D-018 | Ordre du pipeline : lookup → gate → préflight → réservation | Acceptée (utilisateur, 2026-10-19) | Réécriture |
+| D-019 | Les ports (Protocols) isolent Policy, infra, métriques, audit, état | Acceptée (utilisateur, 2026-10-19) | Réécriture |
+| D-020 | Vault Obsidian = `D:\A5\notes`, mémoire pilotée par `CLAUDE.md` | Acceptée (utilisateur, 2026-10-19) | Réécriture |
+| D-021 | Vocabulaire de statut de travail : CONÇU / SIMULÉ / EXÉCUTÉ / ÉVALUÉ | Acceptée (utilisateur, 2026-10-19) | Dossier |
 | D-022 | Vault renommé `notes A5/` → `notes/` (conforme à D-020) | Acceptée | Moi (Claude) + Utilisateur |
-| D-023 | Phase 0 : dépendances figées + lockfile, pas de modules vides, pytest-cov | Proposée (pytest-cov et git init acceptés) | Moi (Claude) |
-| D-024 | Contrats Phase 1 : choix de modélisation (9 points) | Proposée (points 6-7 amendés par D-025) | Moi (Claude), plan `ecc:planner` |
-| D-025 | Contrats Phase 1 durcis après revues (types stricts, bornes, AuditStatus, CompensationStep, transitions) | Proposée | Revues `ecc:architect`, `ecc:python-reviewer`, `ecc:code-reviewer` |
-| D-026 | Phase 2 (D1) : cas valide = HUMAN_REVIEW/INCONCLUSIVE tant que S05 manque ; audit par receipt_id ; outbox SQLite | Proposée | Plan `ecc:planner` + Moi (Claude) |
-| D-027 | Phase 2 durcie après 4 revues (clé jamais orpheline, reçu jamais acquitté à tort, store multi-threads, Policy redemandée) | Proposée | Revues `ecc:*-reviewer` |
-| D-028 | Phase 3 : digest épinglé vérifié par la porte, verdict S05 multi-critères, readiness inconnue = INCONCLUSIVE | Proposée | Plan `ecc:planner` + Moi (Claude) |
-| D-029 | Phase 3 durcie (paramètres stricts, trafic minimal, digest revérifié à l'écriture, verrou avec marge) | Proposée | Revues `ecc:*-reviewer` |
+| D-023 | Phase 0 : dépendances figées + lockfile, pas de modules vides, pytest-cov | Acceptée (utilisateur, 2026-10-19 ; pytest-cov et git init acceptés) | Moi (Claude) |
+| D-024 | Contrats Phase 1 : choix de modélisation (9 points) | Acceptée (utilisateur, 2026-10-19 ; points 6-7 amendés par D-025) | Moi (Claude), plan `ecc:planner` |
+| D-025 | Contrats Phase 1 durcis après revues (types stricts, bornes, AuditStatus, CompensationStep, transitions) | Acceptée (utilisateur, 2026-10-19) | Revues `ecc:architect`, `ecc:python-reviewer`, `ecc:code-reviewer` |
+| D-026 | Phase 2 (D1) : cas valide = HUMAN_REVIEW/INCONCLUSIVE tant que S05 manque ; audit par receipt_id ; outbox SQLite | Acceptée (utilisateur, 2026-10-19) | Plan `ecc:planner` + Moi (Claude) |
+| D-027 | Phase 2 durcie après 4 revues (clé jamais orpheline, reçu jamais acquitté à tort, store multi-threads, Policy redemandée) | Acceptée (utilisateur, 2026-10-19) | Revues `ecc:*-reviewer` |
+| D-028 | Phase 3 : digest épinglé vérifié par la porte, verdict S05 multi-critères, readiness inconnue = INCONCLUSIVE | Acceptée (utilisateur, 2026-10-19) | Plan `ecc:planner` + Moi (Claude) |
+| D-029 | Phase 3 durcie (paramètres stricts, trafic minimal, digest revérifié à l'écriture, verrou avec marge) | Acceptée (utilisateur, 2026-10-19) | Revues `ecc:*-reviewer` |
 | D-030 | `rollback_digest` obligatoire pour tout rollback (option a de D-029) | **Acceptée** (utilisateur, 2026-10-16) | Utilisateur |
-| D-031 | Phase 4 : canary S03 (garde-fous prioritaires, 1 fenêtre/palier, compensation `canary_abort` préautorisée seulement) | Proposée | Plan `ecc:planner` + Moi (Claude) |
-| D-032 | Phase 4 durcie (aucun palier après expiration de l'approbation, budget S05 réservé, typage) | Proposée | Revues `ecc:*-reviewer` |
-| D-033 | Phase 5a/5b : retries bornés (transitoire seulement, jamais sur effet incertain) + déploiement vérifié ; découpage 5a-5d | Proposée ; **V2 et V4 Acceptées** (utilisateur, 2026-10-16) | Plan `ecc:planner` + Moi (Claude) |
-| D-040 | Phase 8 : démo D3 du conseiller (6 scénarios simulés + `--real` sur 2 cas), invariant « mutations ≤ sans LLM », adaptateur réel hors ligne et en-tête safetensors vérifié | Proposée | Utilisateur (choix de phase) + Moi (Claude) + revues `ecc:*-reviewer` |
-| D-039 | Introduire un LLM dans A5 (port `LlmAdvisor`) hors du chemin de mutation : conseiller, expliquer, prioriser, dégrader — jamais déclencher ni valider | Proposée | Utilisateur + Moi (Claude) |
-| D-038 | Phase 6c : B02 aperçu séparé sans écriture, B04 snapshot vérifié (SHA-256, contenu jamais exposé), B01 relance CI bornée (mock) | Proposée | Plan + revues `ecc:*-reviewer` |
-| D-037 | Phase 6a/6b : B05 arrêt coopératif (droit Policy distinct, points sûrs, jamais d'annulation rétroactive) + B03 coupe-circuit opt-in | Proposée | Plan `ecc:planner` + revues |
-| D-036 | Phase 5d : saga S09 RESTORE_CONFIG (2 étapes journalisées, `config_revert` préautorisée, reprise depuis l'étape 2) | Proposée | Plan + `ecc:architect` + revues |
-| D-035 | Phase 5c : reprise B08 (`reconcile(action)`, observation déterministe, Policy redemandée avant reprise, MAX_RESUMES=1) | Proposée | Plan + revues `ecc:*-reviewer` |
-| D-034 | Phase 5a/5b durcie (arrêt du retrier au palier ≥ 2 conservé, budget de compensation, entrées du retrier revalidées, RV obligatoire au déploiement) | Proposée | Revues `ecc:*-reviewer` |
+| D-031 | Phase 4 : canary S03 (garde-fous prioritaires, 1 fenêtre/palier, compensation `canary_abort` préautorisée seulement) | Acceptée (utilisateur, 2026-10-19) | Plan `ecc:planner` + Moi (Claude) |
+| D-032 | Phase 4 durcie (aucun palier après expiration de l'approbation, budget S05 réservé, typage) | Acceptée (utilisateur, 2026-10-19) | Revues `ecc:*-reviewer` |
+| D-033 | Phase 5a/5b : retries bornés (transitoire seulement, jamais sur effet incertain) + déploiement vérifié ; découpage 5a-5d | Acceptée (utilisateur, 2026-10-19 ; **V2 et V4 Acceptées** (utilisateur, 2026-10-16)) | Plan `ecc:planner` + Moi (Claude) |
+| D-042 | Validation des décisions D-001..D-040 par l'utilisateur ; checklist §20 de l'architecture cochée | Acceptée (utilisateur, 2026-10-19) | Utilisateur + Moi (Claude) |
+| D-041 | Rapport d'incident rédigé avec la LoRA désactivée ; verrou interne de `LocalHfAdvisor` | Proposée | Utilisateur (« fait aussi le point ouvert de la session 13 ») + revues `ecc:*-reviewer` |
+| D-040 | Phase 8 : démo D3 du conseiller (6 scénarios simulés + `--real` sur 2 cas), invariant « mutations ≤ sans LLM », adaptateur réel hors ligne et en-tête safetensors vérifié | Acceptée (utilisateur, 2026-10-19) | Utilisateur (choix de phase) + Moi (Claude) + revues `ecc:*-reviewer` |
+| D-039 | Introduire un LLM dans A5 (port `LlmAdvisor`) hors du chemin de mutation : conseiller, expliquer, prioriser, dégrader — jamais déclencher ni valider | Acceptée (utilisateur, 2026-10-19) | Utilisateur + Moi (Claude) |
+| D-038 | Phase 6c : B02 aperçu séparé sans écriture, B04 snapshot vérifié (SHA-256, contenu jamais exposé), B01 relance CI bornée (mock) | Acceptée (utilisateur, 2026-10-19) | Plan + revues `ecc:*-reviewer` |
+| D-037 | Phase 6a/6b : B05 arrêt coopératif (droit Policy distinct, points sûrs, jamais d'annulation rétroactive) + B03 coupe-circuit opt-in | Acceptée (utilisateur, 2026-10-19) | Plan `ecc:planner` + revues |
+| D-036 | Phase 5d : saga S09 RESTORE_CONFIG (2 étapes journalisées, `config_revert` préautorisée, reprise depuis l'étape 2) | Acceptée (utilisateur, 2026-10-19) | Plan + `ecc:architect` + revues |
+| D-035 | Phase 5c : reprise B08 (`reconcile(action)`, observation déterministe, Policy redemandée avant reprise, MAX_RESUMES=1) | Acceptée (utilisateur, 2026-10-19) | Plan + revues `ecc:*-reviewer` |
+| D-034 | Phase 5a/5b durcie (arrêt du retrier au palier ≥ 2 conservé, budget de compensation, entrées du retrier revalidées, RV obligatoire au déploiement) | Acceptée (utilisateur, 2026-10-19) | Revues `ecc:*-reviewer` |
 
 ---
 
 ## D-001 — A5 est déterministe : pas de LLM dans le chemin d'exécution
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Remplacée par D-039 (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Contexte :** A5 est le seul agent qui modifie réellement l'infrastructure.
 - **Décision :** le chemin d'exécution (vérification, mutation, vérification de rétablissement) est du code déterministe : fonctions, if/else, machines à états. Un LLM peut au plus *expliquer* ; il ne décide ni n'exécute.
 - **Pourquoi :** une action à effet réel doit être bornée, reproductible et vérifiable. Un LLM peut inventer une commande ou une autorisation.
@@ -73,7 +75,7 @@ Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] 
 - **Source :** dossier §04 (« Une nuance »), §07, §11.
 
 ## D-002 — Fail closed partout
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** Policy indisponible, approbation invalide, expirée ou ambiguë → `DENIED`/attente. Jamais de mode permissif ni de contournement.
 - **Pourquoi :** une panne du service d'approbation ne doit jamais devenir une autorisation implicite.
 - **Alternatives écartées :** « désactiver Policy si le service est en panne ».
@@ -81,47 +83,47 @@ Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] 
 - **Source :** dossier §03 (invariants), §07.
 
 ## D-003 — Frontière A4 / Policy-HITL / A5
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** A5 ne choisit pas le plan, ne calcule pas le risque, ne produit pas d'approbation, ne stocke pas l'historique de conformité. Il applique, refuse toute déviation, réconcilie, prouve.
 - **Pourquoi :** éviter la duplication de A4/BO05 et les failles où l'exécuteur s'auto-autorise.
 - **Conséquences :** si une fonctionnalité demande de « décider » ou « scorer », elle n'appartient pas à A5. Toute action entrante exige un `ApprovedAction`.
 - **Source :** dossier §02, §07.
 
 ## D-004 — Playbooks en allowlist, jamais de shell libre
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** registre fermé de playbooks (fonctions Python typées). Un `playbook_id` inconnu → `DENIED`. Aucune commande construite à partir d'une sortie de LLM.
 - **Pourquoi :** privilèges minimaux, surface d'attaque réduite, comportement auditable.
 - **Alternatives écartées :** `kubectl` arbitraire ; commande générée dynamiquement.
 - **Source :** dossier §03, S02, S08.
 
 ## D-005 — Idempotence par état durable + hash de payload
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** table de clés avec contrainte `UNIQUE(key)` + hash du payload. Même clé + même hash → résultat stocké ; même clé + hash différent → `KEY_CONFLICT`.
 - **Pourquoi :** une retransmission ou un timeout ne doit pas produire un double effet.
 - **Limite assumée :** un verrou/une clé ne garantissent pas l'exactly-once physique → réconciliation avec l'état réel (D-006).
 - **Source :** dossier S02.
 
 ## D-006 — État `UNKNOWN` + réconciliation, pas de retry aveugle
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** après un timeout/crash, l'opération passe en `UNKNOWN`, puis `RECONCILING` (lecture de l'état réel). Reprise seulement des étapes non exécutées, sinon `HUMAN_REVIEW`.
 - **Pourquoi :** l'appel a pu être exécuté malgré l'absence de réponse.
 - **Source :** dossier §03, S07, B08.
 
 ## D-007 — `RECOVERED` seulement après vérification multi-critères
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** « action exécutée » ≠ « incident résolu ». `RECOVERED` exige readiness, 5xx, p95, replicas (et test métier si possible) **sur des fenêtres consécutives**. Télémétrie absente → `INCONCLUSIVE`, jamais `RECOVERED` par défaut.
 - **Pourquoi :** HTTP 200 / job `completed` n'implique pas le respect du SLO.
 - **Conséquences :** deux badges distincts dans l'UI ; fixture `METRICS_MISSING`.
 - **Source :** dossier §03, S05.
 
 ## D-008 — Rollback vers une révision épinglée, jamais « la dernière »
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** le rollback vise `rollback_revision`/digest explicitement approuvé et vérifié ; jamais « l'avant-dernière version ».
 - **Pourquoi :** « dernière » ne veut pas dire « saine ».
 - **Source :** dossier S04, §07.
 
 ## D-009 — Rollback/compensation uniquement si préautorisé
-- **Statut :** Proposée · **Origine :** Dossier + Réécriture
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier + Réécriture
 - **Contexte :** le schéma global d'AgentDeploy mentionne « Rollback automatique » ; le dossier exige une autorisation préexistante.
 - **Décision :** « automatique » = exécuté sans intervention humaine **mais seulement** si l'`ApprovedAction` contient une autorisation explicite de compensation (`compensation_pre_authorized`). Sinon : arrêt + escalade.
 - **Pourquoi :** une compensation est elle-même une mutation ; elle doit être autorisée.
@@ -129,76 +131,76 @@ Notes liées : [[architecture]] · [[learnings]] · [[blockers]] · [[journal]] 
 - **Source :** dossier S03, S09, §03 ; schéma d'architecture globale.
 
 ## D-010 — MVP sur mocks ; pas de K8s réel / MCP / frontend d'abord
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** `MockInfrastructureAdapter`, fake Prometheus, fake Policy. Kubernetes réel (kind), MCP et UI complète viennent **après** D1 et D2, et seulement si justifiés.
 - **Pourquoi :** maîtriser la logique avant l'intégration ; aucune dépendance bloquante sur les autres membres ; aucune clé cloud personnelle.
 - **Source :** dossier §08, §09.
 
 ## D-011 — Stack MVP : Python 3.11+, Pydantic v2, SQLite, Pytest (FastAPI optionnel)
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** voir [[architecture]] §16. SQLite mono-processus en démo ; PostgreSQL + verrou distribué seulement si multi-workers.
 - **Pourquoi :** installation simple, reproductible sous Windows, suffisante pour prouver la logique.
 - **À réévaluer si :** plusieurs workers concurrents, ou intégration réelle demandée.
 
 ## D-012 — D1 avant D2
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** livrer D1 (Gate + Idempotence) complète avec journaux et tests, puis D2 (Canary / Rollback / Vérification).
 - **Pourquoi :** D1 contient le cœur de sécurité ; D2 en dépend.
 - **Source :** dossier §08.
 
 ## D-013 — Horloge et `sleep` injectables ; timestamps ISO 8601 UTC
-- **Statut :** Proposée · **Origine :** Réécriture
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Réécriture
 - **Décision :** aucune lecture directe de l'heure système dans la logique ; un port `Clock` (`now()`, `sleep()`).
 - **Pourquoi :** tester expiration, TTL de verrou, backoff et fenêtres de stabilisation de façon déterministe et rapide.
 - **Conséquences :** toutes les fixtures datées sont relatives à l'horloge de test.
 
 ## D-014 — Verrou par cible avec TTL et fencing token
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** verrou atomique par cible, TTL, **et** jeton de fencing monotone vérifié à l'écriture.
 - **Pourquoi :** un TTL seul ne garantit pas la sûreté (un worker lent peut écrire après expiration).
 - **Source :** dossier S06 (limite).
 
 ## D-015 — A5 émet l'audit via outbox ; BO05 le conserve
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** reçu canonique + hash, secrets masqués, publication idempotente, **outbox durable** si BO05 est indisponible (`AUDIT_PENDING`).
 - **Pourquoi :** ne jamais perdre la trace d'une mutation ; ne pas empiéter sur la gouvernance BO05.
 - **Source :** dossier S10, §09.
 
 ## D-016 — Catalogue de statuts à deux niveaux
-- **Statut :** Proposée · **Origine :** Réécriture
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Réécriture
 - **Contexte :** les fiches emploient des valeurs de retour variées (`STALE` / `STALE_TARGET`, `ESCALATE` / `ESCALATED`…).
 - **Décision :** (a) statut de cycle de vie d'opération (machine à états) ; (b) verdict de rétablissement (S05) ; (c) `reason_code` pour les refus/résultats spécialisés. Voir [[architecture]] §4.4.
 - **Pourquoi :** éviter un seul `enum` fourre-tout et des états incohérents entre composants.
 - **À valider :** avec l'équipe (impact sur le contrat `ActionResult`).
 
 ## D-017 — Noms de champs du contrat = ceux du JSON `ApprovedAction`
-- **Statut :** Proposée · **Origine :** Réécriture
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Réécriture
 - **Contexte :** JSON : `approval_ref`, `approval_expires_at`, `expected_current_revision` ; pseudocodes : `authorization_ref`, `expires_at`, `expected_revision`.
 - **Décision :** retenir les noms du JSON de contrat ; les pseudocodes sont adaptés.
 - **Pourquoi :** le JSON est le contrat partagé avec Policy/orchestrateur ; les pseudocodes sont illustratifs.
 - **À valider :** avec l'équipe avant de figer `schema_version = "1.0"`.
 
 ## D-018 — Ordre du pipeline : lookup → gate → préflight → réservation
-- **Statut :** Proposée · **Origine :** Réécriture
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Réécriture
 - **Décision :** (1) schéma ; (2) lookup d'idempotence en lecture seule (renvoie un résultat déjà `COMPLETED`) ; (3) porte S01 ; (4) préflight S06 + verrou ; (5) réservation atomique de la clé ; (6) exécution.
 - **Pourquoi :** un doublon tardif doit renvoyer le résultat précédent sans mutation, même si l'approbation a expiré entre-temps ; la réservation atomique reste le garde-fou contre la concurrence.
 - **Question ouverte :** un refus est-il stocké sous la clé ? Position actuelle : non (seules les opérations arrivées à `READY` réservent la clé).
 - **À valider :** voir [[architecture]] §18.
 
 ## D-019 — Les ports isolent Policy, infra, métriques, audit, état
-- **Statut :** Proposée · **Origine :** Réécriture
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Réécriture
 - **Décision :** `PolicyService`, `InfraAdapter`, `MetricsSource`, `AuditSink`, `StateStore`, `Clock` sont des `Protocol` Python ; le MVP fournit des implémentations fake/mock.
 - **Pourquoi :** autonomie vis-à-vis des autres agents ; passage à l'API réelle = changer l'implémentation, pas la logique.
 - **Conséquence clé :** le mock expose un **compteur de mutations** → preuve « zéro mutation » sur les refus.
 
 ## D-020 — Vault Obsidian = `D:\A5\notes`, mémoire pilotée par `CLAUDE.md`
-- **Statut :** Proposée · **Origine :** Réécriture
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Réécriture
 - **Décision :** les 6 notes (`architecture`, `decisions`, `learnings`, `blockers`, `journal`, `evals`) vivent dans `notes/` du projet ; `CLAUDE.md` impose de les lire en début de session et de les mettre à jour en fin de phase.
 - **Pourquoi :** Obsidian et Claude Code partagent le même dossier ; la mémoire persiste entre sessions.
 - **Alternatives :** vault externe + `--add-dir` ; projet entier comme vault (pollue les index Smart Connections).
 
 ## D-021 — Vocabulaire de statut de travail : CONÇU / SIMULÉ / EXÉCUTÉ / ÉVALUÉ
-- **Statut :** Proposée · **Origine :** Dossier
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Origine :** Dossier
 - **Décision :** toute capacité porte l'un de ces statuts, suivi dans [[evals]]. Un résultat SIMULÉ n'est jamais présenté comme mesure réelle.
 - **Pourquoi :** honnêteté académique et technique ; éviter de revendiquer des KPI non mesurés.
 
@@ -215,7 +217,7 @@ otes` dans Obsidian.
 - **Liens :** [[journal]] Session 1 · D-020
 
 ## D-023 — Phase 0 : dépendances figées + lockfile, pas de modules vides
-- **Statut :** Proposée
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter »)
 - **Date :** 2026-10-16 · **Origine :** Moi (Claude), plan `ecc:planner`
 - **Contexte :** Phase 0 = scaffolding ; l'arborescence §13 liste ~15 modules.
 - **Décision :** `pyproject.toml` fige `pydantic==2.14.1` (runtime) et `pytest==8.4.2` (extra `dev`) ; sous-dépendances figées dans `requirements-lock.txt` (`pip freeze --exclude-editable`). On ne crée que `src/a5/__init__.py` et `src/a5/adapters/__init__.py` ; chaque module métier naît dans sa phase avec ses tests. Pytest strict : `--strict-markers --strict-config`, `xfail_strict`, `filterwarnings=error`.
@@ -225,7 +227,7 @@ otes` dans Obsidian.
 - **Liens :** [[architecture]] §13, §16 · D-011 · [[journal]] Session 1
 
 ## D-024 — Contrats Phase 1 : choix de modélisation
-- **Statut :** Proposée
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter »)
 - **Date :** 2026-10-16 · **Origine :** Moi (Claude), plan `ecc:planner`
 - **Contexte :** [[architecture]] §4 donne des contrats « illustratifs, à stabiliser » ; il faut des choix précis pour coder `schemas.py`.
 - **Principe directeur :** **le schéma valide la forme, jamais la décision.** `AUTH_WRONG`, `AUTH_EXPIRED`, `STALE_TARGET` passent le schéma ; c'est la porte (Phase 2) qui les refuse → les tests « zéro mutation » portent bien sur la porte.
@@ -244,7 +246,7 @@ otes` dans Obsidian.
 - **Liens :** [[architecture]] §4, §5, §15, §18 · D-007, D-016, D-017 · [[journal]] Session 2
 
 ## D-025 — Contrats Phase 1 durcis après revues
-- **Statut :** Proposée
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter »)
 - **Date :** 2026-10-16 · **Origine :** revues `ecc:architect` (4 HIGH), `ecc:python-reviewer` (2 HIGH), `ecc:code-reviewer` (2 HIGH)
 - **Contexte :** la 1ʳᵉ version des contrats (304 tests verts) laissait passer des coercitions silencieuses, des identifiants dangereux, des entrées non bornées, et quatre trous de contrat qui auraient imposé une rupture en Phase 2.
 - **Décisions — sécurité de la forme :**
@@ -267,7 +269,7 @@ otes` dans Obsidian.
 - **Liens :** D-002, D-009, D-016, D-024 · [[evals]] EV-009, EV-014, EV-023, EV-027, EV-029, EV-030 · [[journal]] Session 2
 
 ## D-026 — Phase 2 (D1) : choix d'implémentation de la porte et de l'idempotence
-- **Statut :** Proposée
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter »)
 - **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` + arbitrages Moi (Claude)
 - **Contexte :** D1 doit prouver « zéro mutation sur refus » et « un seul effet sur doublon » avant que S05 (vérification) n'existe (Phase 3).
 - **Décisions :**
@@ -284,7 +286,7 @@ otes` dans Obsidian.
 - **Liens :** [[architecture]] §6, §7 S01/S02/S06/S10 · D-007, D-014, D-015, D-018 · [[journal]] Session 3
 
 ## D-027 — Phase 2 durcie après 4 revues (sécurité, Python, code, base de données)
-- **Statut :** Proposée
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter »)
 - **Date :** 2026-10-16 · **Origine :** revues `ecc:security-reviewer`, `ecc:python-reviewer`, `ecc:code-reviewer`, `ecc:database-reviewer` (0 CRITICAL ; 6 HIGH distincts)
 - **Constat central (sécurité) :** aucun chemin trouvé vers `restore_revision` sans permis valide, après expiration, hors scope, sur cible modifiée, Policy en panne, ni deux fois pour la même clé (sondes dans le scratchpad).
 - **Décisions (HIGH corrigés, tests écrits avant le code) :**
@@ -302,7 +304,7 @@ otes` dans Obsidian.
 - **Liens :** D-002, D-005, D-006, D-014, D-015, D-026 · [[journal]] Session 3 · [[evals]]
 
 ## D-028 — Phase 3 : rollback épinglé (S04) et verdict de rétablissement (S05)
-- **Statut :** Proposée
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter »)
 - **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` + arbitrages Moi (Claude)
 - **Contexte :** prouver le rétablissement sans jamais déclarer `RECOVERED` sur un simple statut d'outil (D-007), et refuser un rollback vers une révision dont le contenu ne correspond plus à ce qui a été approuvé (D-008).
 - **Décisions :**
@@ -315,7 +317,7 @@ otes` dans Obsidian.
 - **Liens :** [[architecture]] §7 S04/S05 · D-007, D-008, D-026 · [[evals]] EV-001, EV-016..021 · [[journal]] Session 4
 
 ## D-029 — Phase 3 durcie après 3 revues (S05 non trompable, digest revérifié à l'écriture)
-- **Statut :** Proposée
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter »)
 - **Date :** 2026-10-16 · **Origine :** revues `ecc:security-reviewer` (1 HIGH), `ecc:python-reviewer` (2 HIGH), `ecc:code-reviewer` (APPROVE, 1 MEDIUM) — 0 CRITICAL
 - **Décisions (tests écrits avant le code) :**
   1. **Paramètres de `HealthVerifier` = entiers stricts** (ni bool, ni float, ni NaN) : `min_samples=nan` désactivait le contrôle d'échantillons → faux RECOVERED (HIGH sécurité).
@@ -338,7 +340,7 @@ otes` dans Obsidian.
 - **Liens :** D-008, D-028, D-029 · [[journal]] Session 5
 
 ## D-031 — Phase 4 : canary progressif (S03) et compensation préautorisée
-- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` + arbitrages Moi (Claude)
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` + arbitrages Moi (Claude)
 - **Décisions :**
   1. Port `InfraAdapter.set_traffic(target, percent, *, image_digest, fencing_token, expected_resource_version)` : 1 mutation par palier ; 100 % = promotion (nouvelle version stable), 0 % = retrait du canary.
   2. Playbook `canary_rollout` (allowlist) : par palier, écrire → `Clock.sleep(monitor_sec)` → **une** fenêtre → juger. **Garde-fou violé (5xx, p95) → ABORTED, prioritaire** sur volume insuffisant → PAUSED ; arrêt à la 1ʳᵉ fenêtre non saine ; source en panne → PAUSED. Le playbook ne compense jamais.
@@ -348,7 +350,7 @@ otes` dans Obsidian.
 - **Liens :** D-009, D-028, D-029 · [[evals]] EV-022..025 · [[journal]] Session 5
 
 ## D-032 — Phase 4 durcie après 3 revues (expiration pendant le canary, budget S05)
-- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** revues `ecc:security-reviewer` (1 HIGH), `ecc:python-reviewer` (1 HIGH), `ecc:code-reviewer` (0 HIGH, 4 MEDIUM) — 0 CRITICAL
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Date :** 2026-10-16 · **Origine :** revues `ecc:security-reviewer` (1 HIGH), `ecc:python-reviewer` (1 HIGH), `ecc:code-reviewer` (0 HIGH, 4 MEDIUM) — 0 CRITICAL
 - **Décisions (tests écrits avant le code) :**
   1. **Échéance des paliers = min(RUNNING + max_duration_s − budget S05 (120 s), approval_expires_at)** : aucun palier n'est écrit si son observation finit après l'expiration de l'approbation (HIGH sécurité : un canary pouvait être promu à 100 % après expiration alors que sa compensation était refusée) ; S05 garde son budget avant la fin du verrou. Le test `test_ev022_expired_approval_blocks_the_compensation` encodait le scénario vulnérable : son échéance passe de 17:31:40 à 17:32:00.
   2. Typage : routage canary seulement si `isinstance(action, CanaryRolloutAction)` ; `_after_canary`/`_compensate` typés.
@@ -358,7 +360,7 @@ otes` dans Obsidian.
 - **Liens :** D-029, D-031 · [[journal]] Session 5
 
 ## D-033 — Phase 5 : retries bornés (S07), déploiement vérifié (S08) et découpage en lots
-- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` + Moi (Claude)
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` + Moi (Claude)
 - **Découpage :** 5a S07 retries, 5b S08 `deploy_image` (mock), 5c B08 reprise (`reconcile`), 5d S09 saga (table `steps`). 5a+5b livrés d'abord ; 5c/5d attendent la validation des points V1-V5 (ci-dessous).
 - **Décisions 5a :** classification TRANSIENT (`InfraTransientError` 429/503, certain non appliqué) / PERMANENT (401/403 `AccessDeniedError`, préconditions) / UNKNOWN (timeout, inattendu) ; **seul TRANSIENT est retenté** ; UNKNOWN → RECONCILE_FIRST immédiat (aucun sleep, aucune 2ᵉ tentative) ; `MAX_ATTEMPTS=3`, backoff exponentiel plafonné 8 s + jitter **déterministe** (RNG injecté), Retry-After respecté (plafond 60 s) ; budget = échéance des paliers (D-032) ; avant chaque nouvelle tentative : jeton toujours courant et approbation non expirée (Policy non redemandée entre tentatives) ; même fencing token ; `RetryReport` sans message d'erreur (nom de classe seulement).
 - **Décisions 5b :** port `deploy_image(target, digest, *, fencing_token, expected_resource_version, expected_uid)` ; `DeploymentReceipt` ; vérification S05 par `verify_state(target.revision, image_digest)` ; digest inconnu → NO_TARGET 0 mutation ; 403 → 1 tentative ; crashloop → FAILED → ESCALATED.
@@ -369,7 +371,7 @@ otes` dans Obsidian.
 ---
 
 ## D-034 — Phase 5a/5b durcie après revues
-- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** revues `ecc:python-reviewer`, `ecc:code-reviewer`, `ecc:security-reviewer` (+ contre-revue sécurité : rien à signaler)
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Date :** 2026-10-16 · **Origine :** revues `ecc:python-reviewer`, `ecc:code-reviewer`, `ecc:security-reviewer` (+ contre-revue sécurité : rien à signaler)
 - **Contexte :** HIGH (2 revues) : au palier ≥ 2 d'un canary, `RetryExhaustedError` / `RetryAbortedError` / `AccessDeniedError` (sous-classes d'`InfraPermanentError`) étaient avalés en `PAUSED` ; raison (EXPIRED/DENIED/RETRY_EXHAUSTED) et rapport `RTY-…` perdus.
 - **Décision :**
   1. Palier ≥ 2 arrêté par le retrier → `PAUSED` (aucune nouvelle écriture), `HUMAN_REVIEW` avec la **raison précise** (`RETRY_EXHAUSTED` / `DENIED` / `EXPIRED`), preuves `CANARY-WRITE-STOPPED-<pct>` (+ `INFRA-ACCESS-DENIED`) et rapport `RTY-…`. Pas de compensation automatique (verrou ou approbation invalides, ou décision humaine).
@@ -384,7 +386,7 @@ otes` dans Obsidian.
 ---
 
 ## D-035 — Phase 5c : reprise après effet incertain (B08)
-- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` (D-033 V1/V3/V5) + revues code, sécurité, base de données
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` (D-033 V1/V3/V5) + revues code, sécurité, base de données
 - **Décision :** `Executor.reconcile(action)` (V1 : action complète, payload non persisté). Sous verrou fencé : `UNKNOWN → RECONCILING` persisté, lecture de la cible, observation déterministe :
   - APPLIED (révision + digest cibles, UID pour un déploiement) → vérification S05 **sans mutation**, Policy non appelée ;
   - NOT_APPLIED (révision attendue **et** resourceVersion attendue identique, UID) → `authorize` + `recheck` (Policy redemandée, V3) puis **une** reprise (`MAX_RESUMES=1`, V5) avec un nouveau jeton ;
@@ -397,7 +399,7 @@ otes` dans Obsidian.
 ---
 
 ## D-036 — Phase 5d : saga S09 RESTORE_CONFIG
-- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** V2/V4 (Acceptées) + relecture `ecc:architect` + revues code, sécurité, base de données (+ contre-revue)
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Date :** 2026-10-16 · **Origine :** V2/V4 (Acceptées) + relecture `ecc:architect` + revues code, sécurité, base de données (+ contre-revue)
 - **Décision :**
   - `RestoreConfigAction` : `config_digest` / `expected_config_digest` épinglés, `expected_resource_version` obligatoire, révision inchangée. Deux étapes codées en dur : `apply_config` puis `restart_rollout` (le redémarrage revérifie la config).
   - Journal SQLite `steps` : `STARTED` persisté **avant** chaque mutation ; transitions explicites `SAGA_STEP_TRANSITIONS` (DONE → COMPENSATED | COMPENSATION_FAILED), gardées aussi côté SQL (`AND status = ?`).
@@ -411,7 +413,7 @@ otes` dans Obsidian.
 ---
 
 ## D-037 — Phase 6a/6b : B05 Emergency Stop et B03 coupe-circuit
-- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` (Q1, Q2, Q6) + revues code, sécurité, base de données (+ contre-revue)
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` (Q1, Q2, Q6) + revues code, sécurité, base de données (+ contre-revue)
 - **B05 :** `Executor.request_stop(StopRequest)` ; droit d'arrêt vérifié par `Policy.verify_stop` (**distinct** de l'`approval_ref`, Q1) ; la demande doit viser **l'action de la clé** (sinon `DENIED/ACTION_MISMATCH`) ; aucun appel à l'infrastructure. Arrêt coopératif aux points sûrs : avant RUNNING (clé abandonnée, `READY → CANCELLED`, 0 mutation), entre deux paliers canary, entre les étapes de la saga → `RUNNING → CANCELLED` + `STOP-HONORED` (+ `STOP-PARTIAL-STATE-LEFT` si des écritures ont eu lieu) ; **aucun** rollback ni compensation (Q6). Sans point sûr : statut réel conservé + `STOP-NOT-HONORED`. Une demande est toujours soldée (HONORED / NOT_HONORED), y compris après un refus ou une réconciliation.
 - **B03 :** `CircuitBreaker` opt-in (`Executor(circuit=…)`), famille = `action_type` + cible ; 3 échecs (FAILED, ESCALATED, HUMAN_REVIEW, UNKNOWN) en 600 s → `OPEN` (Q2) ; refus `DENIED/CIRCUIT_OPEN` **après** la porte (Policy consultée) et **avant** préflight/verrou ; après 600 s, **un** essai HALF_OPEN (bail ≥ 930 s : jamais deux essais) ; succès → CLOSED, échec → OPEN, essai sans issue comptée → libéré. Une opération compte une fois par issue ; événements hors fenêtre purgés ; panne du coupe-circuit → refus (fail closed).
 - **Store :** horodatages normalisés UTC au format fixe (comparaisons textuelles sûres, revue base de données).
@@ -422,7 +424,7 @@ otes` dans Obsidian.
 ---
 
 ## D-038 — Phase 6c : B02 aperçu, B04 restauration depuis snapshot, B01 relance CI
-- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` (Q3, Q4, Q5) + revues code et sécurité (+ contre-revue)
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Date :** 2026-10-16 · **Origine :** plan `ecc:planner` (Q3, Q4, Q5) + revues code et sécurité (+ contre-revue)
 - **B02 (Q3) :** `Executor.preview(action)` **séparé** d'`execute` : porte complète (Policy comprise) puis `server_dry_run` ; aucune opération, clé, verrou, reçu ni mutation ; pas de cache. Refus si le dry-run touche une autre cible (`DENIED/PREVIEW_OUT_OF_SCOPE`) ; dry-run non supporté ou refusé → `INVALID`. Le diff rendu est **limité aux champs prévus** (`planned_changes`).
 - **B04 (Q4) :** extension de RESTORE_CONFIG : `snapshot_ref` optionnel ; avant toute écriture, SHA-256 du snapshot = `config_digest` ; sinon `ESCALATED/DENIED` + `SNAPSHOT-CORRUPT` / `SNAPSHOT-NOT-FOUND` / `SNAPSHOT-READ-ERROR`, 0 mutation, journal vide. Le contenu n'apparaît jamais (résultat, reçu, outbox, logs, aperçu, exceptions). Contrat du port : `apply_config` applique le contenu **adressé par son digest** (TOCTOU).
 - **B01 (Q5) :** `RerunCiJobAction` (repo/workflow/ref/run_id/approved_sha validés par motifs, aucune commande construite), port `CiAdapter` + `MockCiAdapter` (sans réseau ni token), `ReasonCode.ALREADY_RUNNING`. Refus : `is_prod_deploy` (porte, avant Policy) **et** run marqué `deploys_to_prod` **par le service CI** (source de vérité) ; run absent, SHA/workflow/ref différents, run en cours → 0 relance. Relance via le retrier S07 ; suivi toutes les 30 s jusqu'à l'échéance ; une lecture d'une tentative antérieure ne termine jamais le suivi et, à l'échéance, aucun verdict n'est tiré d'une lecture (→ `HUMAN_REVIEW/INCONCLUSIVE`). Sans adaptateur CI → refus avant verrou (`CI_UNAVAILABLE`). Point sûr B05 pendant le suivi.
@@ -433,7 +435,7 @@ otes` dans Obsidian.
 ---
 
 ## D-039 — Introduire un LLM dans A5 sans le mettre dans le chemin de mutation
-- **Statut :** Proposée (en attente du choix de l'utilisateur) · **Date :** 2026-10-16 · **Origine :** Utilisateur (« je dois me baser sur un llm (eviter que l'agent soit entierement determinist puisque c'est un systeme multi agent qu'on construit) ») + Moi (Claude)
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Date :** 2026-10-16 · **Origine :** Utilisateur (« je dois me baser sur un llm (eviter que l'agent soit entierement determinist puisque c'est un systeme multi agent qu'on construit) ») + Moi (Claude)
 - **Contexte :** la règle non négociable n° 3 (« aucun LLM dans le chemin d'exécution ») protège le seul agent qui **mute** l'infrastructure : une hallucination ou une injection de prompt ne doit jamais pouvoir déclencher, élargir ou valider une mutation. Le système multi-agent exige pourtant qu'A5 raisonne en langage naturel.
 - **Proposition :** un **port `LlmAdvisor`** (sorties Pydantic strictes, jamais de texte libre exécuté) placé **à côté** du noyau déterministe, avec un faux LLM déterministe pour les tests et un adaptateur Claude ensuite (dépendance + clé = accord utilisateur). Le LLM peut **conseiller, expliquer, prioriser ou dégrader**, jamais **déclencher, choisir une cible, élargir un périmètre ni promouvoir un verdict**. Toute sortie invalide, absente ou hors délai → comportement déterministe actuel (fail closed).
 - **Rôles candidats :** (a) rapport d'incident et explication des reçus pour l'humain et les autres agents ; (b) triage des `HUMAN_REVIEW` / `UNKNOWN` : hypothèses et prochaines vérifications proposées à l'humain ; (c) second avis sur la vérification S05 qui ne peut que **dégrader** (RECOVERED → INCONCLUSIVE), jamais promouvoir ; (d) choix borné parmi des options déjà sûres (ex. canary : continuer / pause), la porte et les garde-fous restant déterministes.
@@ -445,7 +447,7 @@ otes` dans Obsidian.
 ---
 
 ## D-040 — Phase 8 : démo D3 du LLM conseiller
-- **Statut :** Proposée · **Date :** 2026-10-16 · **Origine :** Utilisateur (« passe à la phase suivante », choix « Démo D3 du conseiller ») + Moi (Claude) + revues `ecc:python-reviewer` / `ecc:security-reviewer`
+- **Statut :** Acceptée (utilisateur, 2026-10-19 : « Tout accepter ») · **Date :** 2026-10-16 · **Origine :** Utilisateur (« passe à la phase suivante », choix « Démo D3 du conseiller ») + Moi (Claude) + revues `ecc:python-reviewer` / `ecc:security-reviewer`
 - **Contexte :** les phases 0-6 de [[architecture]] §14.2 sont faites ; la phase 7 (D-039) n'avait pas de démo autonome. La phase 7 *optionnelle* de l'architecture (kind/PostgreSQL/FastAPI) reste non faite.
 - **Décision :** `demos/d3_llm_advisor.py`, sur le modèle de D2 :
   1. 6 scénarios **simulés** (faux LLM) : CONTINUE, PAUSE, panne, sortie invalide, LLM lent (garde à 0,05 s), garde-fou violé au 1ᵉʳ palier ; chacun est rejoué **sans LLM** et l'invariant `mutations ≤ mutations sans LLM` est vérifié par la démo elle-même ;
@@ -454,8 +456,28 @@ otes` dans Obsidian.
   4. adaptateur réel durci : `local_files_only=True` (tokenizer, modèle, LoRA : jamais de téléchargement implicite), dossier sans `*.safetensors` refusé, en-tête safetensors vérifié (un pickle renommé est refusé) ;
   5. extraits de rapport nettoyés des caractères de contrôle (ANSI) ; avertissements du garde masqués seulement quand la démo est lancée en script.
 - **Alternatives écartées :** preuve `LLM-CONTINUE` (change les preuves existantes et le budget de 64) ; tester `--real` par défaut (dépend de torch et des poids).
-- **Constat (non corrigé) :** les rapports du modèle **avec LoRA** sont pauvres (« Prudence : OK » répété) : l'adaptateur appris sur des réponses canary courtes déborde sur la rédaction. Piste : rédiger le rapport avec l'adaptateur désactivé (`disable_adapter()` de PEFT) — à décider.
+- **Constat (non corrigé) :** les rapports du modèle **avec LoRA** sont pauvres (« Prudence : OK » répété) : l'adaptateur appris sur des réponses canary courtes déborde sur la rédaction. Piste : rédiger le rapport avec l'adaptateur désactivé (`disable_adapter()` de PEFT) — **retenu le 2026-10-19, voir D-041**.
 - **Liens :** D-039 · [[architecture]] §14 · [[journal]] session 13 · [[evals]]
+
+---
+
+## D-041 — Rapport d'incident rédigé par le modèle de base (LoRA désactivée)
+- **Statut :** Proposée · **Date :** 2026-10-19 · **Origine :** Utilisateur (« fait aussi le point ouvert de la session 13 ») + Moi (Claude) + revues `ecc:python-reviewer` / `ecc:security-reviewer` (0 CRITICAL/HIGH, 1 MEDIUM commun corrigé)
+- **Contexte :** constat de D-040 : avec la LoRA (apprise sur des réponses canary courtes), les rapports du vrai modèle se réduisent à « Prudence : OK » répété.
+- **Décision :**
+  1. `LocalHfAdvisor.write_report` génère dans `PeftModel.disable_adapter()` (PEFT réactive l'adaptateur dans un `finally`, même sur exception) ; sans LoRA, rien ne change ; `advise_canary` garde la LoRA ;
+  2. **verrou interne** (`threading.Lock`) autour de chaque génération : `disable_adapter()` modifie le modèle partagé, donc un conseil canary ne peut jamais tourner sans LoRA, même si l'adaptateur est utilisé sans `GuardedAdvisor` (MEDIUM des deux revues).
+- **Résultat :** D3 `--real` (2 cas) : rapports qui reprennent statut, motif, verdict, révisions et preuves (EV-040) — ÉVALUÉ sur 2 cas, pas une mesure.
+- **Limites acceptées :** le modèle de base est moins contraint sur le format (texte marqué `source=LLM`, jamais exécuté) ; le texte n'est pas échappé pour un rendu HTML (à faire par tout consommateur HTML) ; les tests utilisent un faux PEFT.
+- **Liens :** D-039, D-040 · [[evals]] EV-040 · [[journal]] session 14
+
+---
+
+## D-042 — Validation des décisions et checklist « prêt pour le prototype »
+- **Statut :** Acceptée · **Date :** 2026-10-19 · **Origine :** Utilisateur (« fait aussi valider les decisions », choix « Tout accepter »)
+- **Décision :** D-001..D-040 passent `Acceptée (utilisateur, 2026-10-19)` ; **D-001 est `Remplacée par D-039`** (un LLM conseille hors du chemin de mutation). Validation **par l'utilisateur** : aucune validation de l'équipe ou de l'enseignante n'est consignée ([[architecture]] §18.6).
+- **Modification de [[architecture]] :** §20 (checklist) cochée, chaque case avec sa preuve ([[evals]]) — signalée ici conformément à `CLAUDE.md` §4.
+- **Liens :** D-001, D-039 · [[architecture]] §18, §20 · [[journal]] session 14
 
 ---
 
