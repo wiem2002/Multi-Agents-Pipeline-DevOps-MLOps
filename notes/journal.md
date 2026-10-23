@@ -20,6 +20,8 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 | # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
 |---|---|---|---|---|
+| 15 | 2026-10-23 | Préparation de la présentation (schéma + README) | `docs/pipeline.svg` + `docs/pipeline.png` ; README à jour (LLM, mémoire, actions, outils, techniques, D3) ; aucun code modifié | 2472/2472 |
+| 14 | 2026-10-19 | Notes à jour + point ouvert de D-040 (D-041, D-042) | rapport rédigé sans LoRA + verrou interne ; evals/checklist à jour ; décisions acceptées par l'utilisateur ; 2 revues (0 HIGH, 1 MEDIUM corrigé) | 2472/2472 (+2 tests réels) |
 | 13 | 2026-10-16 | 8 — Démo D3 du LLM conseiller (D-040) | 6 scénarios simulés + `--real` (2 cas, Qwen3 + LoRA) ; 2 revues (2 HIGH corrigés) ; adaptateur hors ligne + en-tête safetensors | 2467/2467 (+2 tests réels) |
 | 12 | 2026-10-16 | 7 — revue de code du commit `5a6d149` | `GuardedAdvisor` (un seul appel LLM à la fois, délai, jamais d'exception), `LLM-UNAVAILABLE` une fois, `explain()` borné, faux LLM aligné | 2434/2434 |
 | 11 | 2026-10-16 | 7 — LLM conseiller (D-039) | Qwen3-0.6B local + LoRA : pause canary bornée, rapport ; 1ᵉʳ entraînement CPU effondré, 2ᵉ sur GPU : accord 97 % | 2426/2426 (+1 test réel) |
@@ -34,6 +36,61 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 | 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
 | 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
 | 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 15 — Schéma du pipeline et README pour la présentation (2026-10-23)
+
+- **Demande :** vérifier A5 face aux 6 points de la présentation (LLM, mémoire, actions, outils, pipeline, techniques d'IA) ; puis « oui fais le schéma du pipeline et mets à jour le README ».
+- **Commit de départ :** `4842128` ; le travail de la session 14 reste non commité. Rien commité dans cette session.
+
+### Fait (faits constatés)
+- `docs/pipeline.svg` (nouveau) : les 10 étapes de [[architecture]] §6, les refus fail closed, la mémoire SQLite et les outils simulés, le LLM conseiller (conseil canary à l'étape 6, rapport via `explain(result)`, `GuardedAdvisor`). Rendu vérifié en PNG avec Edge headless ; `docs/pipeline.png` exporté en ×2 pour les slides.
+- Correction constatée en relisant le code : l'outbox d'audit est une table SQLite (`audit_outbox`) ; seul le faux BO05 écrit en JSONL (`bo05_audit.jsonl`).
+- `README.md` réécrit : schéma, tableau LLM / mémoire / actions / outils / techniques, installation du LLM (`scripts/llm/*`), `pytest -m llm`, démo D3, état par phase, extensions non prototypées (B06, B07, B09, B10), résultats EV-039/EV-040.
+- `pytest` (sortie copiée) :
+```
+TOTAL                          3105     56    714     24    98%
+Required test coverage of 80.0% reached. Total coverage: 97.85%
+2472 passed, 2 deselected in 40.41s
+```
+
+### Reste
+- Commits des sessions 14 et 15 : en attente d'accord.
+- [[architecture]] §13 (arborescence) ne liste ni `llm.py`, ni `adapters/hf_llm.py`, ni `scripts/llm/`, ni `docs/`.
+
+---
+
+## Session 14 — Notes à jour, décisions validées, rapport sans LoRA (2026-10-19)
+
+- **Demande :** « oui, ajoute l'entrée de correction maintenant » ; « oui, commit » ; « oui, mets à jour evals et la checklist et fait aussi valider les decisions , fait aussi le point ouvert de la session 13 » ; choix « Tout accepter » pour les décisions.
+- **Commits :** `4842128` (correction du journal, accord utilisateur). Le reste ci-dessous est **non commité**, sur `4842128`.
+
+### Fait (faits constatés)
+- Point ouvert de D-040 → D-041. Tests RED d'abord (`tests/test_llm_review_fixes.py`) : `2 failed, 1 passed`. GREEN : `LocalHfAdvisor.write_report` génère dans `disable_adapter()` quand une LoRA est chargée (`src/a5/adapters/hf_llm.py`).
+- Revues `ecc:python-reviewer` et `ecc:security-reviewer` : 0 CRITICAL/HIGH ; MEDIUM commun : `disable_adapter()` modifie le modèle partagé, sûr seulement grâce à `GuardedAdvisor`. Correctif en TDD (RED : `1 failed, 7 passed`) : `threading.Lock` interne autour de chaque génération, test de concurrence et test d'exception ; `nullcontext` (LOW). LOW non traités : texte non échappé pour HTML, faux PEFT dans les tests (notés dans D-041).
+- `pytest` (sortie copiée) :
+```
+TOTAL                          3105     56    714     24    98%
+Required test coverage of 80.0% reached. Total coverage: 97.85%
+2472 passed, 2 deselected in 40.67s
+```
+- `pytest -m llm` : `2 passed, 2472 deselected in 36.74s`.
+- D3 `--real` (Qwen3-0.6B + LoRA, sortie copiée, extraits) :
+```
+REAL_HEALTHY | CONTINUE (déduit) | CONTINUE | 3 | 3 | respecté | LLM
+    rapport (LLM) : Rapport d'opération : Action : ACT-009 Statut : RECOVERED Motif : aucun Verdict : RECOVERED Révision avant : rev18 Révision après : rev19 Preuves : MUT-1-5, CANARY-5, ...
+REAL_NEAR_SLO | PAUSE | PAUSE | 1 | 3 | respecté | LLM
+    rapport (LLM) : Rapport d'opération : **ACT-009** Statut : HUMAN_REVIEW Motif : PAUSED Verdict : INCONCLUSIVE Révision avant : rev18 Révision après : rev18 Preuves : MUT-1-5, CANARY-5, LLM-PAUSE, CANARY-PAUSED.
+exit=0
+```
+- Notes (script `update_notes.py` du scratchpad, L-002) : [[evals]] §1 (S07, S08, S09, B01-B05, B08, L1, D3), §2, §3 (26 EV `CONÇU` → `SIMULÉ`, EV-040 ajouté), §5, §6 ; [[decisions]] : D-001 `Remplacée par D-039`, 37 autres `Acceptée (utilisateur, 2026-10-19)`, D-041 (Proposée), D-042 ; [[architecture]] §20 cochée avec preuves (signalé dans D-042).
+- Hook GateGuard (B-003) : 5 refus de 1ʳᵉ commande / 1ʳᵉ écriture, levés en énonçant les faits demandés.
+
+### Reste
+- Commit de cette session : en attente d'accord.
+- [[architecture]] §18.5 encore marqué « Ouvert » alors que D-026 (point 4) l'a tranché : un refus n'est jamais stocké sous la clé.
+- Validation par l'équipe / l'enseignante non consignée (D-042).
 
 ---
 
