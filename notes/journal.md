@@ -39,6 +39,20 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 ---
 
+## Correction — Sessions 14 et 15 (2026-10-23)
+
+- **Objet :** les entrées « Session 15 » et « Session 14 » ci-dessous indiquent « Rien commité dans cette session », « Commit de cette session : en attente d'accord » et « Commits des sessions 14 et 15 : en attente d'accord ».
+- **Fait :** commits réalisés avec l'accord de l'utilisateur (« oui, commit »), parent `4842128`. Sortie de `git log --oneline -3` copiée :
+```
+b3170b5 docs(a5): pipeline diagram and README for the prototype presentation
+2fad7dc fix(a5): incident report generated without LoRA + internal generation lock (D-041)
+4842128 docs(notes): journal correction - phase 8 committed in 7c06340
+```
+- `2fad7dc` : `src/a5/adapters/hf_llm.py`, `tests/test_llm_review_fixes.py`, `notes/decisions.md`, `notes/evals.md`, `notes/architecture.md` (session 14). `b3170b5` : `README.md`, `docs/pipeline.svg`, `docs/pipeline.png`, `notes/journal.md` (sessions 14 et 15).
+- Aucun code modifié depuis ; aucune nouvelle exécution de `pytest` (dernier résultat : 2472 passed, 2 deselected).
+
+---
+
 ## Session 15 — Schéma du pipeline et README pour la présentation (2026-10-23)
 
 - **Demande :** vérifier A5 face aux 6 points de la présentation (LLM, mémoire, actions, outils, pipeline, techniques d'IA) ; puis « oui fais le schéma du pipeline et mets à jour le README ».
