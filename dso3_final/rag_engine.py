@@ -181,6 +181,11 @@ class MultiSourceRAG:
             "total_context_items": len(past_hits) + len(kb_hits) + len(learned_hits)
         }
 
+    def enrich_otel_anomaly(self, anomaly_dict: Dict[str, Any], top_k: int = 2) -> Dict[str, Any]:
+        """Enrichit sémantiquement une anomalie OpenTelemetry via le RAG Hybride Multi-Sources."""
+        q = f"{anomaly_dict.get('failure_type', '')} {anomaly_dict.get('message', '')} {anomaly_dict.get('rule', '')}"
+        return self.query(q, top_past=top_k, top_kb=top_k, top_learned=top_k)
+
 
 # Singleton RAG
 RAG = MultiSourceRAG()

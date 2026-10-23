@@ -120,6 +120,16 @@ def get_system_prompt(variant: str = "P3_chain_of_thought", alert_text: str = ""
     elif variant == "P3_chain_of_thought":
         examples = build_dynamic_fewshot_examples(alert_text)
         return f"{SYSTEM_ROLE}\n\n{RULES}\n\n{COT_INSTRUCTIONS}\n\n{schema_desc}\n\nRELEVANT EXAMPLES:\n{examples}"
+    elif variant == "P4_opentelemetry_observability":
+        otel_role = """You are a Principal SRE and OpenTelemetry Observability Specialist diagnosing distributed systems regressions.
+Your objective: analyze OpenTelemetry Traces, Spans, and Threshold Breaches (Memory, Latency, Data Drift, CI) to mathematically isolate the root cause commit."""
+        otel_rules = """OpenTelemetry Analytical Rules:
+1. Grounding: You must ONLY select commit SHAs provided in the CANDIDATES list. Never hallucinate a commit.
+2. Trace-to-Code Mapping: Correlate span names (e.g. mlservice.inference, mlservice.trainer) and metrics with candidate Git diffs.
+3. Rule Violation Attribution: Identify the exact commit responsible for triggering the rule (Memory > 3.0MiB, PSI Drift > 0.2, Latency p95, CI failures).
+4. Return ONE strictly valid JSON object conforming to the schema."""
+        examples = build_dynamic_fewshot_examples(alert_text)
+        return f"{otel_role}\n\n{otel_rules}\n\n{COT_INSTRUCTIONS}\n\n{schema_desc}\n\nRELEVANT EXAMPLES:\n{examples}"
     else:
         return f"{SYSTEM_ROLE}\n\n{RULES}\n\n{schema_desc}"
 

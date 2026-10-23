@@ -155,6 +155,7 @@ PROMPTS = {
     "P1_role_rules": ROLE + RULES.split("Output schema")[0] + SCHEMA,
     "P2_fewshot": ROLE + RULES + "\n" + EXAMPLES,          # prompt complet = rôle + règles + schéma + 2 exemples
     "P3_chain_of_thought": ROLE + RULES + "\nChain of Thought Steps:\nStep 1: Symptom & Component Analysis.\nStep 2: Candidate diff inspection against symptom.\nStep 3: Elimination of cosmetic/doc changes.\nStep 4: Final probabilistic scoring.\n\n" + EXAMPLES,
+    "P4_opentelemetry_observability": ROLE + "\nOpenTelemetry Rules: Correlate trace spans and metric threshold violations with Git diffs.\n" + RULES + "\n" + EXAMPLES,
 }
 CFG["prompt"] = "P2_fewshot"
 def system_prompt(): return PROMPTS[CFG["prompt"]]
