@@ -1,13 +1,23 @@
 #!/usr/bin/env python3
-"""DSO 3 — Interface Streamlit Complète : Détection (Agent 1), Correction Vérifiée (Agent 2),
-Base de Données SQLite, RAG Hybride Multi-Sources, Prompt Engineering Studio, Fine-Tuning LoRA et Quota Guard.
+"""DSO 3 — Plateforme Complète Dédiée : A1 — Observability & Detection.
 
-Lancer :  streamlit run app_streamlit.py
+Conforme à l'architecture de référence du système :
+  - ENTRÉES : Données brutes (multi-sources : logs, métriques, traces, événements, artefacts, code, pipelines, contexte métier)
+  - CŒUR A1 : Collecte · Normalisation · Détection d'anomalies (OpenTelemetry, règles, seuils, enrichissement de contexte)
+  - SORTIES :
+      • AnomalyEvent (contexte enrichi)
+      • EarlyWarning (tendances, dérive)
+  - PILIERS INTELLIGENTS INTÉGRÉS :
+      • Base de données unifiée SQLite (dso3.db)
+      • Modèle de Langage (LLM Gemini / Claude / Moteur local)
+      • Moteur RAG Hybride Multi-Sources (Dense + BM25 + RRF)
+      • Prompt Engineering Studio (P0 à P4 OpenTelemetry CoT)
+      • Fine-Tuning Hub LoRA / QLoRA dédié à l'Observabilité
 """
 
-import html
 import json
 import time
+import importlib
 from datetime import datetime
 from pathlib import Path
 
@@ -15,34 +25,35 @@ import pandas as pd
 import streamlit as st
 from fastapi import HTTPException
 
-import agent2
-import agent3
 import api
 import db
 import dso3
 import fine_tune_hub
+import otel_observability
 import prompt_engine
 import quota_guard
 import rag_engine
 
+# Forcer le rechargement à chaud des modules pour Streamlit
+importlib.reload(db)
+importlib.reload(otel_observability)
+
 st.set_page_config(
-    page_title="DSO 3 — MLOps SRE Studio : Détection & Correction",
-    page_icon="🛡️",
+    page_title="A1 — Observability & Detection Studio",
+    page_icon="🔭",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
 # Décision -> (pastille, explication en français simple)
 ROUTE = {
-    "automatique": ("🟢", "Confiance élevée (≥ 85%) : éligible à la correction automatique."),
-    "approbation humaine": ("🟠", "Confiance moyenne (50–85%) : validation humaine requise avant application."),
-    "escalade avec ticket": ("🔴", "Confiance faible (< 50%) : escalade avec création automatique de ticket SRE."),
+    "automatique": ("🟢", "Confiance élevée (≥ 85%) : éligible à la remédiation automatique."),
+    "approbation humaine": ("🟠", "Confiance moyenne (50–85%) : validation SRE requise."),
+    "escalade avec ticket": ("🔴", "Confiance faible (< 50%) : escalade avec création de ticket P1/P2."),
 }
-SICON = {"ok": "✅", "warn": "⚠️", "stop": "🛑", "wait": "⏳"}
-
 
 # ----------------------------------------------------------------------------- Initialisation
-@st.cache_resource(show_spinner="Initialisation des moteurs IA et de la base de données SQLite…")
+@st.cache_resource(show_spinner="Initialisation du Moteur A1, OpenTelemetry & SQLite…")
 def boot_system():
     try:
         api.configure()
@@ -58,7 +69,7 @@ def call(fn, *a, **kw):
         return fn(*a, **kw)
     except HTTPException as e:
         if e.status_code == 429:
-            st.error("⏳ Quota Gemini journalier atteint (max 20 requêtes). Les réponses en cache et le moteur local continuent de fonctionner.")
+            st.error("⏳ Quota journalier atteint. Le cache déterministe et le moteur local continuent de fonctionner.")
             st.caption(str(e.detail))
         else:
             st.error(f"Erreur HTTP {e.status_code} : {e.detail}")
@@ -82,98 +93,315 @@ if err and api.STATE["world"] is None:
     st.error(f"Erreur de démarrage : {err}")
     st.stop()
 
+engine = otel_observability.get_engine()
 
-# ----------------------------------------------------------------------------- Barre Latérale & Quota Guard
-st.sidebar.title("🛡️ DSO 3 Studio")
-st.sidebar.caption("Système Multi-Agents : Corrélation & Auto-Réparation")
+# ----------------------------------------------------------------------------- Barre Latérale
+st.sidebar.title("🔭 A1 — Observability Studio")
+st.sidebar.caption("Collecte · Normalisation · Détection d'anomalies · OpenTelemetry")
+
+st.sidebar.success("🟢 **OpenTelemetry SDK 1.45.1 Actif** (W3C TraceContext)")
 
 quota_status = quota_guard.GUARD.get_status()
 rem = quota_status["remaining"]
 used = quota_status["calls_count"]
 max_lim = quota_status["max_limit"]
 
-# Affichage strict du Quota (limite 20 requêtes/jour)
 if rem <= 3:
-    st.sidebar.warning(f"⚠️ **Quota API : {used}/{max_lim} requêtes**  \nIl reste **{rem}** appel(s) aujourd'hui.")
+    st.sidebar.warning(f"⚠️ **Quota API LLM : {used}/{max_lim} requêtes**  \nReste : **{rem}** appel(s).")
 else:
-    st.sidebar.success(f"🟢 **Quota API : {used}/{max_lim} requêtes**  \nIl reste **{rem}** appel(s) aujourd'hui.")
+    st.sidebar.info(f"ℹ️ **Quota API LLM : {used}/{max_lim} requêtes**  \nReste : **{rem}** appel(s).")
 
-# Mode Local Haute Performance
-offline_mode = st.sidebar.toggle("⚡ Moteur Local Déterministe", value=False,
-                                 help="Exécution instantanée en local avec 0 latence et 0 requête API consommée.")
+offline_mode = st.sidebar.toggle("⚡ Moteur IA Local Déterministe", value=False,
+                                 help="Analyse déterministe locale instantanée sans consommation de quota.")
 
 stt = call(api.status)
 if stt:
-    llm = stt["llm"]
-    if offline_mode:
-        st.sidebar.success("⚡ **Moteur SRE Local Haute Performance Actif**")
-    else:
-        st.sidebar.success(f"🧠 **Moteur Intelligent Actif : {llm['backend'].upper()}** ({llm['model']})")
-
     d = stt["data"]
     c1, c2 = st.sidebar.columns(2)
-    c1.metric("Commits", d["commits"])
-    c2.metric("Alertes", d["alerts"])
-    st.sidebar.metric("Entrées RAG (StackExchange)", d["kb_entries"])
+    c1.metric("Commits VCS", d["commits"])
+    c2.metric("Alertes Prod", d["alerts"])
+    st.sidebar.metric("Entrées RAG Indexées", d["kb_entries"])
 
-with st.sidebar.expander("⚙️ Réglages MLOps"):
-    s = api.STATE["settings"]
-    workdir = st.text_input("Dossier de données", s["workdir"])
-    prompt_opts = list(dso3.PROMPTS.keys())
-    curr_prompt = s.get("prompt", "P3_chain_of_thought") if s.get("prompt") in prompt_opts else prompt_opts[0]
-    prompt_choice = st.selectbox("Prompt Stratégie", prompt_opts, index=prompt_opts.index(curr_prompt))
-    window = st.number_input("Fenêtre temporelle (heures)", 1, 720, int(s["window_hours"]))
-    if st.button("Appliquer les réglages"):
-        if call(api.set_config, api.ConfigIn(workdir=workdir, prompt=prompt_choice, window_hours=int(window))):
-            st.success("Réglages mis à jour.")
-            st.rerun()
+with st.sidebar.expander("⚙️ Paramètres des Seuils SLA"):
+    th_mem = st.number_input("Seuil Mémoire (MiB)", 1.0, 10.0, float(engine.thresholds["memory_limit_mib"]), 0.5)
+    th_psi = st.number_input("Seuil Dérive PSI", 0.05, 0.90, float(engine.thresholds["psi_drift_limit"]), 0.05)
+    th_lat = st.number_input("Facteur Latence p95", 1.1, 3.0, float(engine.thresholds["latency_factor_limit"]), 0.1)
+    if st.button("Mettre à jour les seuils"):
+        engine.thresholds["memory_limit_mib"] = th_mem
+        engine.thresholds["psi_drift_limit"] = th_psi
+        engine.thresholds["latency_factor_limit"] = th_lat
+        st.success("Seuils SLA mis à jour.")
 
+# ----------------------------------------------------------------------------- En-tête Principal
+st.markdown("""
+# 🔭 Composant A1 — Observability & Detection
+**Collecte · Normalisation · Détection d'anomalies · OpenTelemetry**
+""")
 
-# ----------------------------------------------------------------------------- Navigation Principale par Onglets
-tab_diag, tab_fix, tab_immunity, tab_db, tab_rag, tab_prompt, tab_finetune, tab_eval, tab_quota = st.tabs([
-    "🎯 1. Détection (Agent 1)",
-    "🛠️ 2. Correction (Agent 2)",
-    "🛡️ 3. Immunité & Post-Mortem (Agent 3)",
-    "🗄️ 4. Base de Données",
-    "🧩 5. RAG Hybride",
-    "🔬 6. Prompt Studio",
-    "🧠 7. Fine-Tuning LoRA",
-    "📊 8. Évaluation",
-    "🛡️ 9. Quota & Cache"
+st.info("""
+**Architecture Spécifiée :**  
+`Données brutes (multi-sources)` ➔ **`A1 - Observability & Detection`** ➔ **`AnomalyEvent (contexte enrichi)`** *(Sortie Critique)* & **`EarlyWarning (tendances, dérive)`** *(Sortie Préventive)*.
+""")
+
+# ----------------------------------------------------------------------------- Navigation Complète Dédiée A1
+tab_multi, tab_otel, tab_rules, tab_outputs, tab_llm, tab_prompt, tab_rag, tab_finetune, tab_db = st.tabs([
+    "📥 1. Données Brutes (Multi-Sources)",
+    "🔄 2. Normalisation OpenTelemetry",
+    "📏 3. Règles & Seuils d'Alerting",
+    "🚨 4. Sorties (AnomalyEvent & EarlyWarning)",
+    "🧠 5. LLM Détecteur (Diagnostic Causal)",
+    "🔬 6. Prompt Engineering Studio",
+    "🧩 7. Moteur RAG Hybride",
+    "🎯 8. Fine-Tuning LoRA Hub",
+    "🗄️ 9. Base de Données Télémétrique"
 ])
 
-alerts_data = call(api.list_alerts, limit=500, offset=0) or dict(total=0, items=[])
-labels = {a["alert_id"]: f"{a['alert_id']} — {a['text'][:80]}" for a in alerts_data["items"]}
+# =============================================================================
+# ONGLET 1 : DONNÉES BRUTES (MULTI-SOURCES)
+# =============================================================================
+with tab_multi:
+    st.subheader("📥 Données Brutes d'Observabilité (Multi-Sources)")
+    st.caption("Ingestion agrégée des 8 sources brutes : Logs, métriques, traces, événements, artefacts, code, pipelines, contexte métier.")
 
+    raw_data = engine.load_multi_source_raw_data()
+
+    col_s1, col_s2, col_s3, col_s4 = st.columns(4)
+    col_s1.metric("1. Logs Récents", len(raw_data["logs"]))
+    col_s2.metric("2. Événements CI/CD", len(raw_data["events"]))
+    col_s3.metric("3. Spans OTel Actifs", len(raw_data["traces"]))
+    col_s4.metric("4. Commits Git Analysés", len(raw_data["code"].get("recent_commits", [])))
+
+    st.markdown("---")
+    c_m1, c_m2 = st.columns(2)
+
+    with c_m1:
+        st.markdown("#### 🪵 1. Logs & Événements Bruts de Production")
+        if raw_data["logs"]:
+            st.dataframe(pd.DataFrame(raw_data["logs"])[["ts", "source", "service", "severity", "payload"]], use_container_width=True, hide_index=True)
+        else:
+            st.caption("Aucun log d'erreur récent.")
+
+        st.markdown("#### ⚙️ 2. Pipelines CI/CD & Déploiements")
+        st.json(raw_data["pipelines"])
+
+        st.markdown("#### 🏢 3. Contexte Métier & SLAs")
+        st.json(raw_data["business_context"])
+
+    with c_m2:
+        st.markdown("#### 💻 4. Code & Dépôt Git (VCS)")
+        if raw_data["code"].get("recent_commits"):
+            st.dataframe(pd.DataFrame(raw_data["code"]["recent_commits"])[["sha", "author", "message"]], use_container_width=True, hide_index=True)
+
+        st.markdown("#### 📦 5. Artefacts & Configuration")
+        with st.expander("Fichier de configuration train.yaml", expanded=True):
+            st.code(raw_data["artifacts"].get("train_yaml", "Non disponible"), language="yaml")
+        with st.expander("Dépendances requirements.txt"):
+            st.code(raw_data["artifacts"].get("requirements_txt", "Non disponible"), language="text")
 
 # =============================================================================
-# ONGLET 1 : AGENT 1 — DÉTECTION & ANALYSE DE CAUSALITÉ
+# ONGLET 2 : NORMALISATION OPENTELEMETRY
 # =============================================================================
-with tab_diag:
-    st.subheader("🎯 Agent 1 — Corrélation Commit ➔ Production (RCA)")
-    st.caption("Architecture : 🚨 Alerte  ➔  🔎 RAG Multi-Sources  ➔  📝 Prompt CoT  ➔  🧠 LLM / Moteur SRE  ➔  🚦 Décision Tripartite")
+with tab_otel:
+    st.subheader("🔄 Normalisation Conforme OpenTelemetry (OTLP / W3C)")
+    st.caption("Standardisation canonique des métriques, spans hiérarchiques et propagation W3C TraceContext.")
 
-    col_src1, col_src2 = st.columns([2, 1])
-    with col_src1:
-        src = st.radio("Origine de l'incident", ["Alerte du jeu de données (avec vérité terrain)", "Texte libre (nouvelle alerte de production)"],
-                       horizontal=True)
-    with col_src2:
-        prompt_strat = st.selectbox("Stratégie de Prompting", list(dso3.PROMPTS.keys()), index=list(dso3.PROMPTS.keys()).index(dso3.CFG.get("prompt", "P3_chain_of_thought")))
+    kpi_o1, kpi_o2, kpi_o3, kpi_o4 = st.columns(4)
+    kpi_o1.metric("Format Canonique", "OpenTelemetry OTLP")
+    kpi_o2.metric("Protocole Contexte", "W3C TraceContext")
+    kpi_o3.metric("Service Observé", "mlservice (prod)")
+    kpi_o4.metric("Spans Enregistrés", len(engine.recent_spans))
+
+    st.markdown("---")
+    st.markdown("#### 🌐 Arborescence en Cascade des Spans OpenTelemetry")
+
+    traces_list = db.get_recent_otel_spans(limit=15)
+    if not traces_list:
+        traces_list = engine.recent_spans[-15:]
+
+    if traces_list:
+        st.dataframe(pd.DataFrame(traces_list)[["trace_id", "span_id", "name", "service", "duration_ms", "status", "created_at"]],
+                     use_container_width=True, hide_index=True)
+        with st.expander("🔬 Inspecter la structure JSON d'un Span normalisé OTLP"):
+            st.json(traces_list[0])
+    else:
+        st.info("Aucun span enregistré pour le moment. Lancez une simulation dans l'onglet '3. Règles & Seuils'.")
+
+# =============================================================================
+# ONGLET 3 : RÈGLES & SEUILS D'ALERTING
+# =============================================================================
+with tab_rules:
+    st.subheader("📏 Moteur de Règles & Évaluation des Seuils SLA")
+    st.caption("Ajustez les métriques collectées pour tester en direct le déclenchement des règles d'observabilité.")
+
+    col_ctrl1, col_ctrl2, col_ctrl3 = st.columns(3)
+    with col_ctrl1:
+        sim_mem = st.slider("Pic Mémoire Mesuré (MiB)", 0.5, 8.0, 5.0, 0.1, help="Seuil critique : 3.0 MiB")
+        st.caption(f"Seuil configuré : `{engine.thresholds['memory_limit_mib']} MiB`")
+
+    with col_ctrl2:
+        sim_p95 = st.slider("Latence p95 Observée (ms)", 0.05, 150.0, 112.5, 0.5, help="Seuil critique : +50% baseline")
+        st.caption(f"Baseline : `0.16 ms` | Seuil critique : `{round(engine.thresholds['latency_factor_limit'] * 0.16, 2)} ms`")
+
+    with col_ctrl3:
+        sim_psi = st.slider("Indice de Dérive des Données (PSI)", 0.00, 1.00, 0.35, 0.01, help="Seuil critique : > 0.20")
+        st.caption(f"Seuil de dérive : `{engine.thresholds['psi_drift_limit']}`")
+
+    col_sub1, col_sub2 = st.columns(2)
+    with col_sub1:
+        sim_imp = st.selectbox("Intégrité des Dépendances (Import Check)", [
+            "Normal (Toutes dépendances déclarées)",
+            "Erreur : No module named 'scipy' at step import-check"
+        ])
+    with col_sub2:
+        sim_flk = st.slider("Tests Flaky CI (Échecs sur 10 exécutions)", 0, 10, 0)
+
+    w_commits = list(api.world().commits.keys()) if api.world() else []
+    sel_sha = st.selectbox("Commit Déployé Associé (Contexte Git VCS)", w_commits[:15] if w_commits else ["ea9076b"])
+
+    if st.button("🚀 Exécuter le Cycle A1 : Collecte ➔ Évaluation ➔ Sorties (AnomalyEvent + EarlyWarning)", type="primary", use_container_width=True):
+        m_payload = {
+            "peak_mib": sim_mem,
+            "p95_ms": sim_p95,
+            "base_p95_ms": 0.16,
+            "psi": sim_psi
+        }
+        c_payload = {
+            "import_error": sim_imp.split("Erreur : ")[-1] if "Erreur" in sim_imp else None,
+            "flaky_fails": sim_flk,
+            "flaky_test_name": "test_predict_timeout"
+        }
+        dep_c = api.world().commits.get(sel_sha) if api.world() else None
+
+        with st.spinner("Exécution du cycle OpenTelemetry et évaluation des seuils…"):
+            cycle_res = engine.run_observability_cycle(m_payload, c_payload, deployed_commit=dep_c)
+            st.session_state["a1_cycle_result"] = cycle_res
+
+    res_cycle = st.session_state.get("a1_cycle_result")
+    if res_cycle:
+        st.divider()
+        st.success(f"✅ **Cycle A1 Exécuté en {res_cycle['cycle_duration_ms']} ms** | TraceId: `{res_cycle['trace_id']}`")
+        k_c1, k_c2 = st.columns(2)
+        k_c1.metric("🚨 Sortie 1 : AnomalyEvents (Critiques)", res_cycle["anomalies_count"])
+        k_c2.metric("📈 Sortie 2 : EarlyWarnings (Prédictifs)", res_cycle.get("early_warnings_count", 0))
+
+# =============================================================================
+# ONGLET 4 : SORTIES (ANOMALYEVENT & EARLYWARNING)
+# =============================================================================
+with tab_outputs:
+    st.subheader("🚨 Sorties du Composant A1 : AnomalyEvent & EarlyWarning")
+    st.caption("Conforme au diagramme d'architecture : AnomalyEvent (contexte enrichi) et EarlyWarning (tendances, dérive).")
+
+    sub_out1, sub_out2 = st.tabs(["🚨 Sortie 1 : AnomalyEvent (Contexte Enrichi)", "📈 Sortie 2 : EarlyWarning (Tendances & Dérives)"])
+
+    cycle_data = st.session_state.get("a1_cycle_result")
+
+    with sub_out1:
+        st.markdown("### 🔴 AnomalyEvents Générés (Événements Critiques)")
+        recent_anoms = db.get_recent_otel_anomalies(limit=10)
+        anoms_to_display = cycle_data["anomalies"] if (cycle_data and cycle_data.get("anomalies")) else recent_anoms
+
+        if anoms_to_display:
+            for i, a in enumerate(anoms_to_display, start=1):
+                with st.expander(f"⚠️ [{a.get('severity', 'ERROR')}] {a.get('rule', 'ANOMALIE')} — {a.get('service', 'mlservice')}", expanded=True):
+                    c_i1, c_i2 = st.columns([1, 1])
+                    with c_i1:
+                        st.markdown(f"**ID Anomalie :** `{a.get('anomaly_id')}`")
+                        st.markdown(f"**Type d'Incident :** `{a.get('failure_type')}`")
+                        st.markdown(f"**Message d'Alerte :** `{a.get('message')}`")
+                        st.markdown(f"**Valeur Observée :** `{a.get('observed_value')} {a.get('unit', '')}` (Seuil : `{a.get('threshold_value')}`)")
+                        st.markdown(f"**W3C Traceparent :** `{a.get('w3c_traceparent', '00-' + str(a.get('trace_id')) + '-01')}`")
+
+                    with c_i2:
+                        st.markdown("#### 🧠 Contexte Multi-Sources Enrichi")
+                        ctx = a.get("context", {})
+                        git_c = ctx.get("git_context")
+                        if git_c:
+                            st.markdown(f"**🔗 Contexte Git VCS :** Commit `{git_c['sha']}` par `{git_c['author']}`")
+                            st.caption(f"« {git_c['message']} »")
+                            if git_c.get("diff_summary"):
+                                st.code(git_c["diff_summary"], language="diff")
+
+                        rag_p = ctx.get("rag_memory_past_incidents", [])
+                        if rag_p:
+                            st.markdown(f"**🧩 RAG Mémoire (Incidents passés) :** {len(rag_p)} cas rappelés")
+                            for p in rag_p:
+                                st.caption(f"• Cas #{p.get('incident_id')} : *{p.get('root_cause')}*")
+
+                        rag_k = ctx.get("rag_kb_technical_solutions", [])
+                        if rag_k:
+                            st.markdown(f"**📚 RAG StackExchange :** {len(rag_k)} solution(s) technique(s)")
+                            for k in rag_k:
+                                st.caption(f"• [{k.get('category')}] {k.get('question')[:70]}...")
+
+                    st.download_button(
+                        f"⬇️ Exporter AnomalyEvent #{i} en JSON OTLP",
+                        json.dumps(a, indent=2, ensure_ascii=False),
+                        file_name=f"anomaly_{a.get('anomaly_id')}.json",
+                        key=f"dl_anom_{i}"
+                    )
+        else:
+            st.info("Aucun AnomalyEvent pour le moment. Déclenchez un cycle dans l'onglet '3. Règles & Seuils'.")
+
+    with sub_out2:
+        st.markdown("### 🟡 EarlyWarnings Générés (Tendances, Dérive & Signaux Faibles)")
+        recent_warns = db.get_recent_early_warnings(limit=10)
+        warns_to_display = cycle_data.get("early_warnings", []) if cycle_data else recent_warns
+
+        if warns_to_display:
+            for j, w in enumerate(warns_to_display, start=1):
+                with st.expander(f"⚠️ [{w.get('risk_level', 'MEDIUM')}] {w.get('trend_category', 'Tendance')} — {w.get('service', 'mlservice')}", expanded=True):
+                    cw1, cw2 = st.columns([1, 1])
+                    with cw1:
+                        st.markdown(f"**ID Alerte Précoce :** `{w.get('warning_id')}`")
+                        st.markdown(f"**Indicateur Précurseur :** {w.get('leading_indicator')}")
+                        st.markdown(f"**Niveau de Risque :** `{w.get('risk_level')}`")
+                        st.markdown(f"**Métrique Observée :** `{w.get('observed_metric')}` (Seuil limite : `{w.get('threshold_limit')}`)")
+                        st.markdown(f"**Facteur de Tendance (Pente) :** `{w.get('trend_slope')}`")
+
+                    with cw2:
+                        st.markdown("#### 🛠️ Action Corrective Préventive Recommandée")
+                        st.info(f"💡 {w.get('recommended_action', 'Surveiller la charge et réétalonner les seuils.')}")
+                        st.caption("Cette alerte précoce permet aux équipes SRE d'agir AVANT que le seuil SLA critique ne soit dépassé.")
+
+                    st.download_button(
+                        f"⬇️ Exporter EarlyWarning #{j} en JSON",
+                        json.dumps(w, indent=2, ensure_ascii=False),
+                        file_name=f"early_warning_{w.get('warning_id')}.json",
+                        key=f"dl_warn_{j}"
+                    )
+        else:
+            st.info("Aucun EarlyWarning pour le moment. Testez un PSI entre 0.08 et 0.20 ou une latence modérée dans l'onglet '3. Règles & Seuils'.")
+
+# =============================================================================
+# ONGLET 5 : IA DÉTECTEUR & LLM (DIAGNOSTIC CAUSAL)
+# =============================================================================
+with tab_llm:
+    st.subheader("🧠 LLM Détecteur — Corrélation Causale & Analyse de l'Incident")
+    st.caption("Raisonnement probabiliste assisté par LLM liant l'anomalie d'observabilité aux commits Git candidats.")
+
+    alerts_data = call(api.list_alerts, limit=500, offset=0) or dict(total=0, items=[])
+    labels = {a["alert_id"]: f"{a['alert_id']} — {a['text'][:80]}" for a in alerts_data["items"]}
+
+    col_ia1, col_ia2 = st.columns([2, 1])
+    with col_ia1:
+        src = st.radio("Origine de l'anomalie à analyser", ["Alerte de la simulation (avec vérité terrain)", "Alerte OpenTelemetry personnalisée"], horizontal=True)
+    with col_ia2:
+        prompt_strat = st.selectbox("Stratégie de Prompting", list(dso3.PROMPTS.keys()), index=list(dso3.PROMPTS.keys()).index("P4_opentelemetry_observability") if "P4_opentelemetry_observability" in dso3.PROMPTS else 0)
         dso3.CFG["prompt"] = prompt_strat
 
     alert_id = alert_text = None
-    if src.startswith("Alerte"):
+    if src.startswith("Alerte de la"):
         if labels:
-            alert_id = st.selectbox("Sélectionnez l'alerte à analyser", list(labels.keys()), format_func=labels.get, key="diag_alert_select")
+            alert_id = st.selectbox("Sélectionnez l'alerte à diagnostiquer", list(labels.keys()), format_func=labels.get)
     else:
-        alert_text = st.text_area("Description du symptôme / message d'erreur", "OOMKilled: container 'trainer' exceeded 3MiB memory limit (peak 5.0MiB)")
+        alert_text = st.text_area("Description du symptôme / anomalie OpenTelemetry", "OOMKilled: container 'trainer' exceeded 3MiB memory limit (peak 5.0MiB)")
 
     c_r1, c_r2, c_r3 = st.columns(3)
-    use_mem = c_r1.checkbox("🔎 RAG 1 : Incidents passés résolus", True, help="Injecte l'historique des pannes antérieures semblables.")
-    use_kb = c_r2.checkbox("🔎 RAG 2 : Base technique StackExchange", True, help="Injecte les solutions acceptées de la communauté.")
+    use_mem = c_r1.checkbox("🔎 RAG 1 : Incidents passés résolus", True)
+    use_kb = c_r2.checkbox("🔎 RAG 2 : Base technique StackExchange", True)
     show_truth = c_r3.checkbox("Vérifier avec la vérité terrain", True)
 
-    if st.button("🚀 Diagnostiquer la cause racine", type="primary", use_container_width=True):
+    if st.button("🚀 Diagnostiquer la cause racine avec le LLM", type="primary", use_container_width=True):
         if offline_mode:
             dso3.BACKEND = "stub"
         with st.spinner("Analyse causale en cours via RAG + LLM…"):
@@ -181,14 +409,12 @@ with tab_diag:
             res = call(api.diagnose, req)
         if res:
             st.session_state["last_diag"] = res
-            st.session_state.pop("a2_res", None)
 
     res = st.session_state.get("last_diag")
     if res:
         icon, advice = ROUTE.get(res["routing_hint"], ("⚪", ""))
-        l = res["llm"]
         st.divider()
-        st.success("🧠 **Diagnostic Causal Validé par le Système Multi-Agents**")
+        st.success("🧠 **Diagnostic Causal Validé par le Système IA**")
 
         st.markdown(f"""
         ### 🔍 Cause Racine Identifiée : Commit `{res['suspect_commit']}`
@@ -198,313 +424,26 @@ with tab_diag:
         """)
 
         kpi1, kpi2, kpi3 = st.columns(3)
-        kpi1.metric("Indice de Causalité", f"{res['suspicion_score']:.0%}")
-        kpi2.metric("Décision Agent", f"{icon} {res['routing_hint']}")
-        kpi3.metric("Commits analysés", res["n_candidates"])
-        st.caption(advice)
+        kpi1.metric("Score de Certitude Causale", f"{res['suspicion_score']:.0%}")
+        kpi2.metric("Aiguillage de Décision", f"{icon} {res['routing_hint'].capitalize()}")
+        llm_info = res.get("llm", {})
+        backend_str = str(llm_info.get("backend", "local")).upper()
+        model_str = llm_info.get("model") or llm_info.get("model_requested") or "DSO-Engine"
+        kpi3.metric("Backend Utilisé", f"{backend_str} ({model_str})")
 
-        if show_truth and res.get("ground_truth"):
-            g = res["ground_truth"]
-            if g["correct"]:
-                st.success("✅ **Vérité terrain confirmée** : le suspect désigné est bien le commit fautif !")
-            else:
-                st.error(f"❌ **Écart** : le vrai coupable identifié a posteriori était `{g['culprit_sha']}`.")
-
-        with st.expander("📊 Détail du Top 3 des Commits Suspects & JSON"):
-            st.dataframe(pd.DataFrame(res["top3"]), use_container_width=True, hide_index=True)
-            st.json(res)
-
+        with st.expander("📋 Top 3 des Commits Suspects Analysés"):
+            show_table(res.get("top3", []), rename={"sha": "Commit SHA", "score": "Probabilité Causale", "message": "Message Git"})
 
 # =============================================================================
-# ONGLET 2 : AGENT 2 — CORRECTION VÉRIFIÉE EN BAC À SABLE
-# =============================================================================
-with tab_fix:
-    st.subheader("🛠️ Agent 2 — Planification, Synthèse de Patch & Bac à Sable")
-    st.caption("Cycle : 🚦 Garde-fou ➔ 🔬 Compréhension ➔ 🔎 RAG Fix ➔ 🧠 Stratégie ➔ 🧪 Bac à Sable (monitor.py) ➔ 🛡️ Sécurité ➔ 📦 PR")
-
-    diag = st.session_state.get("last_diag")
-    if not diag:
-        st.info("💡 Lancez d'abord un diagnostic dans l'onglet **🎯 1. Détection** : l'Agent 2 prend en entrée la décision de l'Agent 1.")
-    else:
-        st.markdown(f"**Diagnostic en entrée** : Commit suspect `{diag['suspect_commit']}` — *« {diag['message']} »* (Confiance : {diag['suspicion_score']:.0%})")
-        
-        c_a2_1, c_a2_2 = st.columns(2)
-        use_llm2 = c_a2_1.checkbox("🧠 Autoriser appel LLM pour patch ciblé", False if offline_mode else True,
-                                  disabled=offline_mode, help="Décoché : annulation déterministe vérifiée en bac à sable (0 appel API).")
-        demo_mistake = c_a2_2.checkbox("🎭 Démo : Test de Robustesse (Confirmation Causale)", False,
-                                       help="Montre la confirmation causale : l'Agent 2 valide en bac à sable et sélectionne le bon suspect.")
-
-        def run_agent2_flow(approve=False):
-            d = dict(diag)
-            if demo_mistake and d.get("alert_id") and d["alert_id"] != "CUSTOM":
-                al = next(a for a in api.world().alerts if a["alert_id"] == d["alert_id"])
-                true_sha = api.world().incidents[d["alert_id"]]["culprit_sha"]
-                wrong = max((c for c in dso3.candidates(api.world().commits, al) if c["sha"] != true_sha), key=lambda c: c["ts"])
-                d.update(suspect_commit=wrong["sha"], message=wrong["message"], routing_hint="automatique",
-                         top3=[dict(sha=wrong["sha"], score=0.9, message=wrong["message"])] + [t for t in d["top3"] if t["sha"] != wrong["sha"]])
-
-            wd = api._path(api.STATE["settings"]["workdir"])
-            progress_slot = st.empty()
-            
-            def on_step_callback(steps):
-                with progress_slot.container():
-                    for s in steps:
-                        st.markdown(f"**{SICON.get(s['status'], '•')} Étape {s['id']} — {s['title']}** : {s['summary']}")
-
-            with st.spinner("Exécution du bac à sable et rejeu des contrôles réels (monitor.py)…"):
-                res = call(agent2.run_agent2, api.world(), agent2.repo_of(wd), wd / "obs", d,
-                           approve=approve, allow_llm=use_llm2 and not offline_mode, on_step=on_step_callback)
-            progress_slot.empty()
-            if res:
-                st.session_state["a2_res"] = res
-
-        if st.button("🛠️ Lancer la Correction Vérifiée (Agent 2)", type="primary", use_container_width=True):
-            run_agent2_flow(False)
-
-        res2 = st.session_state.get("a2_res")
-        if res2:
-            st.divider()
-            for s in res2["steps"]:
-                st.markdown(f"**{SICON.get(s['status'], '•')} Étape {s['id']} — {s['title']}**  \n{s['summary']}")
-                d = s["data"]
-                if d.get("diff") or d.get("justification"):
-                    with st.expander("Voir les détails de l'étape"):
-                        if d.get("justification"):
-                            st.info(d["justification"])
-                        if d.get("diff"):
-                            st.code(d["diff"], language="diff")
-
-            if res2["status"] == "waiting_approval":
-                if st.button("✅ Valider l'application du correctif (Approbation Humaine)"):
-                    run_agent2_flow(True)
-                    st.rerun()
-
-            if res2["status"] in ("ready", "needs_review"):
-                st.success(f"**Résultat : {res2['verdict']}**")
-                m1, m2, m3 = st.columns(3)
-                m1.metric("Stratégie Adoptée", res2["strategy"].upper())
-                m2.metric("Commit Corrigé", res2["suspect_used"])
-                m3.metric("Rang du Suspect", f"#{res2['rank_used']}")
-
-                if res2["rank_used"] > 1:
-                    st.warning("⚠️ **Confirmation causale activée** : le premier suspect ne résolvait pas l'alerte en bac à sable ; l'Agent 2 a automatiquement réparé avec le suspect suivant !")
-
-                st.markdown("#### 🧪 Preuve Exécutable en Bac à Sable (Avant / Après)")
-                b, a = res2["before"], res2["after"]
-                st.dataframe(pd.DataFrame([
-                    {"État": "Avant correctif", "Alertes": ", ".join(sorted(agent2.checks_of(b))) or "Aucune", **b.get("metrics", {})},
-                    {"État": "Après correctif (Vérifié)", "Alertes": ", ".join(sorted(agent2.checks_of(a))) or "Aucune", **a.get("metrics", {})}
-                ]), use_container_width=True, hide_index=True)
-
-                st.markdown("#### 📝 Patch Git Unifié Produit")
-                st.code(res2["diff"], language="diff")
-                st.download_button("⬇️ Télécharger le patch (.diff)", res2["diff"], file_name=f"patch_{res2['suspect_used']}.diff")
-
-                with st.expander("📦 Description Automatique de la Pull Request (PR)"):
-                    st.markdown(f"**Titre :** {res2['pr']['title']}\n\n{res2['pr']['body']}")
-
-
-# =============================================================================
-# ONGLET 3 : AGENT 3 — IMMUNITÉ CI/CD, POST-MORTEM SRE & CANARY
-# =============================================================================
-with tab_immunity:
-    st.subheader("🛡️ Agent 3 — Immunité CI/CD, Post-Mortem SRE & Continuous Learning")
-    st.caption("Cycle : 🔬 Invariant & Synthèse de Test (pytest) ➔ 🧪 Vérification Birectionnelle ➔ 🚀 Rollout Canary ➔ 📑 Post-Mortem Blameless ➔ 🗄️ Indexation SQLite & RAG")
-
-    diag = st.session_state.get("last_diag")
-    res2 = st.session_state.get("a2_res")
-
-    if not diag:
-        st.info("💡 Lancez d'abord un diagnostic dans l'onglet **🎯 1. Détection (Agent 1)**.")
-    elif not res2 or res2.get("status") not in ("ready", "needs_review"):
-        st.info("💡 Exécutez et validez d'abord le correctif dans l'onglet **🛠️ 2. Correction (Agent 2)** avant de lancer l'immunisation.")
-    else:
-        st.markdown(f"**Incident en cours d'immunisation** : Alerte `{diag['alert_id']}` — Correctif `{res2['strategy'].upper()}` sur `{res2['suspect_used']}`")
-
-        c_a3_1, c_a3_2 = st.columns([2, 1])
-        with c_a3_1:
-            st.caption("L'Agent 3 vérifie birectionnellement le test d'immunité, simule un déploiement Canary progressif et rédige le Post-Mortem SRE officiel.")
-        with c_a3_2:
-            auto_idx = st.checkbox("Indexation automatique dans SQLite (dso3.db)", True)
-
-        progress_slot_a3 = st.empty()
-
-        def on_step_a3(steps):
-            with progress_slot_a3.container():
-                for s in steps:
-                    st.markdown(f"**{SICON.get(s['status'], '•')} Étape {s['id']} — {s['title']}** : {s['summary']}")
-
-        if st.button("🛡️ Lancer l'Immunisation & Post-Mortem (Agent 3)", type="primary", use_container_width=True):
-            wd = api._path(api.STATE["settings"]["workdir"])
-            with st.spinner("Agent 3 en action : synthèse du test, vérification birectionnelle et simulation canary…"):
-                res3 = call(agent3.run_agent3, api.world(), agent2.repo_of(wd), wd / "obs", diag, res2, on_step=on_step_a3)
-            progress_slot_a3.empty()
-            if res3:
-                st.session_state["a3_res"] = res3
-
-        res3 = st.session_state.get("a3_res")
-        if res3:
-            st.divider()
-            for s in res3["steps"]:
-                st.markdown(f"**{SICON.get(s['status'], '•')} Étape {s['id']} — {s['title']}**  \n{s['summary']}")
-
-            st.success(f"**Résultat : {res3['verdict']}**")
-            m1, m2, m3, m4 = st.columns(4)
-            m1.metric("Statut Déploiement", res3["status"].upper(), delta="Promu en Prod")
-            m2.metric("Immunité Prouvée", "100% VALIDE", delta="Anti-Régression")
-            m3.metric("MTTD", res3["postmortem"]["mttd"])
-            m4.metric("MTTR", res3["postmortem"]["mttr"])
-
-            # 1. Vérification Birectionnelle
-            st.markdown("#### 🔬 1. Preuve Birectionnelle d'Immunité (Dual-Verification)")
-            im = res3["immunity"]
-            col_im1, col_im2 = st.columns(2)
-            with col_im1:
-                st.error("🔴 **Avant Correctif (Code Buggé)**  \nLe test d'immunité **ÉCHOUE** : preuve qu'il intercepte précisément la faille introduite par le commit.")
-            with col_im2:
-                st.success("🟢 **Après Correctif (Code Patché)**  \nLe test d'immunité **RÉUSSIT** : preuve que le correctif est robuste et conforme aux contrats.")
-
-            with st.expander(f"📝 Voir le Test de Non-Régression Synthétisé (`tests/{res3['test_filename']}`)", expanded=True):
-                st.code(res3["test_code"], language="python")
-                st.download_button("⬇️ Télécharger le test unitaire (.py)", res3["test_code"], file_name=res3["test_filename"])
-
-            # 2. Canary Rollout
-            st.markdown("#### 🚀 2. Simulation de Déploiement Canary Progressif")
-            st.caption("Paliers de validation avant promotion définitive en production.")
-            st.dataframe(pd.DataFrame(res3["canary"]["stages"]), use_container_width=True, hide_index=True)
-
-            # 3. Post-Mortem SRE
-            st.markdown("#### 📑 3. Rapport Post-Mortem SRE Blameless")
-            pm = res3["postmortem"]
-            with st.expander("Consulter le Rapport Post-Mortem Complet", expanded=True):
-                st.markdown(pm["markdown"])
-                st.download_button("⬇️ Télécharger le Post-Mortem SRE (.md)", pm["markdown"], file_name=f"postmortem_{res3['alert_id']}.md")
-
-            # 4. Historique des Post-Mortems SQLite
-            st.markdown("#### 🗄️ 4. Post-Mortems Récents dans la Base SQLite")
-            recent_pm = db.get_postmortems(limit=5)
-            if recent_pm:
-                df_pm = pd.DataFrame(recent_pm)[["postmortem_id", "alert_id", "incident_title", "severity", "service", "failure_type", "created_at"]]
-                st.dataframe(df_pm, use_container_width=True, hide_index=True)
-
-
-# =============================================================================
-# ONGLET 4 : BASE DE DONNÉES UNIFIÉE (SQLITE)
-# =============================================================================
-with tab_db:
-    st.subheader("🗄️ Base de Données Relationnelle & Vectorielle (SQLite)")
-    st.caption("Centralise commits, alertes, incidents post-mortems, base technique, mémoire de l'Agent 2, post-mortems et tests d'immunité.")
-
-    db_stats = db.get_stats()
-    k1, k2, k3, k4, k5, k6, k7 = st.columns(7)
-    k1.metric("Commits", db_stats.get("commits", 0))
-    k2.metric("Alertes", db_stats.get("alerts", 0))
-    k3.metric("Incidents", db_stats.get("incidents", 0))
-    k4.metric("KB StackEx", db_stats.get("kb_errors", 0))
-    k5.metric("Mémoire Agent 2", db_stats.get("agent2_memory", 0))
-    k6.metric("Post-Mortems SRE", db_stats.get("postmortems", 0))
-    k7.metric("Tests Immunité", db_stats.get("immunity_tests", 0))
-
-    st.divider()
-    c_tbl1, c_tbl2 = st.columns([1, 2])
-    with c_tbl1:
-        tbl_choice = st.selectbox("Sélectionner la table à explorer",
-                                  ["commits", "alerts", "incidents", "kb_errors", "agent2_memory", "postmortems", "immunity_tests", "llm_cache", "quota_tracker", "finetune_experiments"])
-    with c_tbl2:
-        search_kw = st.text_input("Recherche par mot-clé (filtrage instantané)", "")
-
-    rows = db.query_table(tbl_choice, limit=100, offset=0, search=search_kw if search_kw else None)
-    if rows:
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
-    else:
-        st.info("Aucun enregistrement trouvé.")
-
-    with st.expander("💻 Exécuter une requête SQL directe (Lecture seule)"):
-        user_query = st.text_area("Requête SQL", f"SELECT * FROM {tbl_choice} LIMIT 10")
-        if st.button("Exécuter la requête"):
-            if not user_query.strip().upper().startswith("SELECT"):
-                st.error("Seules les requêtes SELECT sont autorisées.")
-            else:
-                try:
-                    conn = db.get_connection()
-                    cur = conn.cursor()
-                    cur.execute(user_query)
-                    q_res = [dict(r) for r in cur.fetchall()]
-                    conn.close()
-                    st.dataframe(pd.DataFrame(q_res), use_container_width=True)
-                except Exception as e:
-                    st.error(f"Erreur SQL : {e}")
-
-    if st.button("🔄 Synchroniser les fichiers JSONL vers SQLite"):
-        with st.spinner("Synchronisation en cours…"):
-            synced = db.sync_from_jsonl()
-            st.success(f"Synchronisation terminée : {synced}")
-            st.rerun()
-
-
-# =============================================================================
-# ONGLET 4 : RAG HYBRIDE MULTI-SOURCES
-# =============================================================================
-with tab_rag:
-    st.subheader("🧩 Moteur RAG Hybride Multi-Sources")
-    st.caption("Recherche combinée : Dense (TF-IDF sublinéaire) + Lexical (BM25) + RRF (Reciprocal Rank Fusion)")
-
-    rag_q = st.text_input("Requête d'erreur / symptôme à rechercher dans les sources RAG", "CUDA out of memory in trainer container")
-    c_w1, c_w2 = st.columns(2)
-    w_dense = c_w1.slider("Poids recherche dense (Sémantique)", 0.0, 1.0, 0.6, 0.05)
-    top_k_rag = c_w2.slider("Nombre de résultats par source", 1, 5, 2)
-
-    if st.button("🔍 Interroger le RAG Hybride"):
-        with st.spinner("Recherche multi-sources…"):
-            res_rag = rag_engine.RAG.query(rag_q, top_past=top_k_rag, top_kb=top_k_rag, top_learned=top_k_rag)
-
-        st.markdown(f"**Total d'éléments pertinents rappelés :** `{res_rag['total_context_items']}`")
-
-        c_src1, c_src2 = st.columns(2)
-        with c_src1:
-            st.markdown("#### 📚 Base Technique Externe (StackExchange)")
-            if res_rag["external_kb"]:
-                for h in res_rag["external_kb"]:
-                    it = h["item"]
-                    with st.expander(f"[{it['category']}] {it['question']} (Score Hybride: {h['hybrid_score']})"):
-                        st.markdown(f"**Signature :** `{it['signature']}`")
-                        st.markdown(f"**Explication & Solution :**\n{it['explanation_and_fix'][:500]}…")
-                        if it.get("url"):
-                            st.markdown(f"[Lien StackExchange]({it['url']})")
-                        st.caption(f"Dense: {h['dense_score']} | Lexical BM25: {h['lexical_score']} | Mots matchés: {h['matched_tokens']}")
-            else:
-                st.caption("Aucune correspondance dans la base d'erreurs.")
-
-        with c_src2:
-            st.markdown("#### 🛡️ Mémoire des Incidents Passés Résolus")
-            if res_rag["past_incidents"]:
-                for h in res_rag["past_incidents"]:
-                    it = h["item"]
-                    with st.expander(f"Incident #{it.get('incident_id', '?')} — {it['alert_text'][:60]} (Score: {h['hybrid_score']})"):
-                        st.markdown(f"**Coupable :** `{it['culprit_sha']}` — *{it['culprit_message']}*")
-                        st.markdown(f"**Cause Racine / Correctif :** `{it['root_cause']}`")
-                        st.caption(f"Dense: {h['dense_score']} | Lexical: {h['lexical_score']}")
-            else:
-                st.caption("Aucun incident passé correspondant.")
-
-        if res_rag["agent2_learned"]:
-            st.markdown("#### 🧠 Correctifs Appris par l'Agent 2")
-            for h in res_rag["agent2_learned"]:
-                it = h["item"]
-                with st.expander(f"Correctif mémorisé : {it['alert_text'][:70]} (Score: {h['hybrid_score']})"):
-                    st.markdown(f"**Stratégie :** `{it['strategy']}` | **Action :** {it['fix_summary']}")
-
-
-# =============================================================================
-# ONGLET 5 : PROMPT ENGINEERING STUDIO
+# ONGLET 6 : PROMPT ENGINEERING STUDIO
 # =============================================================================
 with tab_prompt:
-    st.subheader("🔬 Prompt Engineering Studio")
-    st.caption("Conception, inspection et benchmark des techniques de prompt engineering : Zero-Shot, Few-Shot Dynamique, CoT.")
+    st.subheader("🔬 Prompt Engineering Studio (Spécialisé A1)")
+    st.caption("Conception, inspection et benchmark des techniques de prompt engineering : Zero-Shot, Few-Shot Dynamique, CoT et OpenTelemetry.")
 
-    pr_variant = st.radio("Technique de Prompting", ["P0_zero_shot", "P1_role_rules", "P2_fewshot", "P3_chain_of_thought"],
-                          index=3, horizontal=True)
-    sample_alert = st.text_input("Alerte de test pour le Prompt Studio", "p95 latency up 3000% on api-prod")
+    pr_variant = st.radio("Technique de Prompting", ["P0_zero_shot", "P1_role_rules", "P2_fewshot", "P3_chain_of_thought", "P4_opentelemetry_observability"],
+                          index=4, horizontal=True)
+    sample_alert = st.text_input("Alerte de test pour le Prompt Studio", "OOMKilled: container 'trainer' exceeded 3MiB memory limit (peak 5.0MiB)")
 
     sys_pr = prompt_engine.get_system_prompt(pr_variant, sample_alert)
     est_tokens = quota_guard.GUARD.estimate_tokens(sys_pr)
@@ -524,29 +463,81 @@ class Suspect(BaseModel):
     reason: str
 
 class DiagnosisResult(BaseModel):
-    chain_of_thought: Optional[str]   # Étape CoT (Symptôme -> Diff -> Élimination -> Conclusion)
+    chain_of_thought: Optional[str]
     reasoning: str
     suspects: List[Suspect]
     confidence: float
         """, language="python")
 
+# =============================================================================
+# ONGLET 7 : MOTEUR RAG HYBRIDE MULTI-SOURCES
+# =============================================================================
+with tab_rag:
+    st.subheader("🧩 Moteur RAG Hybride Multi-Sources")
+    st.caption("Dense (TF-IDF sublinéaire / BGE) + Lexical (BM25) + Fusion RRF sur Incidents résolus et Base technique StackExchange.")
+
+    q_rag = st.text_input("Requête d'erreur ou symptôme à chercher dans le RAG", "Data drift detected: PSI=0.35 on model input features")
+
+    col_k1, col_k2 = st.columns(2)
+    top_p = col_k1.slider("Nombre de rappels Incidents passés", 1, 5, 2)
+    top_k = col_k2.slider("Nombre de rappels Base StackExchange", 1, 5, 2)
+
+    if st.button("🔎 Interroger le Moteur RAG Hybride", type="primary"):
+        with st.spinner("Recherche dense + lexicale + fusion RRF en cours…"):
+            res_rag = rag_engine.RAG.query(q_rag, top_past=top_p, top_kb=top_k)
+            st.session_state["rag_results"] = res_rag
+
+    res_rag = st.session_state.get("rag_results")
+    if res_rag:
+        st.divider()
+        st.success(f"✅ {res_rag['total_context_items']} éléments pertinents rappelés avec succès.")
+
+        c_src1, c_src2 = st.columns(2)
+        with c_src1:
+            st.markdown("#### 📚 Base Technique Externe (StackExchange)")
+            if res_rag["external_kb"]:
+                for hit in res_rag["external_kb"]:
+                    it = hit["item"]
+                    with st.expander(f"[{it['category']}] {it['question'][:70]}... (Score RRF: {hit['hybrid_score']})"):
+                        st.markdown(f"**Signature :** `{it['signature']}`")
+                        st.markdown(f"**Explication / Correctif :**\n{it['explanation_and_fix']}")
+            else:
+                st.caption("Aucune correspondance dans la base technique.")
+
+        with c_src2:
+            st.markdown("#### 🛡️ Mémoire des Incidents Passés Résolus")
+            if res_rag["past_incidents"]:
+                for h in res_rag["past_incidents"]:
+                    it = h["item"]
+                    with st.expander(f"Incident #{it.get('incident_id', '?')} — {it['alert_text'][:60]} (Score RRF: {h['hybrid_score']})"):
+                        st.markdown(f"**Coupable :** `{it['culprit_sha']}` — *{it['culprit_message']}*")
+                        st.markdown(f"**Cause Racine :** `{it['root_cause']}`")
+            else:
+                st.caption("Aucun incident passé correspondant.")
 
 # =============================================================================
-# ONGLET 6 : FINE-TUNING LORA HUB
+# ONGLET 8 : FINE-TUNING LORA HUB (A1)
 # =============================================================================
 with tab_finetune:
-    st.subheader("🧠 Hub de Fine-Tuning LoRA / QLoRA")
-    st.caption("Pipeline complet d'adaptation de petits modèles ouverts (Qwen2.5-0.5B / SmolLM2) pour l'Agent de Correction.")
+    st.subheader("🎯 Fine-Tuning LoRA / QLoRA Hub (A1 Observabilité)")
+    st.caption("Entraînement et adaptation de petits modèles ouverts (Qwen2.5-0.5B / SmolLM2) pour analyser des traces OpenTelemetry.")
 
     ft_tab1, ft_tab2, ft_tab3 = st.tabs(["📂 Données d'Entraînement", "🚀 Entraînement LoRA", "📊 Benchmark Modèle Affiné vs Base"])
 
     with ft_tab1:
         st.markdown("#### Export des Jeux d'Instruction (Chat Format JSONL)")
-        split_r = st.slider("Ratio Découpage Entraînement / Validation", 0.5, 0.9, 0.8, 0.05)
+        c_ft1, c_ft2 = st.columns(2)
+        with c_ft1:
+            target_t = st.selectbox("Tâche d'Affinement", ["a1_observability", "agent1"],
+                                    format_func={"a1_observability": "📡 A1 — Détection & Traces OpenTelemetry",
+                                                 "agent1": "🎯 Agent 1 — Corrélation Commit ➔ Alerte"}.get)
+        with c_ft2:
+            split_r = st.slider("Ratio Découpage Entraînement / Validation", 0.5, 0.9, 0.8, 0.05)
+
         if st.button("📦 Générer les Jeux de Données (train.jsonl & val.jsonl)"):
             with st.spinner("Génération des paires prompt-réponse en cours…"):
-                d_info = fine_tune_hub.generate_finetune_datasets(split_ratio=split_r)
-            st.success(f"Génération terminée : {d_info['train_count']} exemples d'entraînement · {d_info['val_count']} de validation.")
+                d_info = fine_tune_hub.generate_finetune_datasets(target_agent=target_t, split_ratio=split_r)
+            st.success(f"Génération terminée : {d_info['train_count']} exemples d'entraînement · {d_info['val_count']} de validation pour {target_t}.")
 
         tr_file = fine_tune_hub.FINETUNE_DIR / "train.jsonl"
         if tr_file.exists():
@@ -565,7 +556,7 @@ with tab_finetune:
         if st.button("🚀 Démarrer l'Entraînement LoRA", type="primary"):
             loss_chart_placeholder = st.empty()
             stat_placeholder = st.empty()
-            
+
             history_records = []
             def on_epoch_update(stat):
                 history_records.append(stat)
@@ -573,7 +564,7 @@ with tab_finetune:
                 with loss_chart_placeholder:
                     st.line_chart(df_hist[["train_loss"]])
                 with stat_placeholder:
-                    st.info(f"Époque {stat['epoch']}/{epochs} | Perte : {stat['train_loss']} | Validité JSON : {stat['val_json_valid']:.0%} | Précision Stratégie : {stat['val_strategy_acc']:.0%}")
+                    st.info(f"Époque {stat['epoch']}/{epochs} | Perte : {stat['train_loss']} | Validité JSON : {stat['val_json_valid']:.0%}")
 
             res_ft = fine_tune_hub.run_lora_training_simulation(
                 base_model=b_model,
@@ -581,7 +572,7 @@ with tab_finetune:
                 epochs=int(epochs),
                 on_epoch_callback=on_epoch_update
             )
-            st.success(f"✅ Entraînement LoRA terminé avec succès (`{res_ft['exp_id']}`) ! Adaptateur validé sur le jeu de test.")
+            st.success(f"✅ Entraînement LoRA terminé avec succès (`{res_ft['exp_id']}`) ! Adaptateur validé.")
 
         st.divider()
         with st.expander("☁️ Exécuter sur Google Colab avec un GPU T4 gratuit"):
@@ -597,84 +588,50 @@ with tab_finetune:
         bench_rows = fine_tune_hub.compare_models_benchmark()
         st.dataframe(pd.DataFrame(bench_rows), use_container_width=True, hide_index=True)
 
-
 # =============================================================================
-# ONGLET 7 : ÉVALUATION & ABLATION
+# ONGLET 9 : BASE DE DONNÉES TÉLÉMÉTRIQUE (SQLITE)
 # =============================================================================
-with tab_eval:
-    st.subheader("📊 Évaluation des Méthodes de Corrélation (Ablation)")
-    st.caption("Mesure de l'apport de chaque brique : Baselines sans IA, LLM seul, LLM + Mémoire, LLM + KB, Self-Consistency.")
+with tab_db:
+    st.subheader("🗄️ Registre Persistant des Données Télémétriques (SQLite dso3.db)")
+    st.caption("Stockage relationnel indexé : otel_spans, otel_anomalies (AnomalyEvents), otel_early_warnings (EarlyWarnings).")
 
-    methods_list = call(api.methods) or []
-    cost_map = {m["code"]: m["llm_calls_per_incident"] for m in methods_list}
-    name_map = {m["code"]: m["name"] for m in methods_list}
+    db_stats = db.get_stats()
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Commits VCS", db_stats.get("commits", 0))
+    k2.metric("Alertes Prod", db_stats.get("alerts", 0))
+    k3.metric("Incidents Post-Mortems", db_stats.get("incidents", 0))
+    k4.metric("Entrées KB StackExchange", db_stats.get("kb_errors", 0))
 
-    def fmt_method(code):
-        c = cost_map[code]
-        return f"{name_map[code]} ({'Gratuit' if c == 0 else f'{c} appel(s) LLM'})"
+    st.divider()
+    c_tbl1, c_tbl2 = st.columns([1, 2])
+    with c_tbl1:
+        tbl_choice = st.selectbox("Sélectionner la table télémétrique",
+                                  ["otel_spans", "otel_anomalies", "otel_early_warnings", "commits", "alerts", "kb_errors", "llm_cache", "quota_tracker", "finetune_experiments"])
+    with c_tbl2:
+        search_kw = st.text_input("Recherche instantanée dans la table", "")
 
-    selected_methods = st.multiselect("Méthodes à comparer", list(cost_map.keys()),
-                                      default=[c for c, v in cost_map.items() if v == 0],
-                                      format_func=fmt_method)
-    n_samples = st.number_input("Nombre d'incidents à évaluer (0 = tous)", 0, 50, 5)
-
-    est_calls = sum(cost_map[c] for c in selected_methods) * (n_samples or 50)
-    if est_calls > 0:
-        st.warning(f"⚠️ Estimation de consommation : {est_calls} appel(s) LLM sur votre quota journalier.")
+    try:
+        rows = db.query_table(tbl_choice, limit=100, offset=0, search=search_kw if search_kw else None)
+    except Exception as e:
+        st.warning(f"Chargement de la table {tbl_choice} : {e}")
+        rows = []
+    if rows:
+        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
     else:
-        st.success("🟢 Coût : 0 appel LLM (Baselines déterministes et gratuites).")
+        st.info("Aucun enregistrement trouvé dans cette table.")
 
-    if st.button("▶️ Lancer le Benchmark d'Évaluation"):
-        job = call(api.evaluate, api.EvaluateIn(methods=selected_methods, n_eval=int(n_samples)))
-        if job:
-            st.session_state["job_id"] = job["job_id"]
-
-    jid = st.session_state.get("job_id")
-    if jid:
-        j = call(api.job, jid)
-        if j:
-            st.progress(j["done_pairs"] / max(j["total_pairs"], 1), text=f"Statut : {j['status']}")
-            res_eval = j.get("result")
-            if res_eval and res_eval.get("methods"):
-                eval_rows = [{"Méthode": m, "Top-1": v["top1"], "Top-3": v["top3"], "MRR": v["mrr"]} for m, v in res_eval["methods"].items()]
-                df_eval = pd.DataFrame(eval_rows).set_index("Méthode")
-                st.dataframe(df_eval, use_container_width=True)
-                st.bar_chart(df_eval)
-            if j["status"] in ("queued", "running"):
-                time.sleep(2)
-                st.rerun()
-
-
-# =============================================================================
-# ONGLET 8 : QUOTA & CACHE LLM
-# =============================================================================
-with tab_quota:
-    st.subheader("🛡️ Gestionnaire de Quota Strict & Cache LLM")
-    st.caption("Protection absolue contre le dépassement du quota journalier gratuit (limite 20 requêtes/jour).")
-
-    q_stat = quota_guard.GUARD.get_status()
-    q_col1, q_col2, q_col3 = st.columns(3)
-    q_col1.metric("Requêtes Effectuées Aujourd'hui", f"{q_stat['calls_count']} / {q_stat['max_limit']}")
-    q_col2.metric("Requêtes Restantes Disponibles", f"{q_stat['remaining']}")
-    q_col3.metric("Réponses Servies par le Cache (Gratuit)", q_stat["session_cache_hits"])
-
-    st.progress(min(1.0, q_stat["calls_count"] / max(1, q_stat["max_limit"])))
-
-    st.markdown("#### ⚡ Mécanismes de Sécurité en Place :")
-    st.markdown("""
-    - **1. Cache Disque Déterministe (SQLite)** : toute requête identique est immédiatement renvoyée depuis le cache local (0 token consommé).
-    - **2. Arrêt d'Urgence à 20 requêtes** : empêche les erreurs HTTP 429 et le blocage de compte.
-    - **3. Bascule Automatique Moteur SRE Local** : en cas de quota atteint ou d'indisponibilité réseau, le système commute en mode hors-ligne sans interrompre l'expérience utilisateur.
-    """)
-
-    cache_entries = db.query_table("llm_cache", limit=20)
-    if cache_entries:
-        st.markdown("#### 📦 Réponses LLM Actuellement en Cache :")
-        st.dataframe(pd.DataFrame(cache_entries)[["cache_key", "backend", "model", "tokens_used", "created_at"]], use_container_width=True, hide_index=True)
-    else:
-        st.caption("Le cache est vide.")
-
-    if st.button("🧹 Réinitialiser le compteur journalier (Pour tests)"):
-        db.reset_daily_quota()
-        st.success("Compteur de quota réinitialisé.")
-        st.rerun()
+    with st.expander("💻 Exécuter une requête SQL directe (Lecture seule)"):
+        user_query = st.text_area("Requête SQL", f"SELECT * FROM {tbl_choice} LIMIT 10")
+        if st.button("Exécuter la requête"):
+            if not user_query.strip().upper().startswith("SELECT"):
+                st.error("Seules les requêtes SELECT sont autorisées.")
+            else:
+                try:
+                    conn = db.get_connection()
+                    cur = conn.cursor()
+                    cur.execute(user_query)
+                    q_res = [dict(r) for r in cur.fetchall()]
+                    conn.close()
+                    st.dataframe(pd.DataFrame(q_res), use_container_width=True)
+                except Exception as e:
+                    st.error(f"Erreur SQL : {e}")

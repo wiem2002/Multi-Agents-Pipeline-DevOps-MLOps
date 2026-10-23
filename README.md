@@ -1,20 +1,29 @@
-# 🛡️ DSO 3 — Studio MLOps & SRE Multi-Agents : Détection, Correction & Immunité
+# 🔭 DSO 3 — Studio Dédié : A1 — Observability & Detection
 
-Système complet et autonome en boucle fermée :
-- 🎯 **Agent 1 (Détection & Diagnostic)** : Corrélation automatique **Commit ➔ Production** avec RAG Hybride Multi-Sources et Prompt CoT.
-- 🛠️ **Agent 2 (Correction Vérifiée)** : Correction chirurgicale en bac à sable isolé (revert + patch) et rejeu d'observabilité (`monitor.py`).
-- 🛡️ **Agent 3 (Immunité & Post-Mortem SRE)** : Synthèse automatique de tests de non-régression (`pytest`), validation birectionnelle d'immunité, simulation de déploiement Canary et génération de rapports Post-Mortems SRE Blameless standardisés.
-- 🗄️ **Base de Données Unifiée SQLite** (`dso3.db`) avec schéma relationnel, indexation et traçabilité.
-- 🧩 **Moteur RAG Hybride Multi-Sources** : Dense (TF-IDF sublinéaire) + Lexical (BM25) + Fusion RRF sur Incidents résolus, Base technique StackExchange (2700+ cas) et Mémoire des Agents.
-- 🔬 **Prompt Engineering Studio** : Zero-Shot (P0), Role+Rules (P1), Few-Shot Dynamique (P2), Chain of Thought (P3 CoT) et Auto-Réparation avec validation Pydantic stricte.
-- 🧠 **Hub de Fine-Tuning LoRA / QLoRA** : Génération de jeux de données d'instructions (`train.jsonl`, `val.jsonl`), entraînement simulé/local avec courbe de perte, et export pour Google Colab (GPU T4 gratuit).
-- 🛡️ **Quota Guard & Cache Strict** : Limiteur rigoureux protégeant le compte de l'utilisateur contre le dépassement du quota journalier gratuit (**max 20 requêtes/jour**), avec cache déterministe (0 token) et bascule transparente sur moteur local hors-ligne.
+Plateforme MLOps & SRE de référence dédiée au composant **A1 — Observability & Detection** :
+
+```
+Données brutes (multi-sources) ──►  [ A1 - Observability & Detection ]  ──► AnomalyEvent (contexte enrichi)
+Logs, métriques, traces,             Collecte · normalisation · détection    │
+événements, artefacts, code,         • OpenTelemetry                         ▼
+pipelines, contexte métier...        • règles, seuils                 EarlyWarning (tendances, dérive)
+                                     • anomalies · enrichissement
+```
+
+### 🌟 Fonctionnalités Clés :
+- 📥 **Données Brutes Multi-Sources** : Ingestion unifiée de 8 sources réelles (Logs, Métriques, Traces OpenTelemetry, Événements de déploiement, Artefacts de modèle, Code Git & Diffs, Pipelines CI/CD GitHub Actions, Contexte métier & SLAs).
+- 🔄 **Normalisation OpenTelemetry (OTLP)** : Implémentation officielle du SDK OpenTelemetry (Python 1.45.1) avec propagation du contexte standard W3C `traceparent` (`00-{trace_id}-{span_id}-01`).
+- 📏 **Moteur de Règles & Seuils d'Alerting** : Évaluation dynamique des seuils SLA (Mémoire OOM 3.0 MiB, Dérive de données PSI > 0.20, Dégradation de latence p95, Intégrité des dépendances, Stabilité CI).
+- 🚨 **Sortie 1 : `AnomalyEvent` (Contexte Enrichi)** : Génération d'événements d'anomalies critiques enrichis automatiquement avec le commit Git responsable, le diff réel, les incidents passés résolus (RAG Mémoire) et la base technique StackExchange (RAG Externe).
+- 📈 **Sortie 2 : `EarlyWarning` (Tendances & Dérive)** : Détection prédictive des signaux faibles (dérive PSI progressive, tendance de latence croissante, saturation mémoire progressive) avec recommandations d'actions préventives.
+- 🧠 **IA Détecteur & LLM Studio (A1)** : Analyse des traces OpenTelemetry et diagnostic causal assisté par LLM (P4 OTel CoT) avec validation Pydantic stricte.
+- 🗄️ **Base de Données Télémétrique Unifiée SQLite** (`dso3.db`) : Persistance des traces OTel (`otel_spans`), anomalies critiques (`otel_anomalies`) et alertes précoces (`otel_early_warnings`).
 
 ---
 
 ## 🚀 Démarrage Rapide
 
-### Option 1 : Interface Streamlit (Recommandé)
+### Interface Streamlit Dédiée A1
 Double-cliquez sur `start_streamlit.bat` (ou dans le terminal) :
 ```bash
 .\start_streamlit.bat
