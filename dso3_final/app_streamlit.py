@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""DSO 3 — Plateforme Complète Dédiée : A1 — Observability & Detection.
+"""Agent 1 — Plateforme Dédiée : Observabilité & Détection (A1).
 
-Conforme à l'architecture de référence du système :
+Conforme à l'architecture de référence :
   - ENTRÉES : Données brutes (multi-sources : logs, métriques, traces, événements, artefacts, code, pipelines, contexte métier)
   - CŒUR A1 : Collecte · Normalisation · Détection d'anomalies (OpenTelemetry, règles, seuils, enrichissement de contexte)
   - SORTIES :
@@ -428,7 +428,7 @@ with tab_llm:
         kpi2.metric("Aiguillage de Décision", f"{icon} {res['routing_hint'].capitalize()}")
         llm_info = res.get("llm", {})
         backend_str = str(llm_info.get("backend", "local")).upper()
-        model_str = llm_info.get("model") or llm_info.get("model_requested") or "DSO-Engine"
+        model_str = llm_info.get("model") or llm_info.get("model_requested") or "Agent1-Engine"
         kpi3.metric("Backend Utilisé", f"{backend_str} ({model_str})")
 
         with st.expander("📋 Top 3 des Commits Suspects Analysés"):
@@ -592,7 +592,7 @@ with tab_finetune:
 # ONGLET 9 : BASE DE DONNÉES TÉLÉMÉTRIQUE (SQLITE)
 # =============================================================================
 with tab_db:
-    st.subheader("🗄️ Registre Persistant des Données Télémétriques (SQLite dso3.db)")
+    st.subheader("🗄️ Registre Persistant des Données Télémétriques (SQLite)")
     st.caption("Stockage relationnel indexé : otel_spans, otel_anomalies (AnomalyEvents), otel_early_warnings (EarlyWarnings).")
 
     db_stats = db.get_stats()

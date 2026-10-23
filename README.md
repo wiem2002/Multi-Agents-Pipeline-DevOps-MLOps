@@ -1,6 +1,6 @@
-# 🔭 DSO 3 — Studio Dédié : A1 — Observability & Detection
+# 🔭 Agent 1 — Observabilité & Détection Studio
 
-Plateforme MLOps & SRE de référence dédiée au composant **A1 — Observability & Detection** :
+Plateforme MLOps & SRE dédiée exclusivement au composant **A1 — Observability & Detection** :
 
 ```
 Données brutes (multi-sources) ──►  [ A1 - Observability & Detection ]  ──► AnomalyEvent (contexte enrichi)
