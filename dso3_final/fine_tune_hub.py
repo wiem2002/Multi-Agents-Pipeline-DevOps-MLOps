@@ -102,6 +102,33 @@ def generate_finetune_datasets(
                 ]
                 examples.append({"messages": messages, "meta": {"incident_id": inc["incident_id"], "kind": kind, "strategy": strategy}})
 
+            elif target_agent == "a1_observability":
+                # Tâche A1 — Observabilité OpenTelemetry & Détection
+                system_p = prompt_engine.get_system_prompt("P4_opentelemetry_observability", alert_text)
+                uuid_str = f"00-4bf92f3577b34da6a3ce929d0e0e4736-{sha[:16]}-01"
+                user_p = (
+                    f"OPENTELEMETRY SPAN EVENT: anomaly_detected\n"
+                    f"TRACE_ID: {uuid_str}\n"
+                    f"SERVICE: mlservice\n"
+                    f"FAILURE_TYPE: {kind}\n"
+                    f"BREACH: {alert_text}\n"
+                    f"DEPLOYED COMMIT: {sha} \"{inc['culprit_message']}\"\n"
+                    f"DIFF: {inc['culprit_diff'][:400]}\n"
+                    f"Evaluate against OpenTelemetry rules and output diagnosis JSON."
+                )
+                target_json = {
+                    "chain_of_thought": f"Step 1: Ingested OpenTelemetry trace {uuid_str}. Step 2: Correlated span violation with deployed commit {sha}. Step 3: Verified root cause. Step 4: High confidence.",
+                    "reasoning": f"OpenTelemetry trace correlation confirms commit {sha} violated operational thresholds: {inc['root_cause']}.",
+                    "suspects": [{"sha": sha, "score": 0.98, "reason": inc["root_cause"]}],
+                    "confidence": 0.98
+                }
+                messages = [
+                    {"role": "system", "content": system_p},
+                    {"role": "user", "content": user_p},
+                    {"role": "assistant", "content": json.dumps(target_json, ensure_ascii=False)}
+                ]
+                examples.append({"messages": messages, "meta": {"incident_id": inc["incident_id"], "kind": kind, "task": "a1_observability"}})
+
             else:
                 # Tâche Agent 1 (Détection)
                 system_p = prompt_engine.get_system_prompt("P3_chain_of_thought", alert_text)

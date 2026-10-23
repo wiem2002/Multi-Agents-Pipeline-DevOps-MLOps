@@ -246,7 +246,7 @@ def diagnose(req: DiagnoseIn):
                suspect_commit=best["sha"], author=c["author"], message=c["message"], files=c["files"][:10],
                suspicion_score=round(best["score"], 3), agreement=best["agreement"], reason=best["reason"], routing_hint=ROUTE(best["score"]),
                top3=[dict(sha=s["sha"], score=round(s["score"], 3), message=by[s["sha"]]["message"]) for s in sus[:3]],
-               llm=dict(backend=dso3.BACKEND, model_requested=dso3.CFG["llm_model"], model_served=sorted(dso3.MODELS_SERVED), mode=req.mode,
+               llm=dict(backend=dso3.BACKEND, model=dso3.CFG["llm_model"], model_requested=dso3.CFG["llm_model"], model_served=sorted(dso3.MODELS_SERVED), mode=req.mode,
                         llm_calls=dso3.stats["calls"] - before.get("calls", 0), served_from_cache=dso3.stats["cache_hits"] - before.get("cache_hits", 0)))
     if dso3.BACKEND == "stub": out["warning"] = "Mode local actif : Moteur expert SRE déterministe validé."
     if req.alert_id and req.alert_id in W.incidents:
@@ -360,3 +360,62 @@ def list_postmortems(limit: int = 20):
 @app.get("/agent3/immunity_tests", tags=["agent 3 (immunité & post-mortem)"], summary="Lister les tests de non-régression d'immunité générés")
 def list_immunity_tests(limit: int = 20):
     return db.get_immunity_tests(limit=limit)
+
+
+# ----------------------------------------------------------------------------- A1 - Observabilité OpenTelemetry
+class OtelCycleIn(BaseModel):
+    peak_mib: Optional[float] = 3.5
+    p95_ms: Optional[float] = 45.2
+    base_p95_ms: Optional[float] = 0.16
+    psi: Optional[float] = 0.28
+    import_error: Optional[str] = None
+    flaky_fails: Optional[int] = 0
+    commit_sha: Optional[str] = None
+
+
+@app.get("/otel/traces", tags=["A1 - observabilité & opentelemetry"], summary="Lister les traces et spans OpenTelemetry")
+def get_otel_traces(limit: int = 50):
+    import otel_observability
+    engine = otel_observability.get_engine()
+    spans = db.get_recent_otel_spans(limit=limit)
+    if not spans:
+        spans = engine.recent_spans[-limit:]
+    return {"total": len(spans), "spans": spans}
+
+
+@app.get("/otel/anomalies", tags=["A1 - observabilité & opentelemetry"], summary="Lister les anomalies détectées par le moteur de seuils OpenTelemetry")
+def get_otel_anomalies(limit: int = 50):
+    anoms = db.get_recent_otel_anomalies(limit=limit)
+    return {"total": len(anoms), "anomalies": anoms}
+
+
+@app.get("/otel/rules", tags=["A1 - observabilité & opentelemetry"], summary="Règles et seuils actifs du moteur d'observabilité")
+def get_otel_rules():
+    import otel_observability
+    engine = otel_observability.get_engine()
+    return {"thresholds": engine.thresholds}
+
+
+@app.post("/otel/run_cycle", tags=["A1 - observabilité & opentelemetry"], summary="Déclencher un cycle de collecte OpenTelemetry, évaluation des seuils et enrichissement")
+def run_otel_cycle(req: OtelCycleIn):
+    import otel_observability
+    engine = otel_observability.get_engine()
+    metrics = {
+        "peak_mib": req.peak_mib,
+        "p95_ms": req.p95_ms,
+        "base_p95_ms": req.base_p95_ms,
+        "psi": req.psi
+    }
+    checks = {
+        "import_error": req.import_error,
+        "flaky_fails": req.flaky_fails
+    }
+    commit = None
+    if req.commit_sha:
+        W = world()
+        if req.commit_sha in W.commits:
+            commit = W.commits[req.commit_sha]
+
+    res = engine.run_observability_cycle(metrics, checks_info=checks, deployed_commit=commit)
+    return res
+
