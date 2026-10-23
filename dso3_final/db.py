@@ -166,6 +166,50 @@ def init_db(db_path: Optional[Path] = None) -> None:
             created_at TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS otel_spans (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            trace_id TEXT NOT NULL,
+            span_id TEXT NOT NULL,
+            parent_span_id TEXT,
+            name TEXT NOT NULL,
+            service TEXT NOT NULL,
+            duration_ms REAL,
+            status TEXT NOT NULL,
+            status_description TEXT,
+            attributes TEXT,
+            events TEXT,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS otel_anomalies (
+            anomaly_id TEXT PRIMARY KEY,
+            trace_id TEXT NOT NULL,
+            span_id TEXT NOT NULL,
+            rule TEXT NOT NULL,
+            failure_type TEXT NOT NULL,
+            severity TEXT DEFAULT 'ERROR',
+            service TEXT NOT NULL,
+            message TEXT NOT NULL,
+            observed_value TEXT,
+            threshold_value TEXT,
+            unit TEXT,
+            context_json TEXT,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS otel_early_warnings (
+            warning_id TEXT PRIMARY KEY,
+            trend_category TEXT NOT NULL,
+            risk_level TEXT DEFAULT 'MEDIUM',
+            service TEXT NOT NULL,
+            leading_indicator TEXT NOT NULL,
+            observed_metric REAL,
+            threshold_limit REAL,
+            trend_slope REAL,
+            recommended_action TEXT,
+            created_at TEXT NOT NULL
+        );
+
         CREATE INDEX IF NOT EXISTS idx_commits_ts ON commits(ts);
         CREATE INDEX IF NOT EXISTS idx_alerts_ts ON alerts(ts);
         CREATE INDEX IF NOT EXISTS idx_kb_category ON kb_errors(category);
@@ -173,6 +217,8 @@ def init_db(db_path: Optional[Path] = None) -> None:
         CREATE INDEX IF NOT EXISTS idx_mem_type ON agent2_memory(failure_type);
         CREATE INDEX IF NOT EXISTS idx_pm_alert ON postmortems(alert_id);
         CREATE INDEX IF NOT EXISTS idx_test_alert ON immunity_tests(alert_id);
+        CREATE INDEX IF NOT EXISTS idx_otel_trace ON otel_spans(trace_id);
+        CREATE INDEX IF NOT EXISTS idx_otel_anom_trace ON otel_anomalies(trace_id);
         """)
     conn.close()
 
@@ -435,7 +481,7 @@ def get_stats() -> Dict[str, Any]:
     try:
         cur = conn.cursor()
         stats = {}
-        for table in ["commits", "alerts", "incidents", "kb_errors", "agent2_memory", "postmortems", "immunity_tests", "llm_cache", "finetune_experiments"]:
+        for table in ["commits", "alerts", "incidents", "kb_errors", "agent2_memory", "postmortems", "immunity_tests", "otel_spans", "otel_anomalies", "otel_early_warnings", "llm_cache", "finetune_experiments"]:
             try:
                 cur.execute(f"SELECT COUNT(*) as c FROM {table}")
                 stats[table] = cur.fetchone()["c"]
@@ -451,7 +497,11 @@ def get_stats() -> Dict[str, Any]:
 
 def query_table(table_name: str, limit: int = 50, offset: int = 0, search: Optional[str] = None) -> List[Dict[str, Any]]:
     """Récupère des enregistrements paginés d'une table avec recherche optionnelle."""
-    allowed = ["commits", "alerts", "incidents", "kb_errors", "agent2_memory", "postmortems", "immunity_tests", "llm_cache", "quota_tracker", "finetune_experiments"]
+    allowed = [
+        "commits", "alerts", "incidents", "kb_errors", "agent2_memory",
+        "postmortems", "immunity_tests", "otel_spans", "otel_anomalies",
+        "otel_early_warnings", "llm_cache", "quota_tracker", "finetune_experiments"
+    ]
     if table_name not in allowed:
         raise ValueError(f"Table non autorisée : {table_name}")
     conn = get_connection()
@@ -476,6 +526,15 @@ def query_table(table_name: str, limit: int = 50, offset: int = 0, search: Optio
                             (s, s, s, limit, offset))
             elif table_name == "immunity_tests":
                 cur.execute("SELECT * FROM immunity_tests WHERE alert_id LIKE ? OR test_name LIKE ? OR test_code LIKE ? LIMIT ? OFFSET ?",
+                            (s, s, s, limit, offset))
+            elif table_name == "otel_spans":
+                cur.execute("SELECT * FROM otel_spans WHERE trace_id LIKE ? OR name LIKE ? OR service LIKE ? LIMIT ? OFFSET ?",
+                            (s, s, s, limit, offset))
+            elif table_name == "otel_anomalies":
+                cur.execute("SELECT * FROM otel_anomalies WHERE anomaly_id LIKE ? OR rule LIKE ? OR message LIKE ? OR service LIKE ? LIMIT ? OFFSET ?",
+                            (s, s, s, s, limit, offset))
+            elif table_name == "otel_early_warnings":
+                cur.execute("SELECT * FROM otel_early_warnings WHERE warning_id LIKE ? OR leading_indicator LIKE ? OR service LIKE ? LIMIT ? OFFSET ?",
                             (s, s, s, limit, offset))
             else:
                 cur.execute(f"SELECT * FROM {table_name} LIMIT ? OFFSET ?", (limit, offset))
@@ -585,6 +644,148 @@ def save_cached_llm(cache_key: str, backend: str, model: str, prompt_text: str, 
                 INSERT OR REPLACE INTO llm_cache (cache_key, backend, model, prompt_hash, prompt_text, response_json, tokens_used, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, (cache_key, backend, model, cache_key, prompt_text[:1000], response_json, tokens, datetime.now().isoformat()))
+    finally:
+        conn.close()
+
+
+def record_otel_span(span_record: Dict[str, Any]) -> Optional[int]:
+    """Enregistre un span OpenTelemetry dans SQLite."""
+    conn = get_connection()
+    try:
+        with conn:
+            cur = conn.cursor()
+            cur.execute("""
+                INSERT INTO otel_spans 
+                (trace_id, span_id, parent_span_id, name, service, duration_ms, status, status_description, attributes, events, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                span_record.get("trace_id"),
+                span_record.get("span_id"),
+                span_record.get("parent_span_id"),
+                span_record.get("name"),
+                span_record.get("service"),
+                span_record.get("duration_ms", 0.0),
+                span_record.get("status", "UNSET"),
+                span_record.get("status_description", ""),
+                json.dumps(span_record.get("attributes", {})),
+                json.dumps(span_record.get("events", [])),
+                span_record.get("timestamp", datetime.now().isoformat())
+            ))
+            return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def record_otel_anomaly(anom_record: Dict[str, Any]) -> None:
+    """Enregistre une anomalie détectée par les règles/seuils OpenTelemetry."""
+    conn = get_connection()
+    try:
+        with conn:
+            conn.execute("""
+                INSERT OR REPLACE INTO otel_anomalies
+                (anomaly_id, trace_id, span_id, rule, failure_type, severity, service, message, observed_value, threshold_value, unit, context_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                anom_record.get("anomaly_id"),
+                anom_record.get("trace_id"),
+                anom_record.get("span_id"),
+                anom_record.get("rule"),
+                anom_record.get("failure_type"),
+                anom_record.get("severity", "ERROR"),
+                anom_record.get("service"),
+                anom_record.get("message"),
+                str(anom_record.get("observed_value")),
+                str(anom_record.get("threshold_value")),
+                anom_record.get("unit", ""),
+                json.dumps(anom_record.get("context", {})),
+                anom_record.get("timestamp", datetime.now().isoformat())
+            ))
+    finally:
+        conn.close()
+
+
+def get_recent_otel_spans(limit: int = 50) -> List[Dict[str, Any]]:
+    """Récupère les spans OpenTelemetry récents depuis SQLite."""
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT trace_id, span_id, parent_span_id, name, service, duration_ms, status, status_description, attributes, events, created_at
+            FROM otel_spans
+            ORDER BY id DESC LIMIT ?
+        """, (limit,))
+        rows = [dict(r) for r in cur.fetchall()]
+        for r in rows:
+            try:
+                r["attributes"] = json.loads(r["attributes"]) if r.get("attributes") else {}
+            except Exception:
+                pass
+            try:
+                r["events"] = json.loads(r["events"]) if r.get("events") else []
+            except Exception:
+                pass
+        return rows
+    finally:
+        conn.close()
+
+
+def get_recent_otel_anomalies(limit: int = 50) -> List[Dict[str, Any]]:
+    """Récupère les anomalies OpenTelemetry récentes depuis SQLite."""
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT anomaly_id, trace_id, span_id, rule, failure_type, severity, service, message, observed_value, threshold_value, unit, context_json, created_at
+            FROM otel_anomalies
+            ORDER BY created_at DESC LIMIT ?
+        """, (limit,))
+        rows = [dict(r) for r in cur.fetchall()]
+        for r in rows:
+            try:
+                r["context"] = json.loads(r["context_json"]) if r.get("context_json") else {}
+            except Exception:
+                r["context"] = {}
+        return rows
+    finally:
+        conn.close()
+
+
+def record_otel_early_warning(warn_record: Dict[str, Any]) -> None:
+    """Enregistre une alerte précoce (EarlyWarning) pour tendances et dérives."""
+    conn = get_connection()
+    try:
+        with conn:
+            conn.execute("""
+                INSERT OR REPLACE INTO otel_early_warnings
+                (warning_id, trend_category, risk_level, service, leading_indicator, observed_metric, threshold_limit, trend_slope, recommended_action, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                warn_record.get("warning_id"),
+                warn_record.get("trend_category"),
+                warn_record.get("risk_level", "MEDIUM"),
+                warn_record.get("service"),
+                warn_record.get("leading_indicator"),
+                float(warn_record.get("observed_metric", 0.0)),
+                float(warn_record.get("threshold_limit", 0.0)),
+                float(warn_record.get("trend_slope", 0.0)),
+                warn_record.get("recommended_action"),
+                warn_record.get("timestamp", datetime.now().isoformat())
+            ))
+    finally:
+        conn.close()
+
+
+def get_recent_early_warnings(limit: int = 50) -> List[Dict[str, Any]]:
+    """Récupère les alertes précoces (EarlyWarnings) récentes."""
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT warning_id, trend_category, risk_level, service, leading_indicator, observed_metric, threshold_limit, trend_slope, recommended_action, created_at
+            FROM otel_early_warnings
+            ORDER BY created_at DESC LIMIT ?
+        """, (limit,))
+        return [dict(r) for r in cur.fetchall()]
     finally:
         conn.close()
 
