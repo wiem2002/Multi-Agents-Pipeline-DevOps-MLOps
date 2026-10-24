@@ -1,0 +1,3000 @@
+INFO GET /health status=200 latency_ms=2
+INFO request_id=39256 POST /predict received
+DEBUG cache miss key=user:1144
+INFO feature-store fetch key=user:1144 latency_ms=20
+INFO model=churn-xgb version=14 predict latency_ms=114
+INFO request_id=39256 POST /predict status=200 latency_ms=118
+INFO request_id=21395 POST /predict received
+DEBUG cache hit key=user:4838
+INFO model=churn-xgb version=14 predict latency_ms=74
+INFO request_id=21395 POST /predict status=200 latency_ms=78
+INFO request_id=40495 POST /predict received
+DEBUG cache hit key=user:4140
+INFO model=churn-xgb version=14 predict latency_ms=97
+INFO request_id=40495 POST /predict status=200 latency_ms=101
+INFO request_id=95181 POST /predict received
+DEBUG cache hit key=user:4465
+INFO model=churn-xgb version=14 predict latency_ms=73
+INFO request_id=95181 POST /predict status=200 latency_ms=77
+INFO request_id=10851 POST /predict received
+DEBUG cache hit key=user:1308
+INFO model=churn-xgb version=14 predict latency_ms=109
+INFO request_id=10851 POST /predict status=200 latency_ms=113
+INFO request_id=38221 POST /predict received
+DEBUG cache hit key=user:2758
+INFO model=churn-xgb version=14 predict latency_ms=33
+INFO request_id=38221 POST /predict status=200 latency_ms=37
+INFO GET /health status=200 latency_ms=4
+INFO request_id=80284 POST /predict received
+DEBUG cache hit key=user:1023
+INFO model=churn-xgb version=14 predict latency_ms=138
+WARNING slow request request_id=80284 latency_ms=759
+INFO request_id=80284 POST /predict status=200 latency_ms=142
+INFO request_id=91070 POST /predict received
+DEBUG cache hit key=user:2963
+INFO model=churn-xgb version=14 predict latency_ms=93
+INFO request_id=91070 POST /predict status=200 latency_ms=97
+INFO request_id=96673 POST /predict received
+DEBUG cache hit key=user:1867
+INFO model=churn-xgb version=14 predict latency_ms=118
+INFO request_id=96673 POST /predict status=200 latency_ms=122
+INFO request_id=40512 POST /predict received
+DEBUG cache miss key=user:828
+INFO feature-store fetch key=user:828 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=68
+INFO request_id=40512 POST /predict status=200 latency_ms=72
+INFO request_id=31319 POST /predict received
+DEBUG cache hit key=user:3033
+INFO model=churn-xgb version=14 predict latency_ms=65
+INFO request_id=31319 POST /predict status=200 latency_ms=69
+INFO request_id=99593 POST /predict received
+DEBUG cache hit key=user:585
+INFO model=churn-xgb version=14 predict latency_ms=97
+INFO request_id=99593 POST /predict status=200 latency_ms=101
+INFO request_id=42087 POST /predict received
+DEBUG cache miss key=user:1339
+INFO feature-store fetch key=user:1339 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=79
+INFO request_id=42087 POST /predict status=200 latency_ms=83
+INFO request_id=83000 POST /predict received
+DEBUG cache miss key=user:1800
+INFO feature-store fetch key=user:1800 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=107
+INFO request_id=83000 POST /predict status=200 latency_ms=111
+INFO request_id=40021 POST /predict received
+DEBUG cache hit key=user:263
+INFO model=churn-xgb version=14 predict latency_ms=123
+INFO request_id=40021 POST /predict status=200 latency_ms=127
+INFO request_id=37653 POST /predict received
+DEBUG cache hit key=user:4647
+INFO model=churn-xgb version=14 predict latency_ms=132
+WARNING slow request request_id=37653 latency_ms=687
+INFO request_id=37653 POST /predict status=200 latency_ms=136
+INFO request_id=61856 POST /predict received
+DEBUG cache hit key=user:3759
+INFO model=churn-xgb version=14 predict latency_ms=38
+INFO request_id=61856 POST /predict status=200 latency_ms=42
+INFO GET /health status=200 latency_ms=4
+INFO request_id=86484 POST /predict received
+DEBUG cache miss key=user:3272
+INFO feature-store fetch key=user:3272 latency_ms=19
+INFO model=churn-xgb version=14 predict latency_ms=66
+INFO request_id=86484 POST /predict status=200 latency_ms=70
+INFO request_id=74686 POST /predict received
+DEBUG cache hit key=user:745
+INFO model=churn-xgb version=14 predict latency_ms=116
+INFO request_id=74686 POST /predict status=200 latency_ms=120
+INFO request_id=92240 POST /predict received
+DEBUG cache hit key=user:1311
+INFO model=churn-xgb version=14 predict latency_ms=121
+INFO request_id=92240 POST /predict status=200 latency_ms=125
+INFO Starting gunicorn worker pid=9669
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=9669 ready
+INFO batch scored n=398 duration_ms=317
+INFO request_id=99353 POST /predict received
+DEBUG cache miss key=user:4399
+INFO feature-store fetch key=user:4399 latency_ms=6
+INFO model=churn-xgb version=14 predict latency_ms=116
+INFO request_id=99353 POST /predict status=200 latency_ms=120
+INFO request_id=48469 POST /predict received
+DEBUG cache miss key=user:3562
+INFO feature-store fetch key=user:3562 latency_ms=26
+INFO model=churn-xgb version=14 predict latency_ms=40
+INFO request_id=48469 POST /predict status=200 latency_ms=44
+INFO request_id=44522 POST /predict received
+DEBUG cache miss key=user:4101
+INFO feature-store fetch key=user:4101 latency_ms=30
+INFO model=churn-xgb version=14 predict latency_ms=117
+INFO request_id=44522 POST /predict status=200 latency_ms=121
+INFO request_id=91959 POST /predict received
+DEBUG cache miss key=user:2445
+INFO feature-store fetch key=user:2445 latency_ms=7
+INFO model=churn-xgb version=14 predict latency_ms=127
+INFO request_id=91959 POST /predict status=200 latency_ms=131
+INFO batch scored n=321 duration_ms=200
+INFO request_id=88504 POST /predict received
+DEBUG cache miss key=user:2656
+INFO feature-store fetch key=user:2656 latency_ms=29
+INFO model=churn-xgb version=14 predict latency_ms=82
+INFO request_id=88504 POST /predict status=200 latency_ms=86
+INFO request_id=50306 POST /predict received
+DEBUG cache hit key=user:1962
+INFO model=churn-xgb version=14 predict latency_ms=27
+INFO request_id=50306 POST /predict status=200 latency_ms=31
+INFO request_id=20322 POST /predict received
+DEBUG cache hit key=user:702
+INFO model=churn-xgb version=14 predict latency_ms=113
+INFO request_id=20322 POST /predict status=200 latency_ms=117
+INFO request_id=79822 POST /predict received
+DEBUG cache miss key=user:1031
+INFO feature-store fetch key=user:1031 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=36
+INFO request_id=79822 POST /predict status=200 latency_ms=40
+INFO request_id=44741 POST /predict received
+DEBUG cache miss key=user:4323
+INFO feature-store fetch key=user:4323 latency_ms=20
+INFO model=churn-xgb version=14 predict latency_ms=131
+WARNING slow request request_id=44741 latency_ms=817
+INFO request_id=44741 POST /predict status=200 latency_ms=135
+INFO Starting gunicorn worker pid=7118
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=7118 ready
+INFO request_id=67422 POST /predict received
+DEBUG cache hit key=user:4240
+INFO model=churn-xgb version=14 predict latency_ms=77
+INFO request_id=67422 POST /predict status=200 latency_ms=81
+INFO request_id=54313 POST /predict received
+DEBUG cache hit key=user:173
+INFO model=churn-xgb version=14 predict latency_ms=95
+INFO request_id=54313 POST /predict status=200 latency_ms=99
+INFO request_id=10942 POST /predict received
+DEBUG cache hit key=user:582
+INFO model=churn-xgb version=14 predict latency_ms=110
+INFO request_id=10942 POST /predict status=200 latency_ms=114
+INFO request_id=14117 POST /predict received
+DEBUG cache hit key=user:2707
+INFO model=churn-xgb version=14 predict latency_ms=29
+INFO request_id=14117 POST /predict status=200 latency_ms=33
+INFO request_id=73624 POST /predict received
+DEBUG cache miss key=user:1756
+INFO feature-store fetch key=user:1756 latency_ms=21
+INFO model=churn-xgb version=14 predict latency_ms=89
+INFO request_id=73624 POST /predict status=200 latency_ms=93
+INFO GET /health status=200 latency_ms=4
+INFO request_id=34957 POST /predict received
+DEBUG cache hit key=user:773
+INFO model=churn-xgb version=14 predict latency_ms=32
+INFO request_id=34957 POST /predict status=200 latency_ms=36
+INFO GET /health status=200 latency_ms=1
+INFO request_id=17944 POST /predict received
+DEBUG cache miss key=user:3299
+INFO feature-store fetch key=user:3299 latency_ms=10
+INFO model=churn-xgb version=14 predict latency_ms=113
+INFO request_id=17944 POST /predict status=200 latency_ms=117
+INFO request_id=35112 POST /predict received
+DEBUG cache hit key=user:1559
+INFO model=churn-xgb version=14 predict latency_ms=88
+INFO request_id=35112 POST /predict status=200 latency_ms=92
+INFO GET /health status=200 latency_ms=1
+INFO request_id=68082 POST /predict received
+DEBUG cache miss key=user:4509
+INFO feature-store fetch key=user:4509 latency_ms=29
+INFO model=churn-xgb version=14 predict latency_ms=32
+INFO request_id=68082 POST /predict status=200 latency_ms=36
+INFO GET /health status=200 latency_ms=2
+INFO request_id=31798 POST /predict received
+DEBUG cache miss key=user:3330
+INFO feature-store fetch key=user:3330 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=82
+INFO request_id=31798 POST /predict status=200 latency_ms=86
+INFO Starting gunicorn worker pid=5345
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=5345 ready
+INFO request_id=69638 POST /predict received
+DEBUG cache miss key=user:2337
+INFO feature-store fetch key=user:2337 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=74
+INFO request_id=69638 POST /predict status=200 latency_ms=78
+INFO request_id=82845 POST /predict received
+DEBUG cache hit key=user:3987
+INFO model=churn-xgb version=14 predict latency_ms=39
+INFO request_id=82845 POST /predict status=200 latency_ms=43
+INFO request_id=17665 POST /predict received
+DEBUG cache miss key=user:4745
+INFO feature-store fetch key=user:4745 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=114
+INFO request_id=17665 POST /predict status=200 latency_ms=118
+INFO request_id=16572 POST /predict received
+DEBUG cache miss key=user:4786
+INFO feature-store fetch key=user:4786 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=81
+INFO request_id=16572 POST /predict status=200 latency_ms=85
+INFO GET /health status=200 latency_ms=1
+INFO GET /health status=200 latency_ms=4
+INFO request_id=25713 POST /predict received
+DEBUG cache hit key=user:4667
+INFO model=churn-xgb version=14 predict latency_ms=51
+INFO request_id=25713 POST /predict status=200 latency_ms=55
+INFO request_id=20745 POST /predict received
+DEBUG cache hit key=user:3435
+INFO model=churn-xgb version=14 predict latency_ms=104
+INFO request_id=20745 POST /predict status=200 latency_ms=108
+INFO request_id=44179 POST /predict received
+DEBUG cache hit key=user:1674
+INFO model=churn-xgb version=14 predict latency_ms=105
+INFO request_id=44179 POST /predict status=200 latency_ms=109
+INFO request_id=61876 POST /predict received
+DEBUG cache hit key=user:1073
+INFO model=churn-xgb version=14 predict latency_ms=105
+INFO request_id=61876 POST /predict status=200 latency_ms=109
+INFO request_id=19508 POST /predict received
+DEBUG cache hit key=user:77
+INFO model=churn-xgb version=14 predict latency_ms=78
+INFO request_id=19508 POST /predict status=200 latency_ms=82
+INFO request_id=23104 POST /predict received
+DEBUG cache hit key=user:601
+INFO model=churn-xgb version=14 predict latency_ms=88
+INFO request_id=23104 POST /predict status=200 latency_ms=92
+INFO request_id=55745 POST /predict received
+DEBUG cache hit key=user:564
+INFO model=churn-xgb version=14 predict latency_ms=132
+WARNING slow request request_id=55745 latency_ms=656
+INFO request_id=55745 POST /predict status=200 latency_ms=136
+INFO batch scored n=463 duration_ms=869
+INFO GET /health status=200 latency_ms=3
+INFO GET /health status=200 latency_ms=3
+INFO request_id=25129 POST /predict received
+DEBUG cache hit key=user:877
+INFO model=churn-xgb version=14 predict latency_ms=115
+INFO request_id=25129 POST /predict status=200 latency_ms=119
+INFO request_id=89276 POST /predict received
+DEBUG cache miss key=user:1726
+INFO feature-store fetch key=user:1726 latency_ms=30
+INFO model=churn-xgb version=14 predict latency_ms=111
+INFO request_id=89276 POST /predict status=200 latency_ms=115
+INFO request_id=44600 POST /predict received
+DEBUG cache miss key=user:4141
+INFO feature-store fetch key=user:4141 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=82
+INFO request_id=44600 POST /predict status=200 latency_ms=86
+INFO request_id=22097 POST /predict received
+DEBUG cache hit key=user:3470
+INFO model=churn-xgb version=14 predict latency_ms=126
+INFO request_id=22097 POST /predict status=200 latency_ms=130
+INFO GET /health status=200 latency_ms=5
+INFO request_id=66057 POST /predict received
+DEBUG cache miss key=user:4595
+INFO feature-store fetch key=user:4595 latency_ms=25
+INFO model=churn-xgb version=14 predict latency_ms=21
+INFO request_id=66057 POST /predict status=200 latency_ms=25
+INFO GET /health status=200 latency_ms=5
+INFO request_id=82420 POST /predict received
+DEBUG cache hit key=user:1214
+INFO model=churn-xgb version=14 predict latency_ms=75
+INFO request_id=82420 POST /predict status=200 latency_ms=79
+INFO request_id=15229 POST /predict received
+DEBUG cache miss key=user:2932
+INFO feature-store fetch key=user:2932 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=46
+INFO request_id=15229 POST /predict status=200 latency_ms=50
+INFO GET /health status=200 latency_ms=2
+INFO request_id=31299 POST /predict received
+DEBUG cache hit key=user:1451
+INFO model=churn-xgb version=14 predict latency_ms=132
+WARNING slow request request_id=31299 latency_ms=602
+INFO request_id=31299 POST /predict status=200 latency_ms=136
+INFO request_id=63964 POST /predict received
+DEBUG cache miss key=user:2033
+INFO feature-store fetch key=user:2033 latency_ms=15
+INFO model=churn-xgb version=14 predict latency_ms=54
+INFO request_id=63964 POST /predict status=200 latency_ms=58
+INFO request_id=15075 POST /predict received
+DEBUG cache miss key=user:3856
+INFO feature-store fetch key=user:3856 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=15075 POST /predict status=200 latency_ms=52
+INFO request_id=50001 POST /predict received
+DEBUG cache hit key=user:1865
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=50001 POST /predict status=200 latency_ms=52
+INFO request_id=53025 POST /predict received
+DEBUG cache miss key=user:2283
+INFO feature-store fetch key=user:2283 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=130
+INFO request_id=53025 POST /predict status=200 latency_ms=134
+INFO request_id=94080 POST /predict received
+DEBUG cache miss key=user:4174
+INFO feature-store fetch key=user:4174 latency_ms=13
+INFO model=churn-xgb version=14 predict latency_ms=71
+INFO request_id=94080 POST /predict status=200 latency_ms=75
+INFO batch scored n=141 duration_ms=794
+INFO request_id=44795 POST /predict received
+DEBUG cache hit key=user:314
+INFO model=churn-xgb version=14 predict latency_ms=33
+INFO request_id=44795 POST /predict status=200 latency_ms=37
+INFO batch scored n=109 duration_ms=594
+INFO request_id=85574 POST /predict received
+DEBUG cache hit key=user:1558
+INFO model=churn-xgb version=14 predict latency_ms=52
+INFO request_id=85574 POST /predict status=200 latency_ms=56
+INFO request_id=78146 POST /predict received
+DEBUG cache miss key=user:4411
+INFO feature-store fetch key=user:4411 latency_ms=24
+INFO model=churn-xgb version=14 predict latency_ms=107
+INFO request_id=78146 POST /predict status=200 latency_ms=111
+INFO request_id=35825 POST /predict received
+DEBUG cache miss key=user:2984
+INFO feature-store fetch key=user:2984 latency_ms=13
+INFO model=churn-xgb version=14 predict latency_ms=75
+INFO request_id=35825 POST /predict status=200 latency_ms=79
+INFO GET /health status=200 latency_ms=3
+INFO request_id=76469 POST /predict received
+DEBUG cache hit key=user:2534
+INFO model=churn-xgb version=14 predict latency_ms=105
+INFO request_id=76469 POST /predict status=200 latency_ms=109
+INFO request_id=48752 POST /predict received
+DEBUG cache miss key=user:4542
+INFO feature-store fetch key=user:4542 latency_ms=15
+INFO model=churn-xgb version=14 predict latency_ms=36
+INFO request_id=48752 POST /predict status=200 latency_ms=40
+INFO request_id=98777 POST /predict received
+DEBUG cache hit key=user:1426
+INFO model=churn-xgb version=14 predict latency_ms=98
+INFO request_id=98777 POST /predict status=200 latency_ms=102
+INFO request_id=10053 POST /predict received
+DEBUG cache miss key=user:2490
+INFO feature-store fetch key=user:2490 latency_ms=22
+INFO model=churn-xgb version=14 predict latency_ms=56
+INFO request_id=10053 POST /predict status=200 latency_ms=60
+INFO request_id=95813 POST /predict received
+DEBUG cache miss key=user:2640
+INFO feature-store fetch key=user:2640 latency_ms=19
+INFO model=churn-xgb version=14 predict latency_ms=79
+INFO request_id=95813 POST /predict status=200 latency_ms=83
+INFO request_id=72021 POST /predict received
+DEBUG cache hit key=user:1391
+INFO model=churn-xgb version=14 predict latency_ms=104
+INFO request_id=72021 POST /predict status=200 latency_ms=108
+INFO GET /health status=200 latency_ms=2
+INFO GET /health status=200 latency_ms=2
+INFO batch scored n=362 duration_ms=274
+INFO request_id=69692 POST /predict received
+DEBUG cache hit key=user:3396
+INFO model=churn-xgb version=14 predict latency_ms=133
+WARNING slow request request_id=69692 latency_ms=789
+INFO request_id=69692 POST /predict status=200 latency_ms=137
+INFO request_id=60328 POST /predict received
+DEBUG cache miss key=user:4050
+INFO feature-store fetch key=user:4050 latency_ms=3
+INFO model=churn-xgb version=14 predict latency_ms=71
+INFO request_id=60328 POST /predict status=200 latency_ms=75
+INFO request_id=23970 POST /predict received
+DEBUG cache miss key=user:3483
+INFO feature-store fetch key=user:3483 latency_ms=19
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=23970 POST /predict status=200 latency_ms=52
+INFO request_id=70889 POST /predict received
+DEBUG cache miss key=user:412
+INFO feature-store fetch key=user:412 latency_ms=17
+INFO model=churn-xgb version=14 predict latency_ms=91
+INFO request_id=70889 POST /predict status=200 latency_ms=95
+INFO request_id=27477 POST /predict received
+DEBUG cache hit key=user:3807
+INFO model=churn-xgb version=14 predict latency_ms=105
+INFO request_id=27477 POST /predict status=200 latency_ms=109
+INFO GET /health status=200 latency_ms=5
+INFO GET /health status=200 latency_ms=4
+INFO request_id=68991 POST /predict received
+DEBUG cache miss key=user:2124
+INFO feature-store fetch key=user:2124 latency_ms=27
+INFO model=churn-xgb version=14 predict latency_ms=116
+INFO request_id=68991 POST /predict status=200 latency_ms=120
+INFO request_id=78327 POST /predict received
+DEBUG cache hit key=user:3970
+INFO model=churn-xgb version=14 predict latency_ms=100
+INFO request_id=78327 POST /predict status=200 latency_ms=104
+INFO request_id=47450 POST /predict received
+DEBUG cache miss key=user:1921
+INFO feature-store fetch key=user:1921 latency_ms=5
+INFO model=churn-xgb version=14 predict latency_ms=54
+INFO request_id=47450 POST /predict status=200 latency_ms=58
+INFO request_id=28136 POST /predict received
+DEBUG cache hit key=user:1236
+INFO model=churn-xgb version=14 predict latency_ms=49
+INFO request_id=28136 POST /predict status=200 latency_ms=53
+INFO request_id=38043 POST /predict received
+DEBUG cache hit key=user:527
+INFO model=churn-xgb version=14 predict latency_ms=73
+INFO request_id=38043 POST /predict status=200 latency_ms=77
+INFO GET /health status=200 latency_ms=4
+INFO GET /health status=200 latency_ms=5
+INFO batch scored n=202 duration_ms=599
+INFO GET /health status=200 latency_ms=5
+INFO request_id=38906 POST /predict received
+DEBUG cache hit key=user:4000
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=38906 POST /predict status=200 latency_ms=52
+INFO request_id=60968 POST /predict received
+DEBUG cache hit key=user:2754
+INFO model=churn-xgb version=14 predict latency_ms=105
+INFO request_id=60968 POST /predict status=200 latency_ms=109
+INFO request_id=31632 POST /predict received
+DEBUG cache miss key=user:3829
+INFO feature-store fetch key=user:3829 latency_ms=3
+INFO model=churn-xgb version=14 predict latency_ms=137
+WARNING slow request request_id=31632 latency_ms=638
+INFO request_id=31632 POST /predict status=200 latency_ms=141
+INFO request_id=87580 POST /predict received
+DEBUG cache miss key=user:4624
+INFO feature-store fetch key=user:4624 latency_ms=7
+INFO model=churn-xgb version=14 predict latency_ms=104
+INFO request_id=87580 POST /predict status=200 latency_ms=108
+INFO request_id=70515 POST /predict received
+DEBUG cache hit key=user:1489
+INFO model=churn-xgb version=14 predict latency_ms=26
+INFO request_id=70515 POST /predict status=200 latency_ms=30
+INFO GET /health status=200 latency_ms=4
+INFO GET /health status=200 latency_ms=4
+INFO Starting gunicorn worker pid=6733
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=6733 ready
+INFO batch scored n=70 duration_ms=231
+INFO request_id=42411 POST /predict received
+DEBUG cache hit key=user:1634
+INFO model=churn-xgb version=14 predict latency_ms=127
+INFO request_id=42411 POST /predict status=200 latency_ms=131
+INFO request_id=26544 POST /predict received
+DEBUG cache miss key=user:3880
+INFO feature-store fetch key=user:3880 latency_ms=17
+INFO model=churn-xgb version=14 predict latency_ms=105
+INFO request_id=26544 POST /predict status=200 latency_ms=109
+INFO request_id=43586 POST /predict received
+DEBUG cache miss key=user:3022
+INFO feature-store fetch key=user:3022 latency_ms=25
+INFO model=churn-xgb version=14 predict latency_ms=41
+INFO request_id=43586 POST /predict status=200 latency_ms=45
+INFO request_id=25012 POST /predict received
+DEBUG cache hit key=user:1342
+INFO model=churn-xgb version=14 predict latency_ms=59
+INFO request_id=25012 POST /predict status=200 latency_ms=63
+INFO GET /health status=200 latency_ms=4
+INFO request_id=61990 POST /predict received
+DEBUG cache miss key=user:1625
+INFO feature-store fetch key=user:1625 latency_ms=10
+INFO model=churn-xgb version=14 predict latency_ms=29
+INFO request_id=61990 POST /predict status=200 latency_ms=33
+INFO request_id=23356 POST /predict received
+DEBUG cache miss key=user:2471
+INFO feature-store fetch key=user:2471 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=128
+INFO request_id=23356 POST /predict status=200 latency_ms=132
+INFO request_id=84177 POST /predict received
+DEBUG cache miss key=user:337
+INFO feature-store fetch key=user:337 latency_ms=5
+INFO model=churn-xgb version=14 predict latency_ms=64
+INFO request_id=84177 POST /predict status=200 latency_ms=68
+INFO GET /health status=200 latency_ms=4
+INFO request_id=23833 POST /predict received
+DEBUG cache miss key=user:3552
+INFO feature-store fetch key=user:3552 latency_ms=25
+INFO model=churn-xgb version=14 predict latency_ms=66
+INFO request_id=23833 POST /predict status=200 latency_ms=70
+INFO GET /health status=200 latency_ms=3
+INFO request_id=90728 POST /predict received
+DEBUG cache hit key=user:4409
+INFO model=churn-xgb version=14 predict latency_ms=119
+INFO request_id=90728 POST /predict status=200 latency_ms=123
+INFO GET /health status=200 latency_ms=1
+INFO GET /health status=200 latency_ms=5
+INFO request_id=89997 POST /predict received
+DEBUG cache miss key=user:3105
+INFO feature-store fetch key=user:3105 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=63
+INFO request_id=89997 POST /predict status=200 latency_ms=67
+INFO GET /health status=200 latency_ms=3
+INFO GET /health status=200 latency_ms=5
+INFO request_id=11330 POST /predict received
+DEBUG cache miss key=user:4233
+INFO feature-store fetch key=user:4233 latency_ms=18
+INFO model=churn-xgb version=14 predict latency_ms=44
+INFO request_id=11330 POST /predict status=200 latency_ms=48
+INFO request_id=82768 POST /predict received
+DEBUG cache miss key=user:1969
+INFO feature-store fetch key=user:1969 latency_ms=17
+INFO model=churn-xgb version=14 predict latency_ms=108
+INFO request_id=82768 POST /predict status=200 latency_ms=112
+INFO request_id=12260 POST /predict received
+DEBUG cache miss key=user:763
+INFO feature-store fetch key=user:763 latency_ms=12
+INFO model=churn-xgb version=14 predict latency_ms=57
+INFO request_id=12260 POST /predict status=200 latency_ms=61
+INFO request_id=97026 POST /predict received
+DEBUG cache hit key=user:4765
+INFO model=churn-xgb version=14 predict latency_ms=67
+INFO request_id=97026 POST /predict status=200 latency_ms=71
+INFO request_id=65771 POST /predict received
+DEBUG cache hit key=user:4509
+INFO model=churn-xgb version=14 predict latency_ms=62
+INFO request_id=65771 POST /predict status=200 latency_ms=66
+INFO request_id=50189 POST /predict received
+DEBUG cache hit key=user:2060
+INFO model=churn-xgb version=14 predict latency_ms=49
+INFO request_id=50189 POST /predict status=200 latency_ms=53
+INFO request_id=25670 POST /predict received
+DEBUG cache hit key=user:4390
+INFO model=churn-xgb version=14 predict latency_ms=117
+INFO request_id=25670 POST /predict status=200 latency_ms=121
+INFO request_id=73464 POST /predict received
+DEBUG cache miss key=user:2266
+INFO feature-store fetch key=user:2266 latency_ms=22
+INFO model=churn-xgb version=14 predict latency_ms=112
+INFO request_id=73464 POST /predict status=200 latency_ms=116
+INFO request_id=47093 POST /predict received
+DEBUG cache hit key=user:824
+INFO model=churn-xgb version=14 predict latency_ms=126
+INFO request_id=47093 POST /predict status=200 latency_ms=130
+INFO request_id=33519 POST /predict received
+DEBUG cache hit key=user:2477
+INFO model=churn-xgb version=14 predict latency_ms=21
+INFO request_id=33519 POST /predict status=200 latency_ms=25
+INFO request_id=15965 POST /predict received
+DEBUG cache miss key=user:447
+INFO feature-store fetch key=user:447 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=90
+INFO request_id=15965 POST /predict status=200 latency_ms=94
+INFO request_id=74340 POST /predict received
+DEBUG cache hit key=user:841
+INFO model=churn-xgb version=14 predict latency_ms=131
+WARNING slow request request_id=74340 latency_ms=676
+INFO request_id=74340 POST /predict status=200 latency_ms=135
+INFO batch scored n=179 duration_ms=689
+INFO request_id=24953 POST /predict received
+DEBUG cache hit key=user:536
+INFO model=churn-xgb version=14 predict latency_ms=71
+INFO request_id=24953 POST /predict status=200 latency_ms=75
+INFO request_id=99974 POST /predict received
+DEBUG cache hit key=user:440
+INFO model=churn-xgb version=14 predict latency_ms=39
+INFO request_id=99974 POST /predict status=200 latency_ms=43
+INFO request_id=49824 POST /predict received
+DEBUG cache miss key=user:698
+INFO feature-store fetch key=user:698 latency_ms=22
+INFO model=churn-xgb version=14 predict latency_ms=51
+INFO request_id=49824 POST /predict status=200 latency_ms=55
+INFO request_id=88135 POST /predict received
+DEBUG cache hit key=user:1849
+INFO model=churn-xgb version=14 predict latency_ms=119
+INFO request_id=88135 POST /predict status=200 latency_ms=123
+INFO request_id=68028 POST /predict received
+DEBUG cache hit key=user:2436
+INFO model=churn-xgb version=14 predict latency_ms=130
+INFO request_id=68028 POST /predict status=200 latency_ms=134
+INFO batch scored n=100 duration_ms=412
+INFO request_id=91987 POST /predict received
+DEBUG cache hit key=user:1729
+INFO model=churn-xgb version=14 predict latency_ms=53
+INFO request_id=91987 POST /predict status=200 latency_ms=57
+INFO request_id=32782 POST /predict received
+DEBUG cache hit key=user:4522
+INFO model=churn-xgb version=14 predict latency_ms=29
+INFO request_id=32782 POST /predict status=200 latency_ms=33
+INFO request_id=87832 POST /predict received
+DEBUG cache hit key=user:3850
+INFO model=churn-xgb version=14 predict latency_ms=57
+INFO request_id=87832 POST /predict status=200 latency_ms=61
+INFO request_id=47056 POST /predict received
+DEBUG cache miss key=user:3720
+INFO feature-store fetch key=user:3720 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=29
+INFO request_id=47056 POST /predict status=200 latency_ms=33
+INFO GET /health status=200 latency_ms=2
+INFO request_id=65723 POST /predict received
+DEBUG cache hit key=user:941
+INFO model=churn-xgb version=14 predict latency_ms=89
+INFO request_id=65723 POST /predict status=200 latency_ms=93
+INFO request_id=44816 POST /predict received
+DEBUG cache miss key=user:1166
+INFO feature-store fetch key=user:1166 latency_ms=22
+INFO model=churn-xgb version=14 predict latency_ms=29
+INFO request_id=44816 POST /predict status=200 latency_ms=33
+INFO request_id=84607 POST /predict received
+DEBUG cache miss key=user:2365
+INFO feature-store fetch key=user:2365 latency_ms=25
+INFO model=churn-xgb version=14 predict latency_ms=76
+INFO request_id=84607 POST /predict status=200 latency_ms=80
+INFO request_id=62757 POST /predict received
+DEBUG cache hit key=user:2231
+INFO model=churn-xgb version=14 predict latency_ms=84
+INFO request_id=62757 POST /predict status=200 latency_ms=88
+INFO request_id=88385 POST /predict received
+DEBUG cache hit key=user:327
+INFO model=churn-xgb version=14 predict latency_ms=133
+WARNING slow request request_id=88385 latency_ms=561
+INFO request_id=88385 POST /predict status=200 latency_ms=137
+INFO batch scored n=478 duration_ms=789
+INFO request_id=86955 POST /predict received
+DEBUG cache hit key=user:170
+INFO model=churn-xgb version=14 predict latency_ms=117
+INFO request_id=86955 POST /predict status=200 latency_ms=121
+INFO request_id=15273 POST /predict received
+DEBUG cache hit key=user:1436
+INFO model=churn-xgb version=14 predict latency_ms=80
+INFO request_id=15273 POST /predict status=200 latency_ms=84
+INFO request_id=46458 POST /predict received
+DEBUG cache miss key=user:1487
+INFO feature-store fetch key=user:1487 latency_ms=5
+INFO model=churn-xgb version=14 predict latency_ms=94
+INFO request_id=46458 POST /predict status=200 latency_ms=98
+INFO request_id=71605 POST /predict received
+DEBUG cache miss key=user:2851
+INFO feature-store fetch key=user:2851 latency_ms=30
+INFO model=churn-xgb version=14 predict latency_ms=72
+INFO request_id=71605 POST /predict status=200 latency_ms=76
+INFO request_id=31079 POST /predict received
+DEBUG cache hit key=user:2702
+INFO model=churn-xgb version=14 predict latency_ms=72
+INFO request_id=31079 POST /predict status=200 latency_ms=76
+INFO request_id=62488 POST /predict received
+DEBUG cache hit key=user:4507
+INFO model=churn-xgb version=14 predict latency_ms=24
+INFO request_id=62488 POST /predict status=200 latency_ms=28
+INFO request_id=52372 POST /predict received
+DEBUG cache hit key=user:950
+INFO model=churn-xgb version=14 predict latency_ms=118
+INFO request_id=52372 POST /predict status=200 latency_ms=122
+INFO request_id=10150 POST /predict received
+DEBUG cache hit key=user:4445
+INFO model=churn-xgb version=14 predict latency_ms=79
+INFO request_id=10150 POST /predict status=200 latency_ms=83
+INFO request_id=57419 POST /predict received
+DEBUG cache hit key=user:4084
+INFO model=churn-xgb version=14 predict latency_ms=100
+INFO request_id=57419 POST /predict status=200 latency_ms=104
+INFO GET /health status=200 latency_ms=4
+INFO batch scored n=361 duration_ms=445
+INFO request_id=30758 POST /predict received
+DEBUG cache hit key=user:2546
+INFO model=churn-xgb version=14 predict latency_ms=90
+INFO request_id=30758 POST /predict status=200 latency_ms=94
+INFO batch scored n=381 duration_ms=357
+INFO request_id=75323 POST /predict received
+DEBUG cache hit key=user:2391
+INFO model=churn-xgb version=14 predict latency_ms=85
+INFO request_id=75323 POST /predict status=200 latency_ms=89
+INFO request_id=73242 POST /predict received
+DEBUG cache hit key=user:3869
+INFO model=churn-xgb version=14 predict latency_ms=51
+INFO request_id=73242 POST /predict status=200 latency_ms=55
+INFO GET /health status=200 latency_ms=2
+INFO GET /health status=200 latency_ms=4
+INFO GET /health status=200 latency_ms=3
+INFO Starting gunicorn worker pid=9022
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=9022 ready
+INFO request_id=29476 POST /predict received
+DEBUG cache hit key=user:3659
+INFO model=churn-xgb version=14 predict latency_ms=88
+INFO request_id=29476 POST /predict status=200 latency_ms=92
+INFO GET /health status=200 latency_ms=2
+INFO request_id=41300 POST /predict received
+DEBUG cache miss key=user:4685
+INFO feature-store fetch key=user:4685 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=69
+INFO request_id=41300 POST /predict status=200 latency_ms=73
+INFO GET /health status=200 latency_ms=4
+INFO batch scored n=114 duration_ms=714
+INFO request_id=87356 POST /predict received
+DEBUG cache miss key=user:2720
+INFO feature-store fetch key=user:2720 latency_ms=6
+INFO model=churn-xgb version=14 predict latency_ms=131
+WARNING slow request request_id=87356 latency_ms=700
+INFO request_id=87356 POST /predict status=200 latency_ms=135
+INFO request_id=69890 POST /predict received
+DEBUG cache miss key=user:126
+INFO feature-store fetch key=user:126 latency_ms=7
+INFO model=churn-xgb version=14 predict latency_ms=112
+INFO request_id=69890 POST /predict status=200 latency_ms=116
+INFO batch scored n=223 duration_ms=838
+INFO request_id=62098 POST /predict received
+DEBUG cache miss key=user:658
+INFO feature-store fetch key=user:658 latency_ms=20
+INFO model=churn-xgb version=14 predict latency_ms=129
+INFO request_id=62098 POST /predict status=200 latency_ms=133
+INFO request_id=59808 POST /predict received
+DEBUG cache miss key=user:2595
+INFO feature-store fetch key=user:2595 latency_ms=30
+INFO model=churn-xgb version=14 predict latency_ms=100
+INFO request_id=59808 POST /predict status=200 latency_ms=104
+INFO request_id=80912 POST /predict received
+DEBUG cache miss key=user:295
+INFO feature-store fetch key=user:295 latency_ms=12
+INFO model=churn-xgb version=14 predict latency_ms=99
+INFO request_id=80912 POST /predict status=200 latency_ms=103
+INFO batch scored n=439 duration_ms=848
+INFO request_id=23173 POST /predict received
+DEBUG cache miss key=user:3635
+INFO feature-store fetch key=user:3635 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=41
+INFO request_id=23173 POST /predict status=200 latency_ms=45
+INFO request_id=52516 POST /predict received
+DEBUG cache hit key=user:460
+INFO model=churn-xgb version=14 predict latency_ms=57
+INFO request_id=52516 POST /predict status=200 latency_ms=61
+INFO request_id=42007 POST /predict received
+DEBUG cache miss key=user:4352
+INFO feature-store fetch key=user:4352 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=72
+INFO request_id=42007 POST /predict status=200 latency_ms=76
+INFO GET /health status=200 latency_ms=5
+INFO GET /health status=200 latency_ms=2
+INFO request_id=40433 POST /predict received
+DEBUG cache hit key=user:3778
+INFO model=churn-xgb version=14 predict latency_ms=101
+INFO request_id=40433 POST /predict status=200 latency_ms=105
+INFO request_id=11231 POST /predict received
+DEBUG cache hit key=user:3812
+INFO model=churn-xgb version=14 predict latency_ms=135
+WARNING slow request request_id=11231 latency_ms=472
+INFO request_id=11231 POST /predict status=200 latency_ms=139
+INFO request_id=67898 POST /predict received
+DEBUG cache miss key=user:2831
+INFO feature-store fetch key=user:2831 latency_ms=25
+INFO model=churn-xgb version=14 predict latency_ms=95
+INFO request_id=67898 POST /predict status=200 latency_ms=99
+INFO request_id=42780 POST /predict received
+DEBUG cache miss key=user:3743
+INFO feature-store fetch key=user:3743 latency_ms=30
+INFO model=churn-xgb version=14 predict latency_ms=128
+INFO request_id=42780 POST /predict status=200 latency_ms=132
+INFO request_id=73335 POST /predict received
+DEBUG cache hit key=user:874
+INFO model=churn-xgb version=14 predict latency_ms=50
+INFO request_id=73335 POST /predict status=200 latency_ms=54
+INFO batch scored n=387 duration_ms=605
+INFO GET /health status=200 latency_ms=1
+INFO GET /health status=200 latency_ms=3
+INFO request_id=40162 POST /predict received
+DEBUG cache miss key=user:4974
+INFO feature-store fetch key=user:4974 latency_ms=22
+INFO model=churn-xgb version=14 predict latency_ms=122
+INFO request_id=40162 POST /predict status=200 latency_ms=126
+INFO request_id=42850 POST /predict received
+DEBUG cache miss key=user:1121
+INFO feature-store fetch key=user:1121 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=100
+INFO request_id=42850 POST /predict status=200 latency_ms=104
+INFO request_id=50492 POST /predict received
+DEBUG cache miss key=user:3612
+INFO feature-store fetch key=user:3612 latency_ms=5
+INFO model=churn-xgb version=14 predict latency_ms=24
+INFO request_id=50492 POST /predict status=200 latency_ms=28
+INFO request_id=48680 POST /predict received
+DEBUG cache hit key=user:2677
+INFO model=churn-xgb version=14 predict latency_ms=115
+INFO request_id=48680 POST /predict status=200 latency_ms=119
+INFO request_id=80701 POST /predict received
+DEBUG cache hit key=user:2998
+INFO model=churn-xgb version=14 predict latency_ms=87
+INFO request_id=80701 POST /predict status=200 latency_ms=91
+INFO GET /health status=200 latency_ms=4
+INFO request_id=48684 POST /predict received
+DEBUG cache miss key=user:2775
+INFO feature-store fetch key=user:2775 latency_ms=7
+INFO model=churn-xgb version=14 predict latency_ms=122
+INFO request_id=48684 POST /predict status=200 latency_ms=126
+INFO GET /health status=200 latency_ms=3
+INFO request_id=21836 POST /predict received
+DEBUG cache hit key=user:3233
+INFO model=churn-xgb version=14 predict latency_ms=21
+INFO request_id=21836 POST /predict status=200 latency_ms=25
+INFO request_id=58311 POST /predict received
+DEBUG cache miss key=user:2148
+INFO feature-store fetch key=user:2148 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=94
+INFO request_id=58311 POST /predict status=200 latency_ms=98
+INFO request_id=24201 POST /predict received
+DEBUG cache miss key=user:1916
+INFO feature-store fetch key=user:1916 latency_ms=20
+INFO model=churn-xgb version=14 predict latency_ms=80
+INFO request_id=24201 POST /predict status=200 latency_ms=84
+INFO request_id=52992 POST /predict received
+DEBUG cache miss key=user:4998
+INFO feature-store fetch key=user:4998 latency_ms=17
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=52992 POST /predict status=200 latency_ms=52
+INFO request_id=49608 POST /predict received
+DEBUG cache miss key=user:3345
+INFO feature-store fetch key=user:3345 latency_ms=12
+INFO model=churn-xgb version=14 predict latency_ms=34
+INFO request_id=49608 POST /predict status=200 latency_ms=38
+INFO request_id=74569 POST /predict received
+DEBUG cache hit key=user:952
+INFO model=churn-xgb version=14 predict latency_ms=32
+INFO request_id=74569 POST /predict status=200 latency_ms=36
+INFO request_id=60940 POST /predict received
+DEBUG cache miss key=user:3717
+INFO feature-store fetch key=user:3717 latency_ms=20
+INFO model=churn-xgb version=14 predict latency_ms=67
+INFO request_id=60940 POST /predict status=200 latency_ms=71
+INFO GET /health status=200 latency_ms=4
+INFO request_id=95841 POST /predict received
+DEBUG cache hit key=user:812
+INFO model=churn-xgb version=14 predict latency_ms=126
+INFO request_id=95841 POST /predict status=200 latency_ms=130
+INFO request_id=46666 POST /predict received
+DEBUG cache hit key=user:269
+INFO model=churn-xgb version=14 predict latency_ms=108
+INFO request_id=46666 POST /predict status=200 latency_ms=112
+INFO batch scored n=238 duration_ms=757
+INFO request_id=94518 POST /predict received
+DEBUG cache hit key=user:2939
+INFO model=churn-xgb version=14 predict latency_ms=27
+INFO request_id=94518 POST /predict status=200 latency_ms=31
+INFO request_id=26011 POST /predict received
+DEBUG cache miss key=user:3726
+INFO feature-store fetch key=user:3726 latency_ms=22
+INFO model=churn-xgb version=14 predict latency_ms=31
+INFO request_id=26011 POST /predict status=200 latency_ms=35
+INFO request_id=12799 POST /predict received
+DEBUG cache miss key=user:415
+INFO feature-store fetch key=user:415 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=120
+INFO request_id=12799 POST /predict status=200 latency_ms=124
+INFO GET /health status=200 latency_ms=5
+INFO GET /health status=200 latency_ms=2
+INFO GET /health status=200 latency_ms=1
+INFO request_id=46342 POST /predict received
+DEBUG cache miss key=user:1186
+INFO feature-store fetch key=user:1186 latency_ms=6
+INFO model=churn-xgb version=14 predict latency_ms=36
+INFO request_id=46342 POST /predict status=200 latency_ms=40
+INFO request_id=96646 POST /predict received
+DEBUG cache miss key=user:212
+INFO feature-store fetch key=user:212 latency_ms=10
+INFO model=churn-xgb version=14 predict latency_ms=36
+INFO request_id=96646 POST /predict status=200 latency_ms=40
+INFO request_id=87182 POST /predict received
+DEBUG cache hit key=user:2653
+INFO model=churn-xgb version=14 predict latency_ms=22
+INFO request_id=87182 POST /predict status=200 latency_ms=26
+INFO GET /health status=200 latency_ms=4
+INFO request_id=68756 POST /predict received
+DEBUG cache hit key=user:2966
+INFO model=churn-xgb version=14 predict latency_ms=85
+INFO request_id=68756 POST /predict status=200 latency_ms=89
+INFO GET /health status=200 latency_ms=5
+INFO batch scored n=81 duration_ms=690
+INFO request_id=62640 POST /predict received
+DEBUG cache miss key=user:3493
+INFO feature-store fetch key=user:3493 latency_ms=17
+INFO model=churn-xgb version=14 predict latency_ms=107
+INFO request_id=62640 POST /predict status=200 latency_ms=111
+INFO request_id=19632 POST /predict received
+DEBUG cache hit key=user:662
+INFO model=churn-xgb version=14 predict latency_ms=61
+INFO request_id=19632 POST /predict status=200 latency_ms=65
+INFO request_id=46046 POST /predict received
+DEBUG cache hit key=user:4796
+INFO model=churn-xgb version=14 predict latency_ms=90
+INFO request_id=46046 POST /predict status=200 latency_ms=94
+INFO request_id=88301 POST /predict received
+DEBUG cache miss key=user:4347
+INFO feature-store fetch key=user:4347 latency_ms=6
+INFO model=churn-xgb version=14 predict latency_ms=57
+INFO request_id=88301 POST /predict status=200 latency_ms=61
+INFO GET /health status=200 latency_ms=4
+INFO request_id=69186 POST /predict received
+DEBUG cache hit key=user:1872
+INFO model=churn-xgb version=14 predict latency_ms=72
+INFO request_id=69186 POST /predict status=200 latency_ms=76
+INFO request_id=64524 POST /predict received
+DEBUG cache miss key=user:779
+INFO feature-store fetch key=user:779 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=60
+INFO request_id=64524 POST /predict status=200 latency_ms=64
+INFO request_id=30006 POST /predict received
+DEBUG cache hit key=user:3886
+INFO model=churn-xgb version=14 predict latency_ms=28
+INFO request_id=30006 POST /predict status=200 latency_ms=32
+INFO GET /health status=200 latency_ms=2
+INFO batch scored n=337 duration_ms=537
+INFO request_id=97819 POST /predict received
+DEBUG cache miss key=user:1002
+INFO feature-store fetch key=user:1002 latency_ms=27
+INFO model=churn-xgb version=14 predict latency_ms=72
+INFO request_id=97819 POST /predict status=200 latency_ms=76
+INFO request_id=65435 POST /predict received
+DEBUG cache hit key=user:422
+INFO model=churn-xgb version=14 predict latency_ms=56
+INFO request_id=65435 POST /predict status=200 latency_ms=60
+INFO request_id=85748 POST /predict received
+DEBUG cache hit key=user:4157
+INFO model=churn-xgb version=14 predict latency_ms=47
+INFO request_id=85748 POST /predict status=200 latency_ms=51
+INFO request_id=24184 POST /predict received
+DEBUG cache hit key=user:2869
+INFO model=churn-xgb version=14 predict latency_ms=128
+INFO request_id=24184 POST /predict status=200 latency_ms=132
+INFO GET /health status=200 latency_ms=5
+INFO request_id=91490 POST /predict received
+DEBUG cache miss key=user:4561
+INFO feature-store fetch key=user:4561 latency_ms=25
+INFO model=churn-xgb version=14 predict latency_ms=23
+INFO request_id=91490 POST /predict status=200 latency_ms=27
+INFO request_id=45054 POST /predict received
+DEBUG cache miss key=user:238
+INFO feature-store fetch key=user:238 latency_ms=13
+INFO model=churn-xgb version=14 predict latency_ms=43
+INFO request_id=45054 POST /predict status=200 latency_ms=47
+INFO GET /health status=200 latency_ms=5
+INFO request_id=96159 POST /predict received
+DEBUG cache miss key=user:3284
+INFO feature-store fetch key=user:3284 latency_ms=3
+INFO model=churn-xgb version=14 predict latency_ms=28
+INFO request_id=96159 POST /predict status=200 latency_ms=32
+INFO request_id=22026 POST /predict received
+DEBUG cache hit key=user:4346
+INFO model=churn-xgb version=14 predict latency_ms=47
+INFO request_id=22026 POST /predict status=200 latency_ms=51
+INFO GET /health status=200 latency_ms=5
+INFO request_id=88148 POST /predict received
+DEBUG cache hit key=user:696
+INFO model=churn-xgb version=14 predict latency_ms=133
+WARNING slow request request_id=88148 latency_ms=749
+INFO request_id=88148 POST /predict status=200 latency_ms=137
+INFO request_id=16522 POST /predict received
+DEBUG cache hit key=user:669
+INFO model=churn-xgb version=14 predict latency_ms=54
+INFO request_id=16522 POST /predict status=200 latency_ms=58
+INFO request_id=89570 POST /predict received
+DEBUG cache miss key=user:3622
+INFO feature-store fetch key=user:3622 latency_ms=6
+INFO model=churn-xgb version=14 predict latency_ms=73
+INFO request_id=89570 POST /predict status=200 latency_ms=77
+INFO request_id=55242 POST /predict received
+DEBUG cache miss key=user:3522
+INFO feature-store fetch key=user:3522 latency_ms=18
+INFO model=churn-xgb version=14 predict latency_ms=34
+INFO request_id=55242 POST /predict status=200 latency_ms=38
+INFO request_id=79066 POST /predict received
+DEBUG cache miss key=user:2527
+INFO feature-store fetch key=user:2527 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=25
+INFO request_id=79066 POST /predict status=200 latency_ms=29
+INFO batch scored n=442 duration_ms=340
+INFO request_id=43491 POST /predict received
+DEBUG cache hit key=user:2372
+INFO model=churn-xgb version=14 predict latency_ms=61
+INFO request_id=43491 POST /predict status=200 latency_ms=65
+INFO request_id=66446 POST /predict received
+DEBUG cache miss key=user:1440
+INFO feature-store fetch key=user:1440 latency_ms=19
+INFO model=churn-xgb version=14 predict latency_ms=36
+INFO request_id=66446 POST /predict status=200 latency_ms=40
+INFO request_id=83233 POST /predict received
+DEBUG cache miss key=user:2902
+INFO feature-store fetch key=user:2902 latency_ms=16
+INFO model=churn-xgb version=14 predict latency_ms=29
+INFO request_id=83233 POST /predict status=200 latency_ms=33
+INFO request_id=12456 POST /predict received
+DEBUG cache hit key=user:3767
+INFO model=churn-xgb version=14 predict latency_ms=137
+WARNING slow request request_id=12456 latency_ms=656
+INFO request_id=12456 POST /predict status=200 latency_ms=141
+INFO request_id=85156 POST /predict received
+DEBUG cache hit key=user:3314
+INFO model=churn-xgb version=14 predict latency_ms=110
+INFO request_id=85156 POST /predict status=200 latency_ms=114
+INFO request_id=63088 POST /predict received
+DEBUG cache miss key=user:171
+INFO feature-store fetch key=user:171 latency_ms=17
+INFO model=churn-xgb version=14 predict latency_ms=61
+INFO request_id=63088 POST /predict status=200 latency_ms=65
+INFO GET /health status=200 latency_ms=2
+INFO request_id=67104 POST /predict received
+DEBUG cache hit key=user:4825
+INFO model=churn-xgb version=14 predict latency_ms=71
+INFO request_id=67104 POST /predict status=200 latency_ms=75
+INFO request_id=50668 POST /predict received
+DEBUG cache hit key=user:2782
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=50668 POST /predict status=200 latency_ms=52
+INFO request_id=76910 POST /predict received
+DEBUG cache miss key=user:935
+INFO feature-store fetch key=user:935 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=87
+INFO request_id=76910 POST /predict status=200 latency_ms=91
+INFO request_id=56019 POST /predict received
+DEBUG cache hit key=user:1210
+INFO model=churn-xgb version=14 predict latency_ms=50
+INFO request_id=56019 POST /predict status=200 latency_ms=54
+INFO GET /health status=200 latency_ms=1
+INFO GET /health status=200 latency_ms=5
+INFO request_id=68838 POST /predict received
+DEBUG cache miss key=user:4625
+INFO feature-store fetch key=user:4625 latency_ms=30
+INFO model=churn-xgb version=14 predict latency_ms=102
+INFO request_id=68838 POST /predict status=200 latency_ms=106
+INFO request_id=92210 POST /predict received
+DEBUG cache hit key=user:2590
+INFO model=churn-xgb version=14 predict latency_ms=39
+INFO request_id=92210 POST /predict status=200 latency_ms=43
+INFO request_id=92756 POST /predict received
+DEBUG cache hit key=user:2481
+INFO model=churn-xgb version=14 predict latency_ms=121
+INFO request_id=92756 POST /predict status=200 latency_ms=125
+INFO request_id=76497 POST /predict received
+DEBUG cache hit key=user:608
+INFO model=churn-xgb version=14 predict latency_ms=59
+INFO request_id=76497 POST /predict status=200 latency_ms=63
+INFO request_id=58331 POST /predict received
+DEBUG cache miss key=user:2352
+INFO feature-store fetch key=user:2352 latency_ms=5
+INFO model=churn-xgb version=14 predict latency_ms=29
+INFO request_id=58331 POST /predict status=200 latency_ms=33
+INFO request_id=90610 POST /predict received
+DEBUG cache hit key=user:4867
+INFO model=churn-xgb version=14 predict latency_ms=84
+INFO request_id=90610 POST /predict status=200 latency_ms=88
+INFO GET /health status=200 latency_ms=2
+INFO request_id=52143 POST /predict received
+DEBUG cache miss key=user:4957
+INFO feature-store fetch key=user:4957 latency_ms=17
+INFO model=churn-xgb version=14 predict latency_ms=80
+INFO request_id=52143 POST /predict status=200 latency_ms=84
+INFO request_id=23566 POST /predict received
+DEBUG cache miss key=user:2814
+INFO feature-store fetch key=user:2814 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=111
+INFO request_id=23566 POST /predict status=200 latency_ms=115
+INFO request_id=42472 POST /predict received
+DEBUG cache miss key=user:3587
+INFO feature-store fetch key=user:3587 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=76
+INFO request_id=42472 POST /predict status=200 latency_ms=80
+INFO request_id=58870 POST /predict received
+DEBUG cache hit key=user:2318
+INFO model=churn-xgb version=14 predict latency_ms=69
+INFO request_id=58870 POST /predict status=200 latency_ms=73
+INFO request_id=88366 POST /predict received
+DEBUG cache hit key=user:429
+INFO model=churn-xgb version=14 predict latency_ms=121
+INFO request_id=88366 POST /predict status=200 latency_ms=125
+INFO request_id=53213 POST /predict received
+DEBUG cache hit key=user:775
+INFO model=churn-xgb version=14 predict latency_ms=91
+INFO request_id=53213 POST /predict status=200 latency_ms=95
+INFO request_id=96057 POST /predict received
+DEBUG cache hit key=user:4938
+INFO model=churn-xgb version=14 predict latency_ms=131
+WARNING slow request request_id=96057 latency_ms=770
+INFO request_id=96057 POST /predict status=200 latency_ms=135
+INFO batch scored n=407 duration_ms=878
+INFO request_id=61374 POST /predict received
+DEBUG cache hit key=user:1057
+INFO model=churn-xgb version=14 predict latency_ms=96
+INFO request_id=61374 POST /predict status=200 latency_ms=100
+INFO GET /health status=200 latency_ms=2
+INFO request_id=97833 POST /predict received
+DEBUG cache hit key=user:4313
+INFO model=churn-xgb version=14 predict latency_ms=31
+INFO request_id=97833 POST /predict status=200 latency_ms=35
+INFO request_id=57425 POST /predict received
+DEBUG cache miss key=user:150
+INFO feature-store fetch key=user:150 latency_ms=13
+INFO model=churn-xgb version=14 predict latency_ms=66
+INFO request_id=57425 POST /predict status=200 latency_ms=70
+INFO Starting gunicorn worker pid=3538
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=3538 ready
+INFO GET /health status=200 latency_ms=5
+INFO request_id=80748 POST /predict received
+DEBUG cache miss key=user:4314
+INFO feature-store fetch key=user:4314 latency_ms=22
+INFO model=churn-xgb version=14 predict latency_ms=24
+INFO request_id=80748 POST /predict status=200 latency_ms=28
+INFO request_id=27176 POST /predict received
+DEBUG cache hit key=user:4893
+INFO model=churn-xgb version=14 predict latency_ms=68
+INFO request_id=27176 POST /predict status=200 latency_ms=72
+INFO request_id=91885 POST /predict received
+DEBUG cache hit key=user:1357
+INFO model=churn-xgb version=14 predict latency_ms=112
+INFO request_id=91885 POST /predict status=200 latency_ms=116
+INFO request_id=98652 POST /predict received
+DEBUG cache miss key=user:1946
+INFO feature-store fetch key=user:1946 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=76
+INFO request_id=98652 POST /predict status=200 latency_ms=80
+INFO request_id=68841 POST /predict received
+DEBUG cache miss key=user:1917
+INFO feature-store fetch key=user:1917 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=88
+INFO request_id=68841 POST /predict status=200 latency_ms=92
+INFO request_id=71474 POST /predict received
+DEBUG cache hit key=user:1590
+INFO model=churn-xgb version=14 predict latency_ms=67
+INFO request_id=71474 POST /predict status=200 latency_ms=71
+INFO request_id=67749 POST /predict received
+DEBUG cache hit key=user:3783
+INFO model=churn-xgb version=14 predict latency_ms=118
+INFO request_id=67749 POST /predict status=200 latency_ms=122
+INFO GET /health status=200 latency_ms=5
+INFO request_id=28140 POST /predict received
+DEBUG cache miss key=user:2049
+INFO feature-store fetch key=user:2049 latency_ms=20
+INFO model=churn-xgb version=14 predict latency_ms=26
+INFO request_id=28140 POST /predict status=200 latency_ms=30
+INFO request_id=23446 POST /predict received
+DEBUG cache hit key=user:4227
+INFO model=churn-xgb version=14 predict latency_ms=128
+INFO request_id=23446 POST /predict status=200 latency_ms=132
+INFO GET /health status=200 latency_ms=2
+INFO request_id=67340 POST /predict received
+DEBUG cache hit key=user:752
+INFO model=churn-xgb version=14 predict latency_ms=136
+WARNING slow request request_id=67340 latency_ms=614
+INFO request_id=67340 POST /predict status=200 latency_ms=140
+INFO request_id=13495 POST /predict received
+DEBUG cache hit key=user:3399
+INFO model=churn-xgb version=14 predict latency_ms=26
+INFO request_id=13495 POST /predict status=200 latency_ms=30
+INFO request_id=60615 POST /predict received
+DEBUG cache hit key=user:669
+INFO model=churn-xgb version=14 predict latency_ms=67
+INFO request_id=60615 POST /predict status=200 latency_ms=71
+INFO request_id=22987 POST /predict received
+DEBUG cache hit key=user:2747
+INFO model=churn-xgb version=14 predict latency_ms=121
+INFO request_id=22987 POST /predict status=200 latency_ms=125
+INFO request_id=71925 POST /predict received
+DEBUG cache hit key=user:1137
+INFO model=churn-xgb version=14 predict latency_ms=117
+INFO request_id=71925 POST /predict status=200 latency_ms=121
+INFO request_id=10688 POST /predict received
+DEBUG cache miss key=user:650
+INFO feature-store fetch key=user:650 latency_ms=20
+INFO model=churn-xgb version=14 predict latency_ms=22
+INFO request_id=10688 POST /predict status=200 latency_ms=26
+INFO request_id=89807 POST /predict received
+DEBUG cache hit key=user:4324
+INFO model=churn-xgb version=14 predict latency_ms=74
+INFO request_id=89807 POST /predict status=200 latency_ms=78
+INFO request_id=49472 POST /predict received
+DEBUG cache miss key=user:999
+INFO feature-store fetch key=user:999 latency_ms=22
+INFO model=churn-xgb version=14 predict latency_ms=26
+INFO request_id=49472 POST /predict status=200 latency_ms=30
+INFO GET /health status=200 latency_ms=4
+INFO request_id=88215 POST /predict received
+DEBUG cache hit key=user:4392
+INFO model=churn-xgb version=14 predict latency_ms=22
+INFO request_id=88215 POST /predict status=200 latency_ms=26
+INFO request_id=28818 POST /predict received
+DEBUG cache hit key=user:2387
+INFO model=churn-xgb version=14 predict latency_ms=74
+INFO request_id=28818 POST /predict status=200 latency_ms=78
+INFO request_id=84798 POST /predict received
+DEBUG cache hit key=user:3413
+INFO model=churn-xgb version=14 predict latency_ms=43
+INFO request_id=84798 POST /predict status=200 latency_ms=47
+INFO request_id=57265 POST /predict received
+DEBUG cache miss key=user:555
+INFO feature-store fetch key=user:555 latency_ms=19
+INFO model=churn-xgb version=14 predict latency_ms=87
+INFO request_id=57265 POST /predict status=200 latency_ms=91
+INFO GET /health status=200 latency_ms=1
+INFO request_id=93318 POST /predict received
+DEBUG cache hit key=user:3170
+INFO model=churn-xgb version=14 predict latency_ms=67
+INFO request_id=93318 POST /predict status=200 latency_ms=71
+INFO GET /health status=200 latency_ms=1
+INFO request_id=86271 POST /predict received
+DEBUG cache hit key=user:2724
+INFO model=churn-xgb version=14 predict latency_ms=37
+INFO request_id=86271 POST /predict status=200 latency_ms=41
+INFO GET /health status=200 latency_ms=4
+INFO request_id=72722 POST /predict received
+DEBUG cache miss key=user:1494
+INFO feature-store fetch key=user:1494 latency_ms=17
+INFO model=churn-xgb version=14 predict latency_ms=123
+INFO request_id=72722 POST /predict status=200 latency_ms=127
+INFO request_id=14847 POST /predict received
+DEBUG cache hit key=user:2404
+INFO model=churn-xgb version=14 predict latency_ms=45
+INFO request_id=14847 POST /predict status=200 latency_ms=49
+INFO request_id=15492 POST /predict received
+DEBUG cache hit key=user:2586
+INFO model=churn-xgb version=14 predict latency_ms=139
+WARNING slow request request_id=15492 latency_ms=717
+INFO request_id=15492 POST /predict status=200 latency_ms=143
+INFO GET /health status=200 latency_ms=2
+INFO GET /health status=200 latency_ms=3
+INFO request_id=45811 POST /predict received
+DEBUG cache miss key=user:1020
+INFO feature-store fetch key=user:1020 latency_ms=26
+INFO model=churn-xgb version=14 predict latency_ms=122
+INFO request_id=45811 POST /predict status=200 latency_ms=126
+INFO batch scored n=304 duration_ms=709
+INFO GET /health status=200 latency_ms=4
+INFO Starting gunicorn worker pid=3956
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=3956 ready
+INFO request_id=81496 POST /predict received
+DEBUG cache hit key=user:2407
+INFO model=churn-xgb version=14 predict latency_ms=61
+INFO request_id=81496 POST /predict status=200 latency_ms=65
+INFO request_id=48750 POST /predict received
+DEBUG cache hit key=user:2511
+INFO model=churn-xgb version=14 predict latency_ms=77
+INFO request_id=48750 POST /predict status=200 latency_ms=81
+INFO request_id=68183 POST /predict received
+DEBUG cache miss key=user:2880
+INFO feature-store fetch key=user:2880 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=77
+INFO request_id=68183 POST /predict status=200 latency_ms=81
+INFO request_id=90589 POST /predict received
+DEBUG cache miss key=user:3564
+INFO feature-store fetch key=user:3564 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=55
+INFO request_id=90589 POST /predict status=200 latency_ms=59
+INFO request_id=19835 POST /predict received
+DEBUG cache miss key=user:3328
+INFO feature-store fetch key=user:3328 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=66
+INFO request_id=19835 POST /predict status=200 latency_ms=70
+INFO request_id=14081 POST /predict received
+DEBUG cache miss key=user:1170
+INFO feature-store fetch key=user:1170 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=128
+INFO request_id=14081 POST /predict status=200 latency_ms=132
+INFO GET /health status=200 latency_ms=3
+INFO request_id=57467 POST /predict received
+DEBUG cache hit key=user:3137
+INFO model=churn-xgb version=14 predict latency_ms=92
+INFO request_id=57467 POST /predict status=200 latency_ms=96
+INFO request_id=68972 POST /predict received
+DEBUG cache hit key=user:3039
+INFO model=churn-xgb version=14 predict latency_ms=67
+INFO request_id=68972 POST /predict status=200 latency_ms=71
+INFO request_id=28047 POST /predict received
+DEBUG cache miss key=user:4338
+INFO feature-store fetch key=user:4338 latency_ms=10
+INFO model=churn-xgb version=14 predict latency_ms=66
+INFO request_id=28047 POST /predict status=200 latency_ms=70
+INFO request_id=24869 POST /predict received
+DEBUG cache hit key=user:213
+INFO model=churn-xgb version=14 predict latency_ms=114
+INFO request_id=24869 POST /predict status=200 latency_ms=118
+INFO GET /health status=200 latency_ms=4
+INFO GET /health status=200 latency_ms=4
+INFO GET /health status=200 latency_ms=4
+INFO GET /health status=200 latency_ms=3
+INFO request_id=97535 POST /predict received
+DEBUG cache hit key=user:2847
+INFO model=churn-xgb version=14 predict latency_ms=110
+INFO request_id=97535 POST /predict status=200 latency_ms=114
+INFO request_id=49315 POST /predict received
+DEBUG cache miss key=user:1291
+INFO feature-store fetch key=user:1291 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=111
+INFO request_id=49315 POST /predict status=200 latency_ms=115
+INFO request_id=57381 POST /predict received
+DEBUG cache hit key=user:4168
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=57381 POST /predict status=200 latency_ms=52
+INFO request_id=28202 POST /predict received
+DEBUG cache hit key=user:1940
+INFO model=churn-xgb version=14 predict latency_ms=121
+INFO request_id=28202 POST /predict status=200 latency_ms=125
+INFO GET /health status=200 latency_ms=5
+INFO request_id=27009 POST /predict received
+DEBUG cache miss key=user:707
+INFO feature-store fetch key=user:707 latency_ms=26
+INFO model=churn-xgb version=14 predict latency_ms=28
+INFO request_id=27009 POST /predict status=200 latency_ms=32
+INFO GET /health status=200 latency_ms=5
+INFO request_id=19666 POST /predict received
+DEBUG cache hit key=user:1027
+INFO model=churn-xgb version=14 predict latency_ms=60
+INFO request_id=19666 POST /predict status=200 latency_ms=64
+INFO request_id=99143 POST /predict received
+DEBUG cache miss key=user:4239
+INFO feature-store fetch key=user:4239 latency_ms=20
+INFO model=churn-xgb version=14 predict latency_ms=64
+INFO request_id=99143 POST /predict status=200 latency_ms=68
+INFO GET /health status=200 latency_ms=2
+INFO GET /health status=200 latency_ms=1
+INFO request_id=77908 POST /predict received
+DEBUG cache hit key=user:1254
+INFO model=churn-xgb version=14 predict latency_ms=58
+INFO request_id=77908 POST /predict status=200 latency_ms=62
+INFO request_id=39552 POST /predict received
+DEBUG cache hit key=user:2835
+INFO model=churn-xgb version=14 predict latency_ms=140
+WARNING slow request request_id=39552 latency_ms=480
+INFO request_id=39552 POST /predict status=200 latency_ms=144
+INFO batch scored n=190 duration_ms=328
+INFO request_id=91922 POST /predict received
+DEBUG cache hit key=user:2481
+INFO model=churn-xgb version=14 predict latency_ms=98
+INFO request_id=91922 POST /predict status=200 latency_ms=102
+INFO request_id=32103 POST /predict received
+DEBUG cache hit key=user:4849
+INFO model=churn-xgb version=14 predict latency_ms=140
+WARNING slow request request_id=32103 latency_ms=759
+INFO request_id=32103 POST /predict status=200 latency_ms=144
+INFO GET /health status=200 latency_ms=1
+INFO batch scored n=444 duration_ms=790
+INFO request_id=44688 POST /predict received
+DEBUG cache miss key=user:1727
+INFO feature-store fetch key=user:1727 latency_ms=3
+INFO model=churn-xgb version=14 predict latency_ms=118
+INFO request_id=44688 POST /predict status=200 latency_ms=122
+INFO request_id=75278 POST /predict received
+DEBUG cache hit key=user:4470
+INFO model=churn-xgb version=14 predict latency_ms=57
+INFO request_id=75278 POST /predict status=200 latency_ms=61
+INFO request_id=42096 POST /predict received
+DEBUG cache miss key=user:3327
+INFO feature-store fetch key=user:3327 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=58
+INFO request_id=42096 POST /predict status=200 latency_ms=62
+INFO request_id=67619 POST /predict received
+DEBUG cache hit key=user:3405
+INFO model=churn-xgb version=14 predict latency_ms=81
+INFO request_id=67619 POST /predict status=200 latency_ms=85
+INFO request_id=28830 POST /predict received
+DEBUG cache miss key=user:2561
+INFO feature-store fetch key=user:2561 latency_ms=30
+INFO model=churn-xgb version=14 predict latency_ms=130
+INFO request_id=28830 POST /predict status=200 latency_ms=134
+INFO GET /health status=200 latency_ms=5
+INFO request_id=83616 POST /predict received
+DEBUG cache hit key=user:870
+INFO model=churn-xgb version=14 predict latency_ms=60
+INFO request_id=83616 POST /predict status=200 latency_ms=64
+INFO request_id=68929 POST /predict received
+DEBUG cache hit key=user:2031
+INFO model=churn-xgb version=14 predict latency_ms=38
+INFO request_id=68929 POST /predict status=200 latency_ms=42
+INFO batch scored n=131 duration_ms=535
+INFO GET /health status=200 latency_ms=4
+INFO GET /health status=200 latency_ms=4
+INFO request_id=13037 POST /predict received
+DEBUG cache hit key=user:738
+INFO model=churn-xgb version=14 predict latency_ms=140
+WARNING slow request request_id=13037 latency_ms=563
+INFO request_id=13037 POST /predict status=200 latency_ms=144
+INFO request_id=38199 POST /predict received
+DEBUG cache hit key=user:4779
+INFO model=churn-xgb version=14 predict latency_ms=65
+INFO request_id=38199 POST /predict status=200 latency_ms=69
+INFO request_id=88317 POST /predict received
+DEBUG cache miss key=user:3856
+INFO feature-store fetch key=user:3856 latency_ms=16
+INFO model=churn-xgb version=14 predict latency_ms=56
+INFO request_id=88317 POST /predict status=200 latency_ms=60
+INFO request_id=27555 POST /predict received
+DEBUG cache hit key=user:2167
+INFO model=churn-xgb version=14 predict latency_ms=113
+INFO request_id=27555 POST /predict status=200 latency_ms=117
+INFO request_id=15930 POST /predict received
+DEBUG cache hit key=user:3282
+INFO model=churn-xgb version=14 predict latency_ms=26
+INFO request_id=15930 POST /predict status=200 latency_ms=30
+INFO request_id=82512 POST /predict received
+DEBUG cache hit key=user:2365
+INFO model=churn-xgb version=14 predict latency_ms=29
+INFO request_id=82512 POST /predict status=200 latency_ms=33
+INFO Starting gunicorn worker pid=2946
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=2946 ready
+INFO request_id=26864 POST /predict received
+DEBUG cache miss key=user:793
+INFO feature-store fetch key=user:793 latency_ms=20
+INFO model=churn-xgb version=14 predict latency_ms=70
+INFO request_id=26864 POST /predict status=200 latency_ms=74
+INFO request_id=57920 POST /predict received
+DEBUG cache hit key=user:1182
+INFO model=churn-xgb version=14 predict latency_ms=45
+INFO request_id=57920 POST /predict status=200 latency_ms=49
+INFO request_id=15276 POST /predict received
+DEBUG cache hit key=user:372
+INFO model=churn-xgb version=14 predict latency_ms=24
+INFO request_id=15276 POST /predict status=200 latency_ms=28
+INFO request_id=72094 POST /predict received
+DEBUG cache miss key=user:4255
+INFO feature-store fetch key=user:4255 latency_ms=7
+INFO model=churn-xgb version=14 predict latency_ms=78
+INFO request_id=72094 POST /predict status=200 latency_ms=82
+INFO request_id=52987 POST /predict received
+DEBUG cache miss key=user:2610
+INFO feature-store fetch key=user:2610 latency_ms=29
+INFO model=churn-xgb version=14 predict latency_ms=40
+INFO request_id=52987 POST /predict status=200 latency_ms=44
+INFO request_id=49221 POST /predict received
+DEBUG cache hit key=user:4864
+INFO model=churn-xgb version=14 predict latency_ms=63
+INFO request_id=49221 POST /predict status=200 latency_ms=67
+INFO request_id=74205 POST /predict received
+DEBUG cache hit key=user:4612
+INFO model=churn-xgb version=14 predict latency_ms=58
+INFO request_id=74205 POST /predict status=200 latency_ms=62
+INFO request_id=53416 POST /predict received
+DEBUG cache miss key=user:898
+INFO feature-store fetch key=user:898 latency_ms=26
+INFO model=churn-xgb version=14 predict latency_ms=73
+INFO request_id=53416 POST /predict status=200 latency_ms=77
+INFO request_id=92478 POST /predict received
+DEBUG cache miss key=user:219
+INFO feature-store fetch key=user:219 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=96
+INFO request_id=92478 POST /predict status=200 latency_ms=100
+INFO GET /health status=200 latency_ms=5
+INFO request_id=72973 POST /predict received
+DEBUG cache miss key=user:1397
+INFO feature-store fetch key=user:1397 latency_ms=29
+INFO model=churn-xgb version=14 predict latency_ms=87
+INFO request_id=72973 POST /predict status=200 latency_ms=91
+INFO request_id=59832 POST /predict received
+DEBUG cache hit key=user:1211
+INFO model=churn-xgb version=14 predict latency_ms=125
+INFO request_id=59832 POST /predict status=200 latency_ms=129
+INFO request_id=24404 POST /predict received
+DEBUG cache hit key=user:1563
+INFO model=churn-xgb version=14 predict latency_ms=22
+INFO request_id=24404 POST /predict status=200 latency_ms=26
+INFO request_id=64127 POST /predict received
+DEBUG cache miss key=user:1671
+INFO feature-store fetch key=user:1671 latency_ms=18
+INFO model=churn-xgb version=14 predict latency_ms=72
+INFO request_id=64127 POST /predict status=200 latency_ms=76
+INFO request_id=18163 POST /predict received
+DEBUG cache hit key=user:1132
+INFO model=churn-xgb version=14 predict latency_ms=86
+INFO request_id=18163 POST /predict status=200 latency_ms=90
+INFO request_id=96799 POST /predict received
+DEBUG cache miss key=user:3919
+INFO feature-store fetch key=user:3919 latency_ms=17
+INFO model=churn-xgb version=14 predict latency_ms=87
+INFO request_id=96799 POST /predict status=200 latency_ms=91
+INFO request_id=79878 POST /predict received
+DEBUG cache miss key=user:2805
+INFO feature-store fetch key=user:2805 latency_ms=26
+INFO model=churn-xgb version=14 predict latency_ms=89
+INFO request_id=79878 POST /predict status=200 latency_ms=93
+INFO request_id=99226 POST /predict received
+DEBUG cache miss key=user:2166
+INFO feature-store fetch key=user:2166 latency_ms=11
+INFO model=churn-xgb version=14 predict latency_ms=98
+INFO request_id=99226 POST /predict status=200 latency_ms=102
+INFO batch scored n=202 duration_ms=495
+INFO request_id=37168 POST /predict received
+DEBUG cache hit key=user:4006
+INFO model=churn-xgb version=14 predict latency_ms=60
+INFO request_id=37168 POST /predict status=200 latency_ms=64
+INFO request_id=45842 POST /predict received
+DEBUG cache hit key=user:2358
+INFO model=churn-xgb version=14 predict latency_ms=35
+INFO request_id=45842 POST /predict status=200 latency_ms=39
+INFO GET /health status=200 latency_ms=3
+INFO request_id=15513 POST /predict received
+DEBUG cache miss key=user:2357
+INFO feature-store fetch key=user:2357 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=111
+INFO request_id=15513 POST /predict status=200 latency_ms=115
+INFO request_id=43612 POST /predict received
+DEBUG cache hit key=user:3925
+INFO model=churn-xgb version=14 predict latency_ms=47
+INFO request_id=43612 POST /predict status=200 latency_ms=51
+INFO request_id=83664 POST /predict received
+DEBUG cache miss key=user:2226
+INFO feature-store fetch key=user:2226 latency_ms=10
+INFO model=churn-xgb version=14 predict latency_ms=37
+INFO request_id=83664 POST /predict status=200 latency_ms=41
+INFO GET /health status=200 latency_ms=2
+INFO request_id=93616 POST /predict received
+DEBUG cache hit key=user:1908
+INFO model=churn-xgb version=14 predict latency_ms=26
+INFO request_id=93616 POST /predict status=200 latency_ms=30
+INFO GET /health status=200 latency_ms=1
+INFO request_id=82135 POST /predict received
+DEBUG cache miss key=user:1294
+INFO feature-store fetch key=user:1294 latency_ms=18
+INFO model=churn-xgb version=14 predict latency_ms=72
+INFO request_id=82135 POST /predict status=200 latency_ms=76
+INFO batch scored n=214 duration_ms=492
+INFO GET /health status=200 latency_ms=5
+INFO GET /health status=200 latency_ms=1
+INFO GET /health status=200 latency_ms=1
+INFO GET /health status=200 latency_ms=3
+INFO request_id=14910 POST /predict received
+DEBUG cache hit key=user:76
+INFO model=churn-xgb version=14 predict latency_ms=58
+INFO request_id=14910 POST /predict status=200 latency_ms=62
+INFO Starting gunicorn worker pid=9901
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=9901 ready
+INFO GET /health status=200 latency_ms=5
+INFO GET /health status=200 latency_ms=3
+INFO request_id=31298 POST /predict received
+DEBUG cache hit key=user:3760
+INFO model=churn-xgb version=14 predict latency_ms=102
+INFO request_id=31298 POST /predict status=200 latency_ms=106
+INFO request_id=54185 POST /predict received
+DEBUG cache hit key=user:2417
+INFO model=churn-xgb version=14 predict latency_ms=92
+INFO request_id=54185 POST /predict status=200 latency_ms=96
+INFO request_id=90079 POST /predict received
+DEBUG cache hit key=user:3322
+INFO model=churn-xgb version=14 predict latency_ms=125
+INFO request_id=90079 POST /predict status=200 latency_ms=129
+INFO batch scored n=294 duration_ms=531
+INFO request_id=42512 POST /predict received
+DEBUG cache hit key=user:56
+INFO model=churn-xgb version=14 predict latency_ms=53
+INFO request_id=42512 POST /predict status=200 latency_ms=57
+INFO request_id=44995 POST /predict received
+DEBUG cache hit key=user:2701
+INFO model=churn-xgb version=14 predict latency_ms=58
+INFO request_id=44995 POST /predict status=200 latency_ms=62
+INFO request_id=44282 POST /predict received
+DEBUG cache miss key=user:2946
+INFO feature-store fetch key=user:2946 latency_ms=17
+INFO model=churn-xgb version=14 predict latency_ms=108
+INFO request_id=44282 POST /predict status=200 latency_ms=112
+INFO request_id=50213 POST /predict received
+DEBUG cache miss key=user:1309
+INFO feature-store fetch key=user:1309 latency_ms=25
+INFO model=churn-xgb version=14 predict latency_ms=71
+INFO request_id=50213 POST /predict status=200 latency_ms=75
+INFO GET /health status=200 latency_ms=3
+INFO batch scored n=294 duration_ms=356
+INFO request_id=69634 POST /predict received
+DEBUG cache hit key=user:4963
+INFO model=churn-xgb version=14 predict latency_ms=67
+INFO request_id=69634 POST /predict status=200 latency_ms=71
+INFO request_id=71712 POST /predict received
+DEBUG cache hit key=user:4404
+INFO model=churn-xgb version=14 predict latency_ms=122
+INFO request_id=71712 POST /predict status=200 latency_ms=126
+INFO GET /health status=200 latency_ms=5
+INFO request_id=68556 POST /predict received
+DEBUG cache miss key=user:4327
+INFO feature-store fetch key=user:4327 latency_ms=6
+INFO model=churn-xgb version=14 predict latency_ms=110
+INFO request_id=68556 POST /predict status=200 latency_ms=114
+INFO request_id=18094 POST /predict received
+DEBUG cache hit key=user:4487
+INFO model=churn-xgb version=14 predict latency_ms=135
+WARNING slow request request_id=18094 latency_ms=511
+INFO request_id=18094 POST /predict status=200 latency_ms=139
+INFO request_id=31566 POST /predict received
+DEBUG cache hit key=user:2688
+INFO model=churn-xgb version=14 predict latency_ms=129
+INFO request_id=31566 POST /predict status=200 latency_ms=133
+INFO request_id=36922 POST /predict received
+DEBUG cache hit key=user:4778
+INFO model=churn-xgb version=14 predict latency_ms=82
+INFO request_id=36922 POST /predict status=200 latency_ms=86
+INFO request_id=17292 POST /predict received
+DEBUG cache hit key=user:3715
+INFO model=churn-xgb version=14 predict latency_ms=36
+INFO request_id=17292 POST /predict status=200 latency_ms=40
+INFO request_id=17567 POST /predict received
+DEBUG cache hit key=user:4578
+INFO model=churn-xgb version=14 predict latency_ms=79
+INFO request_id=17567 POST /predict status=200 latency_ms=83
+INFO GET /health status=200 latency_ms=2
+INFO request_id=85800 POST /predict received
+DEBUG cache miss key=user:599
+INFO feature-store fetch key=user:599 latency_ms=20
+INFO model=churn-xgb version=14 predict latency_ms=25
+INFO request_id=85800 POST /predict status=200 latency_ms=29
+INFO request_id=17897 POST /predict received
+DEBUG cache hit key=user:566
+INFO model=churn-xgb version=14 predict latency_ms=139
+WARNING slow request request_id=17897 latency_ms=531
+INFO request_id=17897 POST /predict status=200 latency_ms=143
+INFO Starting gunicorn worker pid=7266
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=7266 ready
+INFO request_id=68790 POST /predict received
+DEBUG cache miss key=user:3093
+INFO feature-store fetch key=user:3093 latency_ms=30
+INFO model=churn-xgb version=14 predict latency_ms=68
+INFO request_id=68790 POST /predict status=200 latency_ms=72
+INFO GET /health status=200 latency_ms=1
+INFO request_id=33392 POST /predict received
+DEBUG cache miss key=user:4402
+INFO feature-store fetch key=user:4402 latency_ms=10
+INFO model=churn-xgb version=14 predict latency_ms=70
+INFO request_id=33392 POST /predict status=200 latency_ms=74
+INFO request_id=10455 POST /predict received
+DEBUG cache miss key=user:187
+INFO feature-store fetch key=user:187 latency_ms=16
+INFO model=churn-xgb version=14 predict latency_ms=58
+INFO request_id=10455 POST /predict status=200 latency_ms=62
+INFO request_id=79721 POST /predict received
+DEBUG cache hit key=user:3108
+INFO model=churn-xgb version=14 predict latency_ms=125
+INFO request_id=79721 POST /predict status=200 latency_ms=129
+INFO GET /health status=200 latency_ms=1
+INFO GET /health status=200 latency_ms=1
+INFO request_id=41544 POST /predict received
+DEBUG cache hit key=user:1689
+INFO model=churn-xgb version=14 predict latency_ms=28
+INFO request_id=41544 POST /predict status=200 latency_ms=32
+INFO GET /health status=200 latency_ms=4
+INFO request_id=67535 POST /predict received
+DEBUG cache miss key=user:1920
+INFO feature-store fetch key=user:1920 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=89
+INFO request_id=67535 POST /predict status=200 latency_ms=93
+INFO request_id=28367 POST /predict received
+DEBUG cache miss key=user:4128
+INFO feature-store fetch key=user:4128 latency_ms=21
+INFO model=churn-xgb version=14 predict latency_ms=57
+INFO request_id=28367 POST /predict status=200 latency_ms=61
+INFO GET /health status=200 latency_ms=3
+INFO request_id=41051 POST /predict received
+DEBUG cache miss key=user:2473
+INFO feature-store fetch key=user:2473 latency_ms=10
+INFO model=churn-xgb version=14 predict latency_ms=132
+WARNING slow request request_id=41051 latency_ms=643
+INFO request_id=41051 POST /predict status=200 latency_ms=136
+INFO request_id=49387 POST /predict received
+DEBUG cache hit key=user:2255
+INFO model=churn-xgb version=14 predict latency_ms=27
+INFO request_id=49387 POST /predict status=200 latency_ms=31
+INFO request_id=32955 POST /predict received
+DEBUG cache miss key=user:3500
+INFO feature-store fetch key=user:3500 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=91
+INFO request_id=32955 POST /predict status=200 latency_ms=95
+INFO request_id=97994 POST /predict received
+DEBUG cache miss key=user:3123
+INFO feature-store fetch key=user:3123 latency_ms=16
+INFO model=churn-xgb version=14 predict latency_ms=120
+INFO request_id=97994 POST /predict status=200 latency_ms=124
+INFO request_id=29558 POST /predict received
+DEBUG cache hit key=user:2457
+INFO model=churn-xgb version=14 predict latency_ms=68
+INFO request_id=29558 POST /predict status=200 latency_ms=72
+INFO GET /health status=200 latency_ms=2
+INFO request_id=70689 POST /predict received
+DEBUG cache hit key=user:473
+INFO model=churn-xgb version=14 predict latency_ms=91
+INFO request_id=70689 POST /predict status=200 latency_ms=95
+INFO request_id=79467 POST /predict received
+DEBUG cache hit key=user:1099
+INFO model=churn-xgb version=14 predict latency_ms=69
+INFO request_id=79467 POST /predict status=200 latency_ms=73
+INFO request_id=94765 POST /predict received
+DEBUG cache hit key=user:648
+INFO model=churn-xgb version=14 predict latency_ms=138
+WARNING slow request request_id=94765 latency_ms=712
+INFO request_id=94765 POST /predict status=200 latency_ms=142
+INFO request_id=34966 POST /predict received
+DEBUG cache miss key=user:423
+INFO feature-store fetch key=user:423 latency_ms=4
+INFO model=churn-xgb version=14 predict latency_ms=54
+INFO request_id=34966 POST /predict status=200 latency_ms=58
+INFO GET /health status=200 latency_ms=5
+INFO GET /health status=200 latency_ms=3
+INFO GET /health status=200 latency_ms=1
+INFO request_id=72773 POST /predict received
+DEBUG cache hit key=user:1988
+INFO model=churn-xgb version=14 predict latency_ms=109
+INFO request_id=72773 POST /predict status=200 latency_ms=113
+INFO GET /health status=200 latency_ms=4
+INFO request_id=71112 POST /predict received
+DEBUG cache hit key=user:4372
+INFO model=churn-xgb version=14 predict latency_ms=103
+INFO request_id=71112 POST /predict status=200 latency_ms=107
+INFO request_id=77215 POST /predict received
+DEBUG cache miss key=user:4074
+INFO feature-store fetch key=user:4074 latency_ms=18
+INFO model=churn-xgb version=14 predict latency_ms=79
+INFO request_id=77215 POST /predict status=200 latency_ms=83
+INFO request_id=51973 POST /predict received
+DEBUG cache hit key=user:1665
+INFO model=churn-xgb version=14 predict latency_ms=67
+INFO request_id=51973 POST /predict status=200 latency_ms=71
+INFO request_id=39002 POST /predict received
+DEBUG cache miss key=user:1196
+INFO feature-store fetch key=user:1196 latency_ms=21
+INFO model=churn-xgb version=14 predict latency_ms=22
+INFO request_id=39002 POST /predict status=200 latency_ms=26
+INFO request_id=64732 POST /predict received
+DEBUG cache hit key=user:2419
+INFO model=churn-xgb version=14 predict latency_ms=39
+INFO request_id=64732 POST /predict status=200 latency_ms=43
+INFO request_id=84683 POST /predict received
+DEBUG cache miss key=user:2014
+INFO feature-store fetch key=user:2014 latency_ms=13
+INFO model=churn-xgb version=14 predict latency_ms=83
+INFO request_id=84683 POST /predict status=200 latency_ms=87
+INFO request_id=43728 POST /predict received
+DEBUG cache hit key=user:4003
+INFO model=churn-xgb version=14 predict latency_ms=112
+INFO request_id=43728 POST /predict status=200 latency_ms=116
+INFO request_id=32050 POST /predict received
+DEBUG cache hit key=user:2886
+INFO model=churn-xgb version=14 predict latency_ms=41
+INFO request_id=32050 POST /predict status=200 latency_ms=45
+INFO batch scored n=318 duration_ms=234
+INFO request_id=19742 POST /predict received
+DEBUG cache hit key=user:398
+INFO model=churn-xgb version=14 predict latency_ms=117
+INFO request_id=19742 POST /predict status=200 latency_ms=121
+INFO request_id=92667 POST /predict received
+DEBUG cache hit key=user:1896
+INFO model=churn-xgb version=14 predict latency_ms=28
+INFO request_id=92667 POST /predict status=200 latency_ms=32
+INFO request_id=76287 POST /predict received
+DEBUG cache miss key=user:3736
+INFO feature-store fetch key=user:3736 latency_ms=22
+INFO model=churn-xgb version=14 predict latency_ms=67
+INFO request_id=76287 POST /predict status=200 latency_ms=71
+INFO request_id=73334 POST /predict received
+DEBUG cache hit key=user:3997
+INFO model=churn-xgb version=14 predict latency_ms=22
+INFO request_id=73334 POST /predict status=200 latency_ms=26
+INFO GET /health status=200 latency_ms=5
+INFO GET /health status=200 latency_ms=4
+INFO request_id=33496 POST /predict received
+DEBUG cache hit key=user:877
+INFO model=churn-xgb version=14 predict latency_ms=137
+WARNING slow request request_id=33496 latency_ms=535
+INFO request_id=33496 POST /predict status=200 latency_ms=141
+INFO GET /health status=200 latency_ms=3
+INFO batch scored n=285 duration_ms=778
+INFO request_id=41877 POST /predict received
+DEBUG cache miss key=user:1851
+INFO feature-store fetch key=user:1851 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=58
+INFO request_id=41877 POST /predict status=200 latency_ms=62
+INFO request_id=95182 POST /predict received
+DEBUG cache hit key=user:260
+INFO model=churn-xgb version=14 predict latency_ms=31
+INFO request_id=95182 POST /predict status=200 latency_ms=35
+INFO request_id=72390 POST /predict received
+DEBUG cache hit key=user:460
+INFO model=churn-xgb version=14 predict latency_ms=101
+INFO request_id=72390 POST /predict status=200 latency_ms=105
+INFO GET /health status=200 latency_ms=5
+INFO request_id=22499 POST /predict received
+DEBUG cache hit key=user:4327
+INFO model=churn-xgb version=14 predict latency_ms=137
+WARNING slow request request_id=22499 latency_ms=791
+INFO request_id=22499 POST /predict status=200 latency_ms=141
+INFO request_id=84289 POST /predict received
+DEBUG cache hit key=user:3896
+INFO model=churn-xgb version=14 predict latency_ms=54
+INFO request_id=84289 POST /predict status=200 latency_ms=58
+INFO request_id=46749 POST /predict received
+DEBUG cache hit key=user:4449
+INFO model=churn-xgb version=14 predict latency_ms=92
+INFO request_id=46749 POST /predict status=200 latency_ms=96
+INFO request_id=51220 POST /predict received
+DEBUG cache miss key=user:129
+INFO feature-store fetch key=user:129 latency_ms=25
+INFO model=churn-xgb version=14 predict latency_ms=46
+INFO request_id=51220 POST /predict status=200 latency_ms=50
+INFO request_id=62205 POST /predict received
+DEBUG cache hit key=user:631
+INFO model=churn-xgb version=14 predict latency_ms=58
+INFO request_id=62205 POST /predict status=200 latency_ms=62
+INFO request_id=61007 POST /predict received
+DEBUG cache miss key=user:4429
+INFO feature-store fetch key=user:4429 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=62
+INFO request_id=61007 POST /predict status=200 latency_ms=66
+INFO batch scored n=77 duration_ms=300
+INFO request_id=67290 POST /predict received
+DEBUG cache miss key=user:1902
+INFO feature-store fetch key=user:1902 latency_ms=22
+INFO model=churn-xgb version=14 predict latency_ms=127
+INFO request_id=67290 POST /predict status=200 latency_ms=131
+INFO request_id=88067 POST /predict received
+DEBUG cache miss key=user:3250
+INFO feature-store fetch key=user:3250 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=119
+INFO request_id=88067 POST /predict status=200 latency_ms=123
+INFO request_id=69054 POST /predict received
+DEBUG cache miss key=user:4020
+INFO feature-store fetch key=user:4020 latency_ms=16
+INFO model=churn-xgb version=14 predict latency_ms=49
+INFO request_id=69054 POST /predict status=200 latency_ms=53
+INFO request_id=34345 POST /predict received
+DEBUG cache miss key=user:4800
+INFO feature-store fetch key=user:4800 latency_ms=12
+INFO model=churn-xgb version=14 predict latency_ms=104
+INFO request_id=34345 POST /predict status=200 latency_ms=108
+INFO request_id=42302 POST /predict received
+DEBUG cache hit key=user:603
+INFO model=churn-xgb version=14 predict latency_ms=30
+INFO request_id=42302 POST /predict status=200 latency_ms=34
+INFO request_id=93086 POST /predict received
+DEBUG cache hit key=user:1264
+INFO model=churn-xgb version=14 predict latency_ms=114
+INFO request_id=93086 POST /predict status=200 latency_ms=118
+INFO request_id=21995 POST /predict received
+DEBUG cache hit key=user:43
+INFO model=churn-xgb version=14 predict latency_ms=140
+WARNING slow request request_id=21995 latency_ms=578
+INFO request_id=21995 POST /predict status=200 latency_ms=144
+INFO request_id=23399 POST /predict received
+DEBUG cache hit key=user:1086
+INFO model=churn-xgb version=14 predict latency_ms=31
+INFO request_id=23399 POST /predict status=200 latency_ms=35
+INFO request_id=82710 POST /predict received
+DEBUG cache hit key=user:4198
+INFO model=churn-xgb version=14 predict latency_ms=72
+INFO request_id=82710 POST /predict status=200 latency_ms=76
+INFO request_id=82642 POST /predict received
+DEBUG cache hit key=user:763
+INFO model=churn-xgb version=14 predict latency_ms=96
+INFO request_id=82642 POST /predict status=200 latency_ms=100
+INFO request_id=60493 POST /predict received
+DEBUG cache miss key=user:102
+INFO feature-store fetch key=user:102 latency_ms=26
+INFO model=churn-xgb version=14 predict latency_ms=57
+INFO request_id=60493 POST /predict status=200 latency_ms=61
+INFO request_id=83339 POST /predict received
+DEBUG cache miss key=user:1989
+INFO feature-store fetch key=user:1989 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=93
+INFO request_id=83339 POST /predict status=200 latency_ms=97
+INFO request_id=28198 POST /predict received
+DEBUG cache hit key=user:2203
+INFO model=churn-xgb version=14 predict latency_ms=58
+INFO request_id=28198 POST /predict status=200 latency_ms=62
+INFO request_id=31916 POST /predict received
+DEBUG cache hit key=user:3561
+INFO model=churn-xgb version=14 predict latency_ms=55
+INFO request_id=31916 POST /predict status=200 latency_ms=59
+INFO batch scored n=419 duration_ms=840
+INFO request_id=74985 POST /predict received
+DEBUG cache hit key=user:4865
+INFO model=churn-xgb version=14 predict latency_ms=98
+INFO request_id=74985 POST /predict status=200 latency_ms=102
+INFO request_id=49932 POST /predict received
+DEBUG cache miss key=user:56
+INFO feature-store fetch key=user:56 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=70
+INFO request_id=49932 POST /predict status=200 latency_ms=74
+INFO request_id=53193 POST /predict received
+DEBUG cache miss key=user:3607
+INFO feature-store fetch key=user:3607 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=62
+INFO request_id=53193 POST /predict status=200 latency_ms=66
+INFO request_id=87908 POST /predict received
+DEBUG cache miss key=user:1116
+INFO feature-store fetch key=user:1116 latency_ms=9
+INFO model=churn-xgb version=14 predict latency_ms=58
+INFO request_id=87908 POST /predict status=200 latency_ms=62
+INFO batch scored n=213 duration_ms=498
+INFO GET /health status=200 latency_ms=3
+INFO GET /health status=200 latency_ms=3
+INFO request_id=24927 POST /predict received
+DEBUG cache hit key=user:4620
+INFO model=churn-xgb version=14 predict latency_ms=45
+INFO request_id=24927 POST /predict status=200 latency_ms=49
+INFO batch scored n=286 duration_ms=414
+INFO request_id=67469 POST /predict received
+DEBUG cache miss key=user:2387
+INFO feature-store fetch key=user:2387 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=126
+INFO request_id=67469 POST /predict status=200 latency_ms=130
+INFO request_id=63627 POST /predict received
+DEBUG cache hit key=user:4091
+INFO model=churn-xgb version=14 predict latency_ms=37
+INFO request_id=63627 POST /predict status=200 latency_ms=41
+INFO request_id=96332 POST /predict received
+DEBUG cache hit key=user:1263
+INFO model=churn-xgb version=14 predict latency_ms=111
+INFO request_id=96332 POST /predict status=200 latency_ms=115
+INFO request_id=68860 POST /predict received
+DEBUG cache hit key=user:4899
+INFO model=churn-xgb version=14 predict latency_ms=81
+INFO request_id=68860 POST /predict status=200 latency_ms=85
+INFO GET /health status=200 latency_ms=3
+INFO GET /health status=200 latency_ms=1
+INFO request_id=42536 POST /predict received
+DEBUG cache hit key=user:2909
+INFO model=churn-xgb version=14 predict latency_ms=41
+INFO request_id=42536 POST /predict status=200 latency_ms=45
+INFO request_id=94545 POST /predict received
+DEBUG cache miss key=user:3274
+INFO feature-store fetch key=user:3274 latency_ms=6
+INFO model=churn-xgb version=14 predict latency_ms=116
+INFO request_id=94545 POST /predict status=200 latency_ms=120
+INFO request_id=11382 POST /predict received
+DEBUG cache miss key=user:808
+INFO feature-store fetch key=user:808 latency_ms=20
+INFO model=churn-xgb version=14 predict latency_ms=53
+INFO request_id=11382 POST /predict status=200 latency_ms=57
+INFO request_id=86089 POST /predict received
+DEBUG cache hit key=user:4713
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=86089 POST /predict status=200 latency_ms=52
+INFO request_id=99070 POST /predict received
+DEBUG cache hit key=user:4822
+INFO model=churn-xgb version=14 predict latency_ms=108
+INFO request_id=99070 POST /predict status=200 latency_ms=112
+INFO request_id=13219 POST /predict received
+DEBUG cache miss key=user:3955
+INFO feature-store fetch key=user:3955 latency_ms=5
+INFO model=churn-xgb version=14 predict latency_ms=33
+INFO request_id=13219 POST /predict status=200 latency_ms=37
+INFO request_id=25213 POST /predict received
+DEBUG cache hit key=user:1161
+INFO model=churn-xgb version=14 predict latency_ms=64
+INFO request_id=25213 POST /predict status=200 latency_ms=68
+INFO request_id=37114 POST /predict received
+DEBUG cache hit key=user:4269
+INFO model=churn-xgb version=14 predict latency_ms=81
+INFO request_id=37114 POST /predict status=200 latency_ms=85
+INFO request_id=69303 POST /predict received
+DEBUG cache miss key=user:2613
+INFO feature-store fetch key=user:2613 latency_ms=6
+INFO model=churn-xgb version=14 predict latency_ms=28
+INFO request_id=69303 POST /predict status=200 latency_ms=32
+INFO request_id=12960 POST /predict received
+DEBUG cache miss key=user:2811
+INFO feature-store fetch key=user:2811 latency_ms=26
+INFO model=churn-xgb version=14 predict latency_ms=102
+INFO request_id=12960 POST /predict status=200 latency_ms=106
+INFO request_id=41970 POST /predict received
+DEBUG cache hit key=user:4228
+INFO model=churn-xgb version=14 predict latency_ms=42
+INFO request_id=41970 POST /predict status=200 latency_ms=46
+INFO GET /health status=200 latency_ms=2
+INFO request_id=34430 POST /predict received
+DEBUG cache miss key=user:3541
+INFO feature-store fetch key=user:3541 latency_ms=9
+INFO model=churn-xgb version=14 predict latency_ms=70
+INFO request_id=34430 POST /predict status=200 latency_ms=74
+INFO request_id=68926 POST /predict received
+DEBUG cache miss key=user:4852
+INFO feature-store fetch key=user:4852 latency_ms=9
+INFO model=churn-xgb version=14 predict latency_ms=74
+INFO request_id=68926 POST /predict status=200 latency_ms=78
+INFO request_id=46483 POST /predict received
+DEBUG cache miss key=user:513
+INFO feature-store fetch key=user:513 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=93
+INFO request_id=46483 POST /predict status=200 latency_ms=97
+INFO request_id=57945 POST /predict received
+DEBUG cache hit key=user:2671
+INFO model=churn-xgb version=14 predict latency_ms=45
+INFO request_id=57945 POST /predict status=200 latency_ms=49
+INFO request_id=74157 POST /predict received
+DEBUG cache hit key=user:4324
+INFO model=churn-xgb version=14 predict latency_ms=101
+INFO request_id=74157 POST /predict status=200 latency_ms=105
+INFO request_id=61451 POST /predict received
+DEBUG cache miss key=user:4809
+INFO feature-store fetch key=user:4809 latency_ms=22
+INFO model=churn-xgb version=14 predict latency_ms=34
+INFO request_id=61451 POST /predict status=200 latency_ms=38
+INFO request_id=32613 POST /predict received
+DEBUG cache hit key=user:2437
+INFO model=churn-xgb version=14 predict latency_ms=137
+WARNING slow request request_id=32613 latency_ms=505
+INFO request_id=32613 POST /predict status=200 latency_ms=141
+INFO request_id=51049 POST /predict received
+DEBUG cache hit key=user:966
+INFO model=churn-xgb version=14 predict latency_ms=50
+INFO request_id=51049 POST /predict status=200 latency_ms=54
+INFO request_id=28528 POST /predict received
+DEBUG cache hit key=user:4185
+INFO model=churn-xgb version=14 predict latency_ms=69
+INFO request_id=28528 POST /predict status=200 latency_ms=73
+INFO request_id=60293 POST /predict received
+DEBUG cache hit key=user:3466
+INFO model=churn-xgb version=14 predict latency_ms=43
+INFO request_id=60293 POST /predict status=200 latency_ms=47
+INFO request_id=94575 POST /predict received
+DEBUG cache hit key=user:1420
+INFO model=churn-xgb version=14 predict latency_ms=91
+INFO request_id=94575 POST /predict status=200 latency_ms=95
+INFO request_id=34523 POST /predict received
+DEBUG cache hit key=user:2578
+INFO model=churn-xgb version=14 predict latency_ms=127
+INFO request_id=34523 POST /predict status=200 latency_ms=131
+INFO request_id=57059 POST /predict received
+DEBUG cache miss key=user:79
+INFO feature-store fetch key=user:79 latency_ms=20
+INFO model=churn-xgb version=14 predict latency_ms=82
+INFO request_id=57059 POST /predict status=200 latency_ms=86
+INFO request_id=76248 POST /predict received
+DEBUG cache hit key=user:4055
+INFO model=churn-xgb version=14 predict latency_ms=72
+INFO request_id=76248 POST /predict status=200 latency_ms=76
+INFO request_id=68176 POST /predict received
+DEBUG cache hit key=user:4004
+INFO model=churn-xgb version=14 predict latency_ms=41
+INFO request_id=68176 POST /predict status=200 latency_ms=45
+INFO request_id=38905 POST /predict received
+DEBUG cache hit key=user:2393
+INFO model=churn-xgb version=14 predict latency_ms=24
+INFO request_id=38905 POST /predict status=200 latency_ms=28
+INFO GET /health status=200 latency_ms=4
+INFO request_id=82053 POST /predict received
+DEBUG cache hit key=user:4185
+INFO model=churn-xgb version=14 predict latency_ms=34
+INFO request_id=82053 POST /predict status=200 latency_ms=38
+INFO GET /health status=200 latency_ms=1
+INFO Starting gunicorn worker pid=2677
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=2677 ready
+INFO GET /health status=200 latency_ms=1
+INFO GET /health status=200 latency_ms=1
+INFO GET /health status=200 latency_ms=2
+INFO request_id=87060 POST /predict received
+DEBUG cache miss key=user:2873
+INFO feature-store fetch key=user:2873 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=130
+INFO request_id=87060 POST /predict status=200 latency_ms=134
+INFO request_id=90760 POST /predict received
+DEBUG cache hit key=user:1141
+INFO model=churn-xgb version=14 predict latency_ms=120
+INFO request_id=90760 POST /predict status=200 latency_ms=124
+INFO request_id=17780 POST /predict received
+DEBUG cache hit key=user:4671
+INFO model=churn-xgb version=14 predict latency_ms=64
+INFO request_id=17780 POST /predict status=200 latency_ms=68
+INFO request_id=32069 POST /predict received
+DEBUG cache hit key=user:2652
+INFO model=churn-xgb version=14 predict latency_ms=110
+INFO request_id=32069 POST /predict status=200 latency_ms=114
+INFO batch scored n=452 duration_ms=621
+INFO request_id=17770 POST /predict received
+DEBUG cache miss key=user:2272
+INFO feature-store fetch key=user:2272 latency_ms=7
+INFO model=churn-xgb version=14 predict latency_ms=130
+INFO request_id=17770 POST /predict status=200 latency_ms=134
+INFO request_id=42725 POST /predict received
+DEBUG cache hit key=user:1199
+INFO model=churn-xgb version=14 predict latency_ms=111
+INFO request_id=42725 POST /predict status=200 latency_ms=115
+INFO request_id=98635 POST /predict received
+DEBUG cache miss key=user:3218
+INFO feature-store fetch key=user:3218 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=82
+INFO request_id=98635 POST /predict status=200 latency_ms=86
+INFO request_id=64293 POST /predict received
+DEBUG cache miss key=user:3074
+INFO feature-store fetch key=user:3074 latency_ms=27
+INFO model=churn-xgb version=14 predict latency_ms=77
+INFO request_id=64293 POST /predict status=200 latency_ms=81
+INFO GET /health status=200 latency_ms=3
+INFO request_id=69597 POST /predict received
+DEBUG cache miss key=user:3999
+INFO feature-store fetch key=user:3999 latency_ms=30
+INFO model=churn-xgb version=14 predict latency_ms=61
+INFO request_id=69597 POST /predict status=200 latency_ms=65
+INFO request_id=22208 POST /predict received
+DEBUG cache hit key=user:3756
+INFO model=churn-xgb version=14 predict latency_ms=101
+INFO request_id=22208 POST /predict status=200 latency_ms=105
+INFO request_id=18300 POST /predict received
+DEBUG cache hit key=user:4379
+INFO model=churn-xgb version=14 predict latency_ms=70
+INFO request_id=18300 POST /predict status=200 latency_ms=74
+INFO request_id=37767 POST /predict received
+DEBUG cache hit key=user:4053
+INFO model=churn-xgb version=14 predict latency_ms=54
+INFO request_id=37767 POST /predict status=200 latency_ms=58
+INFO request_id=81737 POST /predict received
+DEBUG cache hit key=user:4735
+INFO model=churn-xgb version=14 predict latency_ms=36
+INFO request_id=81737 POST /predict status=200 latency_ms=40
+INFO request_id=55054 POST /predict received
+DEBUG cache miss key=user:397
+INFO feature-store fetch key=user:397 latency_ms=17
+INFO model=churn-xgb version=14 predict latency_ms=25
+INFO request_id=55054 POST /predict status=200 latency_ms=29
+INFO GET /health status=200 latency_ms=4
+INFO request_id=69836 POST /predict received
+DEBUG cache miss key=user:6
+INFO feature-store fetch key=user:6 latency_ms=7
+INFO model=churn-xgb version=14 predict latency_ms=74
+INFO request_id=69836 POST /predict status=200 latency_ms=78
+INFO GET /health status=200 latency_ms=3
+INFO request_id=22234 POST /predict received
+DEBUG cache miss key=user:2953
+INFO feature-store fetch key=user:2953 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=52
+INFO request_id=22234 POST /predict status=200 latency_ms=56
+INFO request_id=31695 POST /predict received
+DEBUG cache miss key=user:425
+INFO feature-store fetch key=user:425 latency_ms=27
+INFO model=churn-xgb version=14 predict latency_ms=70
+INFO request_id=31695 POST /predict status=200 latency_ms=74
+INFO request_id=40689 POST /predict received
+DEBUG cache hit key=user:3517
+INFO model=churn-xgb version=14 predict latency_ms=103
+INFO request_id=40689 POST /predict status=200 latency_ms=107
+INFO request_id=37973 POST /predict received
+DEBUG cache hit key=user:3907
+INFO model=churn-xgb version=14 predict latency_ms=29
+INFO request_id=37973 POST /predict status=200 latency_ms=33
+INFO request_id=99126 POST /predict received
+DEBUG cache hit key=user:3646
+INFO model=churn-xgb version=14 predict latency_ms=21
+INFO request_id=99126 POST /predict status=200 latency_ms=25
+INFO request_id=25806 POST /predict received
+DEBUG cache hit key=user:3460
+INFO model=churn-xgb version=14 predict latency_ms=108
+INFO request_id=25806 POST /predict status=200 latency_ms=112
+INFO GET /health status=200 latency_ms=1
+INFO request_id=51071 POST /predict received
+DEBUG cache hit key=user:3012
+INFO model=churn-xgb version=14 predict latency_ms=132
+WARNING slow request request_id=51071 latency_ms=817
+INFO request_id=51071 POST /predict status=200 latency_ms=136
+INFO request_id=27451 POST /predict received
+DEBUG cache hit key=user:1171
+INFO model=churn-xgb version=14 predict latency_ms=28
+INFO request_id=27451 POST /predict status=200 latency_ms=32
+INFO request_id=95199 POST /predict received
+DEBUG cache hit key=user:1345
+INFO model=churn-xgb version=14 predict latency_ms=76
+INFO request_id=95199 POST /predict status=200 latency_ms=80
+INFO request_id=29840 POST /predict received
+DEBUG cache miss key=user:3373
+INFO feature-store fetch key=user:3373 latency_ms=5
+INFO model=churn-xgb version=14 predict latency_ms=98
+INFO request_id=29840 POST /predict status=200 latency_ms=102
+INFO request_id=23168 POST /predict received
+DEBUG cache miss key=user:1147
+INFO feature-store fetch key=user:1147 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=116
+INFO request_id=23168 POST /predict status=200 latency_ms=120
+INFO request_id=66280 POST /predict received
+DEBUG cache hit key=user:2577
+INFO model=churn-xgb version=14 predict latency_ms=121
+INFO request_id=66280 POST /predict status=200 latency_ms=125
+INFO request_id=21042 POST /predict received
+DEBUG cache miss key=user:2033
+INFO feature-store fetch key=user:2033 latency_ms=12
+INFO model=churn-xgb version=14 predict latency_ms=90
+INFO request_id=21042 POST /predict status=200 latency_ms=94
+INFO request_id=13515 POST /predict received
+DEBUG cache hit key=user:2472
+INFO model=churn-xgb version=14 predict latency_ms=46
+INFO request_id=13515 POST /predict status=200 latency_ms=50
+INFO request_id=61347 POST /predict received
+DEBUG cache miss key=user:2422
+INFO feature-store fetch key=user:2422 latency_ms=10
+INFO model=churn-xgb version=14 predict latency_ms=102
+INFO request_id=61347 POST /predict status=200 latency_ms=106
+INFO request_id=74865 POST /predict received
+DEBUG cache miss key=user:3162
+INFO feature-store fetch key=user:3162 latency_ms=5
+INFO model=churn-xgb version=14 predict latency_ms=34
+INFO request_id=74865 POST /predict status=200 latency_ms=38
+INFO GET /health status=200 latency_ms=2
+INFO request_id=60703 POST /predict received
+DEBUG cache miss key=user:4657
+INFO feature-store fetch key=user:4657 latency_ms=27
+INFO model=churn-xgb version=14 predict latency_ms=73
+INFO request_id=60703 POST /predict status=200 latency_ms=77
+INFO request_id=71736 POST /predict received
+DEBUG cache hit key=user:598
+INFO model=churn-xgb version=14 predict latency_ms=22
+INFO request_id=71736 POST /predict status=200 latency_ms=26
+INFO request_id=38277 POST /predict received
+DEBUG cache miss key=user:327
+INFO feature-store fetch key=user:327 latency_ms=19
+INFO model=churn-xgb version=14 predict latency_ms=138
+WARNING slow request request_id=38277 latency_ms=584
+INFO request_id=38277 POST /predict status=200 latency_ms=142
+INFO request_id=92388 POST /predict received
+DEBUG cache miss key=user:4105
+INFO feature-store fetch key=user:4105 latency_ms=5
+INFO model=churn-xgb version=14 predict latency_ms=118
+INFO request_id=92388 POST /predict status=200 latency_ms=122
+INFO request_id=93956 POST /predict received
+DEBUG cache hit key=user:4396
+INFO model=churn-xgb version=14 predict latency_ms=88
+INFO request_id=93956 POST /predict status=200 latency_ms=92
+INFO GET /health status=200 latency_ms=2
+INFO request_id=80305 POST /predict received
+DEBUG cache miss key=user:2677
+INFO feature-store fetch key=user:2677 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=70
+INFO request_id=80305 POST /predict status=200 latency_ms=74
+INFO request_id=99267 POST /predict received
+DEBUG cache miss key=user:542
+INFO feature-store fetch key=user:542 latency_ms=30
+INFO model=churn-xgb version=14 predict latency_ms=59
+INFO request_id=99267 POST /predict status=200 latency_ms=63
+INFO request_id=41278 POST /predict received
+DEBUG cache hit key=user:475
+INFO model=churn-xgb version=14 predict latency_ms=51
+INFO request_id=41278 POST /predict status=200 latency_ms=55
+INFO request_id=69424 POST /predict received
+DEBUG cache miss key=user:4988
+INFO feature-store fetch key=user:4988 latency_ms=26
+INFO model=churn-xgb version=14 predict latency_ms=27
+INFO request_id=69424 POST /predict status=200 latency_ms=31
+INFO request_id=33022 POST /predict received
+DEBUG cache miss key=user:979
+INFO feature-store fetch key=user:979 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=21
+INFO request_id=33022 POST /predict status=200 latency_ms=25
+INFO request_id=75065 POST /predict received
+DEBUG cache miss key=user:2841
+INFO feature-store fetch key=user:2841 latency_ms=11
+INFO model=churn-xgb version=14 predict latency_ms=86
+INFO request_id=75065 POST /predict status=200 latency_ms=90
+INFO GET /health status=200 latency_ms=3
+INFO GET /health status=200 latency_ms=3
+INFO request_id=78662 POST /predict received
+DEBUG cache hit key=user:524
+INFO model=churn-xgb version=14 predict latency_ms=53
+INFO request_id=78662 POST /predict status=200 latency_ms=57
+INFO request_id=20101 POST /predict received
+DEBUG cache hit key=user:4065
+INFO model=churn-xgb version=14 predict latency_ms=78
+INFO request_id=20101 POST /predict status=200 latency_ms=82
+INFO request_id=84302 POST /predict received
+DEBUG cache miss key=user:1368
+INFO feature-store fetch key=user:1368 latency_ms=21
+INFO model=churn-xgb version=14 predict latency_ms=67
+INFO request_id=84302 POST /predict status=200 latency_ms=71
+INFO GET /health status=200 latency_ms=1
+INFO request_id=15772 POST /predict received
+DEBUG cache hit key=user:101
+INFO model=churn-xgb version=14 predict latency_ms=51
+INFO request_id=15772 POST /predict status=200 latency_ms=55
+INFO batch scored n=68 duration_ms=766
+INFO request_id=95944 POST /predict received
+DEBUG cache hit key=user:3436
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=95944 POST /predict status=200 latency_ms=52
+INFO request_id=51934 POST /predict received
+DEBUG cache hit key=user:2223
+INFO model=churn-xgb version=14 predict latency_ms=125
+INFO request_id=51934 POST /predict status=200 latency_ms=129
+INFO request_id=75803 POST /predict received
+DEBUG cache hit key=user:432
+INFO model=churn-xgb version=14 predict latency_ms=42
+INFO request_id=75803 POST /predict status=200 latency_ms=46
+INFO GET /health status=200 latency_ms=3
+INFO request_id=50723 POST /predict received
+DEBUG cache hit key=user:2682
+INFO model=churn-xgb version=14 predict latency_ms=31
+INFO request_id=50723 POST /predict status=200 latency_ms=35
+INFO GET /health status=200 latency_ms=5
+INFO request_id=41795 POST /predict received
+DEBUG cache hit key=user:3801
+INFO model=churn-xgb version=14 predict latency_ms=67
+INFO request_id=41795 POST /predict status=200 latency_ms=71
+INFO GET /health status=200 latency_ms=2
+INFO request_id=10835 POST /predict received
+DEBUG cache hit key=user:3360
+INFO model=churn-xgb version=14 predict latency_ms=23
+INFO request_id=10835 POST /predict status=200 latency_ms=27
+INFO GET /health status=200 latency_ms=4
+INFO request_id=50306 POST /predict received
+DEBUG cache hit key=user:852
+INFO model=churn-xgb version=14 predict latency_ms=46
+INFO request_id=50306 POST /predict status=200 latency_ms=50
+INFO request_id=74491 POST /predict received
+DEBUG cache hit key=user:491
+INFO model=churn-xgb version=14 predict latency_ms=38
+INFO request_id=74491 POST /predict status=200 latency_ms=42
+INFO request_id=40339 POST /predict received
+DEBUG cache hit key=user:4258
+INFO model=churn-xgb version=14 predict latency_ms=72
+INFO request_id=40339 POST /predict status=200 latency_ms=76
+INFO request_id=21128 POST /predict received
+DEBUG cache miss key=user:4758
+INFO feature-store fetch key=user:4758 latency_ms=15
+INFO model=churn-xgb version=14 predict latency_ms=32
+INFO request_id=21128 POST /predict status=200 latency_ms=36
+INFO request_id=19808 POST /predict received
+DEBUG cache miss key=user:4849
+INFO feature-store fetch key=user:4849 latency_ms=7
+INFO model=churn-xgb version=14 predict latency_ms=92
+INFO request_id=19808 POST /predict status=200 latency_ms=96
+INFO GET /health status=200 latency_ms=4
+INFO request_id=52762 POST /predict received
+DEBUG cache hit key=user:2606
+INFO model=churn-xgb version=14 predict latency_ms=77
+INFO request_id=52762 POST /predict status=200 latency_ms=81
+INFO GET /health status=200 latency_ms=1
+INFO request_id=30369 POST /predict received
+DEBUG cache hit key=user:866
+INFO model=churn-xgb version=14 predict latency_ms=41
+INFO request_id=30369 POST /predict status=200 latency_ms=45
+INFO batch scored n=156 duration_ms=662
+INFO GET /health status=200 latency_ms=1
+INFO request_id=30658 POST /predict received
+DEBUG cache miss key=user:2493
+INFO feature-store fetch key=user:2493 latency_ms=9
+INFO model=churn-xgb version=14 predict latency_ms=125
+INFO request_id=30658 POST /predict status=200 latency_ms=129
+INFO request_id=52964 POST /predict received
+DEBUG cache miss key=user:1216
+INFO feature-store fetch key=user:1216 latency_ms=15
+INFO model=churn-xgb version=14 predict latency_ms=31
+INFO request_id=52964 POST /predict status=200 latency_ms=35
+INFO request_id=77300 POST /predict received
+DEBUG cache miss key=user:402
+INFO feature-store fetch key=user:402 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=106
+INFO request_id=77300 POST /predict status=200 latency_ms=110
+INFO request_id=14073 POST /predict received
+DEBUG cache miss key=user:3313
+INFO feature-store fetch key=user:3313 latency_ms=10
+INFO model=churn-xgb version=14 predict latency_ms=129
+INFO request_id=14073 POST /predict status=200 latency_ms=133
+INFO GET /health status=200 latency_ms=2
+INFO GET /health status=200 latency_ms=2
+INFO request_id=27133 POST /predict received
+DEBUG cache miss key=user:1624
+INFO feature-store fetch key=user:1624 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=125
+INFO request_id=27133 POST /predict status=200 latency_ms=129
+INFO request_id=21015 POST /predict received
+DEBUG cache miss key=user:4771
+INFO feature-store fetch key=user:4771 latency_ms=3
+INFO model=churn-xgb version=14 predict latency_ms=95
+INFO request_id=21015 POST /predict status=200 latency_ms=99
+INFO request_id=18450 POST /predict received
+DEBUG cache miss key=user:1620
+INFO feature-store fetch key=user:1620 latency_ms=5
+INFO model=churn-xgb version=14 predict latency_ms=135
+WARNING slow request request_id=18450 latency_ms=604
+INFO request_id=18450 POST /predict status=200 latency_ms=139
+INFO request_id=26059 POST /predict received
+DEBUG cache hit key=user:350
+INFO model=churn-xgb version=14 predict latency_ms=140
+WARNING slow request request_id=26059 latency_ms=733
+INFO request_id=26059 POST /predict status=200 latency_ms=144
+INFO request_id=66774 POST /predict received
+DEBUG cache miss key=user:3236
+INFO feature-store fetch key=user:3236 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=83
+INFO request_id=66774 POST /predict status=200 latency_ms=87
+INFO request_id=56392 POST /predict received
+DEBUG cache hit key=user:1759
+INFO model=churn-xgb version=14 predict latency_ms=136
+WARNING slow request request_id=56392 latency_ms=512
+INFO request_id=56392 POST /predict status=200 latency_ms=140
+INFO request_id=14541 POST /predict received
+DEBUG cache hit key=user:2014
+INFO model=churn-xgb version=14 predict latency_ms=102
+INFO request_id=14541 POST /predict status=200 latency_ms=106
+INFO request_id=82179 POST /predict received
+DEBUG cache hit key=user:3925
+INFO model=churn-xgb version=14 predict latency_ms=27
+INFO request_id=82179 POST /predict status=200 latency_ms=31
+INFO GET /health status=200 latency_ms=5
+INFO request_id=42656 POST /predict received
+DEBUG cache hit key=user:4454
+INFO model=churn-xgb version=14 predict latency_ms=121
+INFO request_id=42656 POST /predict status=200 latency_ms=125
+INFO GET /health status=200 latency_ms=3
+INFO request_id=84141 POST /predict received
+DEBUG cache hit key=user:4116
+INFO model=churn-xgb version=14 predict latency_ms=61
+INFO request_id=84141 POST /predict status=200 latency_ms=65
+INFO request_id=51795 POST /predict received
+DEBUG cache miss key=user:4892
+INFO feature-store fetch key=user:4892 latency_ms=11
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=51795 POST /predict status=200 latency_ms=52
+INFO request_id=17679 POST /predict received
+DEBUG cache hit key=user:3865
+INFO model=churn-xgb version=14 predict latency_ms=87
+INFO request_id=17679 POST /predict status=200 latency_ms=91
+INFO request_id=40508 POST /predict received
+DEBUG cache hit key=user:1308
+INFO model=churn-xgb version=14 predict latency_ms=32
+INFO request_id=40508 POST /predict status=200 latency_ms=36
+INFO Starting gunicorn worker pid=4594
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=4594 ready
+INFO GET /health status=200 latency_ms=2
+INFO request_id=33081 POST /predict received
+DEBUG cache miss key=user:1938
+INFO feature-store fetch key=user:1938 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=95
+INFO request_id=33081 POST /predict status=200 latency_ms=99
+INFO request_id=87537 POST /predict received
+DEBUG cache miss key=user:232
+INFO feature-store fetch key=user:232 latency_ms=21
+INFO model=churn-xgb version=14 predict latency_ms=110
+INFO request_id=87537 POST /predict status=200 latency_ms=114
+INFO GET /health status=200 latency_ms=4
+INFO request_id=81057 POST /predict received
+DEBUG cache hit key=user:2532
+INFO model=churn-xgb version=14 predict latency_ms=42
+INFO request_id=81057 POST /predict status=200 latency_ms=46
+INFO request_id=40490 POST /predict received
+DEBUG cache hit key=user:4929
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=40490 POST /predict status=200 latency_ms=52
+INFO request_id=53481 POST /predict received
+DEBUG cache miss key=user:1651
+INFO feature-store fetch key=user:1651 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=123
+INFO request_id=53481 POST /predict status=200 latency_ms=127
+INFO request_id=52413 POST /predict received
+DEBUG cache miss key=user:488
+INFO feature-store fetch key=user:488 latency_ms=7
+INFO model=churn-xgb version=14 predict latency_ms=22
+INFO request_id=52413 POST /predict status=200 latency_ms=26
+INFO request_id=24538 POST /predict received
+DEBUG cache hit key=user:4312
+INFO model=churn-xgb version=14 predict latency_ms=130
+INFO request_id=24538 POST /predict status=200 latency_ms=134
+INFO request_id=96787 POST /predict received
+DEBUG cache hit key=user:3241
+INFO model=churn-xgb version=14 predict latency_ms=95
+INFO request_id=96787 POST /predict status=200 latency_ms=99
+INFO batch scored n=455 duration_ms=854
+INFO request_id=73858 POST /predict received
+DEBUG cache hit key=user:2600
+INFO model=churn-xgb version=14 predict latency_ms=42
+INFO request_id=73858 POST /predict status=200 latency_ms=46
+INFO request_id=90440 POST /predict received
+DEBUG cache miss key=user:2924
+INFO feature-store fetch key=user:2924 latency_ms=15
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=90440 POST /predict status=200 latency_ms=52
+INFO request_id=50215 POST /predict received
+DEBUG cache hit key=user:2413
+INFO model=churn-xgb version=14 predict latency_ms=36
+INFO request_id=50215 POST /predict status=200 latency_ms=40
+INFO Starting gunicorn worker pid=1530
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=1530 ready
+INFO GET /health status=200 latency_ms=5
+INFO GET /health status=200 latency_ms=2
+INFO request_id=53406 POST /predict received
+DEBUG cache hit key=user:638
+INFO model=churn-xgb version=14 predict latency_ms=50
+INFO request_id=53406 POST /predict status=200 latency_ms=54
+INFO request_id=93386 POST /predict received
+DEBUG cache miss key=user:727
+INFO feature-store fetch key=user:727 latency_ms=13
+INFO model=churn-xgb version=14 predict latency_ms=125
+INFO request_id=93386 POST /predict status=200 latency_ms=129
+INFO request_id=68540 POST /predict received
+DEBUG cache miss key=user:94
+INFO feature-store fetch key=user:94 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=53
+INFO request_id=68540 POST /predict status=200 latency_ms=57
+INFO request_id=43640 POST /predict received
+DEBUG cache hit key=user:886
+INFO model=churn-xgb version=14 predict latency_ms=112
+INFO request_id=43640 POST /predict status=200 latency_ms=116
+INFO request_id=65004 POST /predict received
+DEBUG cache miss key=user:1363
+INFO feature-store fetch key=user:1363 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=133
+WARNING slow request request_id=65004 latency_ms=712
+INFO request_id=65004 POST /predict status=200 latency_ms=137
+INFO request_id=59197 POST /predict received
+DEBUG cache miss key=user:831
+INFO feature-store fetch key=user:831 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=126
+INFO request_id=59197 POST /predict status=200 latency_ms=130
+INFO request_id=39567 POST /predict received
+DEBUG cache miss key=user:1333
+INFO feature-store fetch key=user:1333 latency_ms=12
+INFO model=churn-xgb version=14 predict latency_ms=77
+INFO request_id=39567 POST /predict status=200 latency_ms=81
+INFO batch scored n=87 duration_ms=550
+INFO GET /health status=200 latency_ms=5
+INFO Starting gunicorn worker pid=8909
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=8909 ready
+INFO request_id=14062 POST /predict received
+DEBUG cache miss key=user:3534
+INFO feature-store fetch key=user:3534 latency_ms=16
+INFO model=churn-xgb version=14 predict latency_ms=140
+WARNING slow request request_id=14062 latency_ms=520
+INFO request_id=14062 POST /predict status=200 latency_ms=144
+INFO request_id=17019 POST /predict received
+DEBUG cache hit key=user:830
+INFO model=churn-xgb version=14 predict latency_ms=62
+INFO request_id=17019 POST /predict status=200 latency_ms=66
+INFO request_id=82628 POST /predict received
+DEBUG cache hit key=user:4425
+INFO model=churn-xgb version=14 predict latency_ms=53
+INFO request_id=82628 POST /predict status=200 latency_ms=57
+INFO request_id=22571 POST /predict received
+DEBUG cache miss key=user:407
+INFO feature-store fetch key=user:407 latency_ms=7
+INFO model=churn-xgb version=14 predict latency_ms=70
+INFO request_id=22571 POST /predict status=200 latency_ms=74
+INFO request_id=17144 POST /predict received
+DEBUG cache hit key=user:2956
+INFO model=churn-xgb version=14 predict latency_ms=20
+INFO request_id=17144 POST /predict status=200 latency_ms=24
+INFO request_id=96772 POST /predict received
+DEBUG cache hit key=user:4917
+INFO model=churn-xgb version=14 predict latency_ms=81
+INFO request_id=96772 POST /predict status=200 latency_ms=85
+INFO request_id=32391 POST /predict received
+DEBUG cache hit key=user:2391
+INFO model=churn-xgb version=14 predict latency_ms=30
+INFO request_id=32391 POST /predict status=200 latency_ms=34
+INFO GET /health status=200 latency_ms=3
+INFO request_id=21945 POST /predict received
+DEBUG cache miss key=user:4458
+INFO feature-store fetch key=user:4458 latency_ms=14
+INFO model=churn-xgb version=14 predict latency_ms=69
+INFO request_id=21945 POST /predict status=200 latency_ms=73
+INFO request_id=34455 POST /predict received
+DEBUG cache hit key=user:3652
+INFO model=churn-xgb version=14 predict latency_ms=25
+INFO request_id=34455 POST /predict status=200 latency_ms=29
+INFO request_id=39654 POST /predict received
+DEBUG cache miss key=user:2201
+INFO feature-store fetch key=user:2201 latency_ms=24
+INFO model=churn-xgb version=14 predict latency_ms=92
+INFO request_id=39654 POST /predict status=200 latency_ms=96
+INFO request_id=22675 POST /predict received
+DEBUG cache hit key=user:703
+INFO model=churn-xgb version=14 predict latency_ms=105
+INFO request_id=22675 POST /predict status=200 latency_ms=109
+INFO request_id=87296 POST /predict received
+DEBUG cache hit key=user:1864
+INFO model=churn-xgb version=14 predict latency_ms=90
+INFO request_id=87296 POST /predict status=200 latency_ms=94
+INFO request_id=78495 POST /predict received
+DEBUG cache miss key=user:3430
+INFO feature-store fetch key=user:3430 latency_ms=21
+INFO model=churn-xgb version=14 predict latency_ms=88
+INFO request_id=78495 POST /predict status=200 latency_ms=92
+INFO request_id=40886 POST /predict received
+DEBUG cache miss key=user:3902
+INFO feature-store fetch key=user:3902 latency_ms=25
+INFO model=churn-xgb version=14 predict latency_ms=58
+INFO request_id=40886 POST /predict status=200 latency_ms=62
+INFO GET /health status=200 latency_ms=5
+INFO batch scored n=279 duration_ms=377
+INFO request_id=31910 POST /predict received
+DEBUG cache hit key=user:1736
+INFO model=churn-xgb version=14 predict latency_ms=123
+INFO request_id=31910 POST /predict status=200 latency_ms=127
+INFO Starting gunicorn worker pid=3422
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=3422 ready
+INFO GET /health status=200 latency_ms=1
+INFO request_id=21406 POST /predict received
+DEBUG cache hit key=user:3180
+INFO model=churn-xgb version=14 predict latency_ms=91
+INFO request_id=21406 POST /predict status=200 latency_ms=95
+INFO GET /health status=200 latency_ms=1
+INFO GET /health status=200 latency_ms=1
+INFO request_id=64321 POST /predict received
+DEBUG cache hit key=user:1226
+INFO model=churn-xgb version=14 predict latency_ms=38
+INFO request_id=64321 POST /predict status=200 latency_ms=42
+INFO GET /health status=200 latency_ms=3
+INFO request_id=80206 POST /predict received
+DEBUG cache hit key=user:2817
+INFO model=churn-xgb version=14 predict latency_ms=132
+WARNING slow request request_id=80206 latency_ms=680
+INFO request_id=80206 POST /predict status=200 latency_ms=136
+INFO request_id=84976 POST /predict received
+DEBUG cache hit key=user:4989
+INFO model=churn-xgb version=14 predict latency_ms=80
+INFO request_id=84976 POST /predict status=200 latency_ms=84
+INFO request_id=28855 POST /predict received
+DEBUG cache hit key=user:4987
+INFO model=churn-xgb version=14 predict latency_ms=107
+INFO request_id=28855 POST /predict status=200 latency_ms=111
+INFO GET /health status=200 latency_ms=3
+INFO GET /health status=200 latency_ms=3
+INFO request_id=50756 POST /predict received
+DEBUG cache miss key=user:2297
+INFO feature-store fetch key=user:2297 latency_ms=6
+INFO model=churn-xgb version=14 predict latency_ms=127
+INFO request_id=50756 POST /predict status=200 latency_ms=131
+INFO batch scored n=276 duration_ms=528
+INFO request_id=45313 POST /predict received
+DEBUG cache hit key=user:3415
+INFO model=churn-xgb version=14 predict latency_ms=97
+INFO request_id=45313 POST /predict status=200 latency_ms=101
+INFO request_id=37707 POST /predict received
+DEBUG cache hit key=user:3336
+INFO model=churn-xgb version=14 predict latency_ms=114
+INFO request_id=37707 POST /predict status=200 latency_ms=118
+INFO GET /health status=200 latency_ms=1
+INFO request_id=50779 POST /predict received
+DEBUG cache miss key=user:4152
+INFO feature-store fetch key=user:4152 latency_ms=21
+INFO model=churn-xgb version=14 predict latency_ms=71
+INFO request_id=50779 POST /predict status=200 latency_ms=75
+INFO GET /health status=200 latency_ms=2
+INFO request_id=17553 POST /predict received
+DEBUG cache miss key=user:2044
+INFO feature-store fetch key=user:2044 latency_ms=25
+INFO model=churn-xgb version=14 predict latency_ms=24
+INFO request_id=17553 POST /predict status=200 latency_ms=28
+INFO GET /health status=200 latency_ms=5
+INFO request_id=62028 POST /predict received
+DEBUG cache hit key=user:1015
+INFO model=churn-xgb version=14 predict latency_ms=107
+INFO request_id=62028 POST /predict status=200 latency_ms=111
+INFO batch scored n=292 duration_ms=800
+INFO request_id=82264 POST /predict received
+DEBUG cache miss key=user:2866
+INFO feature-store fetch key=user:2866 latency_ms=26
+INFO model=churn-xgb version=14 predict latency_ms=64
+INFO request_id=82264 POST /predict status=200 latency_ms=68
+INFO request_id=21847 POST /predict received
+DEBUG cache hit key=user:2336
+INFO model=churn-xgb version=14 predict latency_ms=23
+INFO request_id=21847 POST /predict status=200 latency_ms=27
+INFO request_id=85007 POST /predict received
+DEBUG cache hit key=user:1756
+INFO model=churn-xgb version=14 predict latency_ms=129
+INFO request_id=85007 POST /predict status=200 latency_ms=133
+INFO request_id=37096 POST /predict received
+DEBUG cache hit key=user:2205
+INFO model=churn-xgb version=14 predict latency_ms=103
+INFO request_id=37096 POST /predict status=200 latency_ms=107
+INFO GET /health status=200 latency_ms=2
+INFO request_id=88792 POST /predict received
+DEBUG cache miss key=user:70
+INFO feature-store fetch key=user:70 latency_ms=12
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=88792 POST /predict status=200 latency_ms=52
+INFO GET /health status=200 latency_ms=3
+INFO request_id=70161 POST /predict received
+DEBUG cache miss key=user:2065
+INFO feature-store fetch key=user:2065 latency_ms=29
+INFO model=churn-xgb version=14 predict latency_ms=47
+INFO request_id=70161 POST /predict status=200 latency_ms=51
+INFO request_id=91737 POST /predict received
+DEBUG cache hit key=user:3254
+INFO model=churn-xgb version=14 predict latency_ms=94
+INFO request_id=91737 POST /predict status=200 latency_ms=98
+INFO request_id=96816 POST /predict received
+DEBUG cache miss key=user:3066
+INFO feature-store fetch key=user:3066 latency_ms=12
+INFO model=churn-xgb version=14 predict latency_ms=91
+INFO request_id=96816 POST /predict status=200 latency_ms=95
+INFO request_id=99707 POST /predict received
+DEBUG cache miss key=user:886
+INFO feature-store fetch key=user:886 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=81
+INFO request_id=99707 POST /predict status=200 latency_ms=85
+INFO request_id=52616 POST /predict received
+DEBUG cache miss key=user:2269
+INFO feature-store fetch key=user:2269 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=53
+INFO request_id=52616 POST /predict status=200 latency_ms=57
+INFO request_id=49163 POST /predict received
+DEBUG cache hit key=user:1544
+INFO model=churn-xgb version=14 predict latency_ms=39
+INFO request_id=49163 POST /predict status=200 latency_ms=43
+INFO request_id=17441 POST /predict received
+DEBUG cache miss key=user:4916
+INFO feature-store fetch key=user:4916 latency_ms=26
+INFO model=churn-xgb version=14 predict latency_ms=71
+INFO request_id=17441 POST /predict status=200 latency_ms=75
+INFO request_id=13336 POST /predict received
+DEBUG cache hit key=user:4075
+INFO model=churn-xgb version=14 predict latency_ms=57
+INFO request_id=13336 POST /predict status=200 latency_ms=61
+INFO request_id=60891 POST /predict received
+DEBUG cache hit key=user:290
+INFO model=churn-xgb version=14 predict latency_ms=94
+INFO request_id=60891 POST /predict status=200 latency_ms=98
+INFO request_id=34892 POST /predict received
+DEBUG cache miss key=user:2812
+INFO feature-store fetch key=user:2812 latency_ms=23
+INFO model=churn-xgb version=14 predict latency_ms=112
+INFO request_id=34892 POST /predict status=200 latency_ms=116
+INFO request_id=72355 POST /predict received
+DEBUG cache hit key=user:2937
+INFO model=churn-xgb version=14 predict latency_ms=84
+INFO request_id=72355 POST /predict status=200 latency_ms=88
+INFO request_id=96194 POST /predict received
+DEBUG cache hit key=user:4574
+INFO model=churn-xgb version=14 predict latency_ms=43
+INFO request_id=96194 POST /predict status=200 latency_ms=47
+INFO GET /health status=200 latency_ms=3
+INFO request_id=95778 POST /predict received
+DEBUG cache miss key=user:732
+INFO feature-store fetch key=user:732 latency_ms=12
+INFO model=churn-xgb version=14 predict latency_ms=48
+INFO request_id=95778 POST /predict status=200 latency_ms=52
+INFO request_id=65112 POST /predict received
+DEBUG cache hit key=user:2715
+INFO model=churn-xgb version=14 predict latency_ms=67
+INFO request_id=65112 POST /predict status=200 latency_ms=71
+INFO GET /health status=200 latency_ms=5
+INFO GET /health status=200 latency_ms=5
+INFO request_id=25704 POST /predict received
+DEBUG cache hit key=user:3127
+INFO model=churn-xgb version=14 predict latency_ms=87
+INFO request_id=25704 POST /predict status=200 latency_ms=91
+INFO request_id=29762 POST /predict received
+DEBUG cache miss key=user:1126
+INFO feature-store fetch key=user:1126 latency_ms=17
+INFO model=churn-xgb version=14 predict latency_ms=45
+INFO request_id=29762 POST /predict status=200 latency_ms=49
+INFO request_id=28772 POST /predict received
+DEBUG cache miss key=user:2592
+INFO feature-store fetch key=user:2592 latency_ms=18
+INFO model=churn-xgb version=14 predict latency_ms=130
+INFO request_id=28772 POST /predict status=200 latency_ms=134
+INFO request_id=53598 POST /predict received
+DEBUG cache hit key=user:1449
+INFO model=churn-xgb version=14 predict latency_ms=60
+INFO request_id=53598 POST /predict status=200 latency_ms=64
+INFO GET /health status=200 latency_ms=5
+INFO GET /health status=200 latency_ms=1
+INFO request_id=26961 POST /predict received
+DEBUG cache hit key=user:3553
+INFO model=churn-xgb version=14 predict latency_ms=101
+INFO request_id=26961 POST /predict status=200 latency_ms=105
+INFO request_id=72573 POST /predict received
+DEBUG cache hit key=user:3141
+INFO model=churn-xgb version=14 predict latency_ms=20
+INFO request_id=72573 POST /predict status=200 latency_ms=24
+INFO request_id=58903 POST /predict received
+DEBUG cache miss key=user:116
+INFO feature-store fetch key=user:116 latency_ms=9
+INFO model=churn-xgb version=14 predict latency_ms=134
+WARNING slow request request_id=58903 latency_ms=443
+INFO request_id=58903 POST /predict status=200 latency_ms=138
+INFO GET /health status=200 latency_ms=2
+INFO request_id=55134 POST /predict received
+DEBUG cache hit key=user:2557
+INFO model=churn-xgb version=14 predict latency_ms=36
+INFO request_id=55134 POST /predict status=200 latency_ms=40
+INFO GET /health status=200 latency_ms=3
+INFO request_id=48119 POST /predict received
+DEBUG cache hit key=user:3735
+INFO model=churn-xgb version=14 predict latency_ms=113
+INFO request_id=48119 POST /predict status=200 latency_ms=117
+INFO Starting gunicorn worker pid=9031
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=9031 ready
+INFO batch scored n=465 duration_ms=613
+INFO GET /health status=200 latency_ms=2
+INFO request_id=37681 POST /predict received
+DEBUG cache hit key=user:180
+INFO model=churn-xgb version=14 predict latency_ms=95
+INFO request_id=37681 POST /predict status=200 latency_ms=99
+INFO GET /health status=200 latency_ms=3
+INFO Starting gunicorn worker pid=2771
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=2771 ready
+INFO request_id=95664 POST /predict received
+DEBUG cache hit key=user:162
+INFO model=churn-xgb version=14 predict latency_ms=26
+INFO request_id=95664 POST /predict status=200 latency_ms=30
+INFO request_id=59840 POST /predict received
+DEBUG cache miss key=user:1013
+INFO feature-store fetch key=user:1013 latency_ms=9
+INFO model=churn-xgb version=14 predict latency_ms=90
+INFO request_id=59840 POST /predict status=200 latency_ms=94
+INFO request_id=99881 POST /predict received
+DEBUG cache hit key=user:77
+INFO model=churn-xgb version=14 predict latency_ms=58
+INFO request_id=99881 POST /predict status=200 latency_ms=62
+INFO request_id=78197 POST /predict received
+DEBUG cache hit key=user:2212
+INFO model=churn-xgb version=14 predict latency_ms=99
+INFO request_id=78197 POST /predict status=200 latency_ms=103
+INFO request_id=23751 POST /predict received
+DEBUG cache hit key=user:4191
+INFO model=churn-xgb version=14 predict latency_ms=112
+INFO request_id=23751 POST /predict status=200 latency_ms=116
+INFO request_id=23928 POST /predict received
+DEBUG cache miss key=user:4078
+INFO feature-store fetch key=user:4078 latency_ms=29
+INFO model=churn-xgb version=14 predict latency_ms=45
+INFO request_id=23928 POST /predict status=200 latency_ms=49
+INFO request_id=78569 POST /predict received
+DEBUG cache hit key=user:1653
+INFO model=churn-xgb version=14 predict latency_ms=65
+INFO request_id=78569 POST /predict status=200 latency_ms=69
+INFO GET /health status=200 latency_ms=4
+INFO request_id=53332 POST /predict received
+DEBUG cache hit key=user:1922
+INFO model=churn-xgb version=14 predict latency_ms=20
+INFO request_id=53332 POST /predict status=200 latency_ms=24
+INFO request_id=24474 POST /predict received
+DEBUG cache miss key=user:4704
+INFO feature-store fetch key=user:4704 latency_ms=27
+INFO model=churn-xgb version=14 predict latency_ms=105
+INFO request_id=24474 POST /predict status=200 latency_ms=109
+INFO GET /health status=200 latency_ms=3
+INFO Starting gunicorn worker pid=5850
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=5850 ready
+INFO request_id=44619 POST /predict received
+DEBUG cache hit key=user:3804
+INFO model=churn-xgb version=14 predict latency_ms=26
+INFO request_id=44619 POST /predict status=200 latency_ms=30
+INFO GET /health status=200 latency_ms=3
+INFO GET /health status=200 latency_ms=1
+INFO request_id=11267 POST /predict received
+DEBUG cache hit key=user:1134
+INFO model=churn-xgb version=14 predict latency_ms=104
+INFO request_id=11267 POST /predict status=200 latency_ms=108
+INFO GET /health status=200 latency_ms=3
+INFO request_id=54921 POST /predict received
+DEBUG cache miss key=user:1499
+INFO feature-store fetch key=user:1499 latency_ms=11
+INFO model=churn-xgb version=14 predict latency_ms=34
+INFO request_id=54921 POST /predict status=200 latency_ms=38
+INFO request_id=60556 POST /predict received
+DEBUG cache miss key=user:3918
+INFO feature-store fetch key=user:3918 latency_ms=8
+INFO model=churn-xgb version=14 predict latency_ms=122
+INFO request_id=60556 POST /predict status=200 latency_ms=126
+INFO GET /health status=200 latency_ms=2
+INFO request_id=23593 POST /predict received
+DEBUG cache miss key=user:3409
+INFO feature-store fetch key=user:3409 latency_ms=24
+INFO model=churn-xgb version=14 predict latency_ms=136
+WARNING slow request request_id=23593 latency_ms=660
+INFO request_id=23593 POST /predict status=200 latency_ms=140
+INFO request_id=33758 POST /predict received
+DEBUG cache hit key=user:3111
+INFO model=churn-xgb version=14 predict latency_ms=119
+INFO request_id=33758 POST /predict status=200 latency_ms=123
+INFO GET /health status=200 latency_ms=1
+INFO request_id=63907 POST /predict received
+DEBUG cache miss key=user:3611
+INFO feature-store fetch key=user:3611 latency_ms=3
+INFO model=churn-xgb version=14 predict latency_ms=25
+INFO request_id=63907 POST /predict status=200 latency_ms=29
+INFO GET /health status=200 latency_ms=5
+INFO request_id=39358 POST /predict received
+DEBUG cache miss key=user:2772
+INFO feature-store fetch key=user:2772 latency_ms=6
+INFO model=churn-xgb version=14 predict latency_ms=86
+INFO request_id=39358 POST /predict status=200 latency_ms=90
+INFO request_id=66734 POST /predict received
+DEBUG cache miss key=user:2037
+INFO feature-store fetch key=user:2037 latency_ms=15
+INFO model=churn-xgb version=14 predict latency_ms=81
+INFO request_id=66734 POST /predict status=200 latency_ms=85
+INFO Starting gunicorn worker pid=1894
+INFO model=churn-xgb version=14 loaded features=34
+INFO worker pid=1894 ready
+INFO GET /health status=200 latency_ms=4
+INFO request_id=31679 POST /predict received
+DEBUG cache hit key=user:614
+INFO model=churn-xgb version=14 predict latency_ms=116
+INFO request_id=31679 POST /predict status=200 latency_ms=120
+INFO request_id=46458 POST /predict received
+DEBUG cache miss key=user:413
+INFO feature-store fetch key=user:413 latency_ms=15
+INFO model=churn-xgb version=14 predict latency_ms=84
+INFO request_id=46458 POST /predict status=200 latency_ms=88
+INFO request_id=40801 POST /predict received
+DEBUG cache hit key=user:646
+INFO model=churn-xgb version=14 predict latency_ms=78
+INFO request_id=40801 POST /predict status=200 latency_ms=82
+INFO request_id=21536 POST /predict received
+DEBUG cache miss key=user:4084
+INFO feature-store fetch key=user:4084 latency_ms=26
+INFO model=churn-xgb version=14 predict latency_ms=77
+INFO request_id=21536 POST /predict status=200 latency_ms=81
+INFO request_id=95638 POST /predict received
+DEBUG cache hit key=user:146
+INFO model=churn-xgb version=14 predict latency_ms=33
+INFO request_id=95638 POST /predict status=200 latency_ms=37
+INFO request_id=81971 POST /predict received
+DEBUG cache miss key=user:2
+INFO feature-store fetch key=user:2 latency_ms=22
+INFO model=churn-xgb version=14 predict latency_ms=125
+INFO request_id=81971 POST /predict status=200 latency_ms=129
+INFO request_id=93563 POST /predict received
+DEBUG cache hit key=user:2496
+INFO model=churn-xgb version=14 predict latency_ms=133
+WARNING slow request request_id=93563 latency_ms=776
+INFO request_id=93563 POST /predict status=200 latency_ms=137
+INFO GET /health status=200 latency_ms=2
+INFO GET /health status=200 latency_ms=5
+INFO request_id=72014 POST /predict received
+DEBUG cache hit key=user:2977
+INFO model=churn-xgb version=14 predict latency_ms=111
+INFO request_id=72014 POST /predict status=200 latency_ms=115
+INFO request_id=96364 POST /predict received
+DEBUG cache miss key=user:1817
+INFO feature-store fetch key=user:1817 latency_ms=28
+INFO model=churn-xgb version=14 predict latency_ms=20
+INFO request_id=96364 POST /predict status=200 latency_ms=24
+INFO request_id=48270 POST /predict received
+DEBUG cache hit key=user:4487
+INFO model=churn-xgb version=14 predict latency_ms=86
+INFO request_id=48270 POST /predict status=200 latency_ms=90
+INFO GET /health status=200 latency_ms=4
+INFO request_id=24019 POST /predict received
+DEBUG cache hit key=user:2084
+INFO model=churn-xgb version=14 predict latency_ms=98
+INFO request_id=24019 POST /predict status=200 latency_ms=102
+INFO GET /health status=200 latency_ms=2
+INFO request_id=54293 POST /predict received
+DEBUG cache miss key=user:883
+INFO feature-store fetch key=user:883 latency_ms=29
+INFO model=churn-xgb version=14 predict latency_ms=116
+INFO request_id=54293 POST /predict status=200 latency_ms=120
+INFO GET /health status=200 latency_ms=4
+INFO request_id=69950 POST /predict received
+DEBUG cache hit key=user:4828
+INFO model=churn-xgb version=14 predict latency_ms=84
+INFO request_id=69950 POST /predict status=200 latency_ms=88
+INFO GET /health status=200 latency_ms=5
+INFO GET /health status=200 latency_ms=2
+INFO GET /health status=200 latency_ms=1
+INFO GET /health status=200 latency_ms=5
+INFO GET /health status=200 latency_ms=2
+INFO batch scored n=281 duration_ms=336
+INFO request_id=28111 POST /predict received
+DEBUG cache miss key=user:3382
+INFO feature-store fetch key=user:3382 latency_ms=12
+INFO model=churn-xgb version=14 predict latency_ms=97
+INFO request_id=28111 POST /predict status=200 latency_ms=101
+INFO GET /health status=200 latency_ms=5
+INFO request_id=92913 POST /predict received
+DEBUG cache miss key=user:1781
+INFO feature-store fetch key=user:1781 latency_ms=24
+INFO model=churn-xgb version=14 predict latency_ms=45
+INFO request_id=92913 POST /predict status=200 latency_ms=49
+INFO request_id=55258 POST /predict received
+DEBUG cache miss key=user:1087
+INFO feature-store fetch key=user:1087 latency_ms=19
+INFO model=churn-xgb version=14 predict latency_ms=110
+INFO request_id=55258 POST /predict status=200 latency_ms=114
+INFO request_id=81105 POST /predict received
+DEBUG cache hit key=user:2641
+INFO model=churn-xgb version=14 predict latency_ms=110
+INFO request_id=81105 POST /predict status=200 latency_ms=114
+INFO batch scored n=413 duration_ms=627
+INFO GET /health status=200 latency_ms=4
+INFO request_id=11673 POST /predict received
+DEBUG cache hit key=user:4283
+INFO model=churn-xgb version=14 predict latency_ms=33
+INFO request_id=11673 POST /predict status=200 latency_ms=37
+INFO request_id=97851 POST /predict received
+DEBUG cache miss key=user:464
+INFO feature-store fetch key=user:464 latency_ms=12
+INFO model=churn-xgb version=14 predict latency_ms=45
+INFO request_id=97851 POST /predict status=200 latency_ms=49
+INFO GET /health status=200 latency_ms=3
+INFO request_id=36738 POST /predict received
+DEBUG cache hit key=user:4434
+INFO model=churn-xgb version=14 predict latency_ms=24
+INFO request_id=36738 POST /predict status=200 latency_ms=28
+INFO request_id=90754 POST /predict received
+DEBUG cache miss key=user:4603
+INFO feature-store fetch key=user:4603 latency_ms=15
+INFO model=churn-xgb version=14 predict latency_ms=130
+INFO request_id=90754 POST /predict status=200 latency_ms=134
+INFO GET /health status=200 latency_ms=3
+INFO request_id=97096 POST /predict received
+DEBUG cache hit key=user:385
+INFO model=churn-xgb version=14 predict latency_ms=138
+WARNING slow request request_id=97096 latency_ms=788
+INFO request_id=97096 POST /predict status=200 latency_ms=142
+INFO request_id=50980 POST /predict received
+DEBUG cache hit key=user:4524
+INFO model=churn-xgb version=14 predict latency_ms=26
+INFO request_id=50980 POST /predict status=200 latency_ms=30
+INFO request_id=91338 POST /predict received

@@ -1,0 +1,95 @@
+{
+  "context_id": "CTX-INC-755",
+  "incident_id": "INC-755",
+  "question": "Pourquoi ranking-api présente-t-il pod_restarts=29 (normal 0) ?",
+  "service": "ranking-api",
+  "window": {
+    "lookback_min": 60,
+    "detected_at": "2026-10-05T13:00:00Z",
+    "severity": "SEV2",
+    "environment": "staging"
+  },
+  "facts": [
+    {
+      "evidence_id": "DATA-875",
+      "ts": "2026-10-05T12:43:00Z",
+      "minutes_before_detection": 17.0,
+      "source": "data",
+      "role": "changement",
+      "text": "New upstream CRM export ingested into feature-store (61k rows)"
+    },
+    {
+      "evidence_id": "LOG-116",
+      "ts": "2026-10-05T12:52:00Z",
+      "minutes_before_detection": 8.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR ValueError: Input X contains NaN in column 'income'"
+    },
+    {
+      "evidence_id": "LOG-122",
+      "ts": "2026-10-05T12:53:00Z",
+      "minutes_before_detection": 7.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR request_id=85090 POST /predict status=503 upstream worker unavailable"
+    },
+    {
+      "evidence_id": "MET-576",
+      "ts": "2026-10-05T12:54:00Z",
+      "minutes_before_detection": 6.0,
+      "source": "metric",
+      "role": "métrique",
+      "text": "node memory usage 68% (normal range 55-70%)"
+    },
+    {
+      "evidence_id": "LOG-131",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR ValueError: Input X contains NaN in column 'income'"
+    },
+    {
+      "evidence_id": "LOG-171",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR request_id=85090 POST /predict status=503 upstream worker unavailable"
+    },
+    {
+      "evidence_id": "LOG-254",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR ValueError: Input X contains NaN in column 'income'"
+    }
+  ],
+  "attachments": {
+    "log_window_lines": 305,
+    "rare_log_lines": 5,
+    "sources": [
+      "data",
+      "log",
+      "metric"
+    ]
+  },
+  "missing_data": [
+    "lignée du modèle (MLflow) absente : version d'entraînement inconnue"
+  ],
+  "contradictions": [
+    "MET-576 : métrique dans sa plage normale — contre-indice pour une saturation",
+    "preuves hors fenêtre écartées (postérieures ou trop anciennes) : DEP-221"
+  ],
+  "coherence": {
+    "ok": true,
+    "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+    }
+  }
+}

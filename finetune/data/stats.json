@@ -1,0 +1,15 @@
+{
+ "agent": "A2",
+ "generation": {
+  "generated": 240,
+  "kept": 240,
+  "rejected_wrong": 0
+ },
+ "train": 216,
+ "val": 24,
+ "turns_per_example_mean": 8.28,
+ "repair_examples": 27,
+ "held_out_families": [
+  "CONFIG_ERROR"
+ ]
+}

@@ -1,0 +1,177 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-755",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T22:00:26Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-755",
+    "service_id": "ranking-api",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "Le service ranking-api en staging présente des redémarrages de pods liés à des erreurs ValueError indiquant la présence de NaN dans la colonne 'income' après ingestion d'un nouvel export CRM (DATA-875, LOG-116, LOG-131, LOG-254). La mémoire est normale (MET-576), ce qui rend une saturation improbable. Un incident similaire (INC-023) a été résolu par un contrat de données et une imputation (RB-DATA-01). Prochaine vérification recommandée : analyser la qualité des données CRM et la gestion des valeurs manquantes.",
+    "timeline": [
+      {
+        "ts": "2026-10-05T12:43:00Z",
+        "source": "data",
+        "evidence_id": "DATA-875",
+        "text": "New upstream CRM export ingested into feature-store (61k rows)"
+      },
+      {
+        "ts": "2026-10-05T12:52:00Z",
+        "source": "log",
+        "evidence_id": "LOG-116",
+        "text": "ERROR ValueError: Input X contains NaN in column 'income'"
+      },
+      {
+        "ts": "2026-10-05T12:53:00Z",
+        "source": "log",
+        "evidence_id": "LOG-122",
+        "text": "ERROR request_id=85090 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-05T12:54:00Z",
+        "source": "metric",
+        "evidence_id": "MET-576",
+        "text": "node memory usage 68% (normal range 55-70%)"
+      },
+      {
+        "ts": "2026-10-05T13:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-131",
+        "text": "ERROR ValueError: Input X contains NaN in column 'income'"
+      },
+      {
+        "ts": "2026-10-05T13:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-254",
+        "text": "ERROR ValueError: Input X contains NaN in column 'income'"
+      },
+      {
+        "ts": "2026-10-05T13:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-171",
+        "text": "ERROR request_id=85090 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-05T13:00:00Z",
+        "source": "A1",
+        "evidence_id": "INC-755-DETECT",
+        "text": "A1 AnomalyEvent: pod_restarts=29 (baseline 0)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "DATA_ISSUE",
+        "statement": "Présence de NaN dans la colonne 'income' après ingestion du nouvel export CRM (suspecté)",
+        "support_share": 0.78,
+        "evidence_ids": [
+          "DATA-875",
+          "LOG-116",
+          "LOG-131",
+          "LOG-254"
+        ],
+        "next_checks": [
+          "feature_schema_diff",
+          "config_diff"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "INFRA_OUTAGE",
+        "statement": "Pas de preuve d'une panne d'infrastructure dans les logs (suspecté)",
+        "support_share": 0.15,
+        "evidence_ids": [
+          "LOG-122",
+          "LOG-171"
+        ],
+        "next_checks": [
+          "pod_events"
+        ]
+      },
+      {
+        "rank": 3,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Saturation des ressources improbable car la mémoire est dans la plage normale (suspecté)",
+        "support_share": 0.07,
+        "evidence_ids": [
+          "MET-576"
+        ],
+        "next_checks": []
+      }
+    ],
+    "similar_incidents": [
+      "INC-023"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-DATA-01",
+      "RB-DATA-03"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-755",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "DATA_ISSUE",
+          "path": [
+            "DATA-875",
+            "H1",
+            "LOG-116",
+            "INC-755-ALERT"
+          ],
+          "strength": 0.4,
+          "unproven_links": [],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H2",
+          "type": "INFRA_OUTAGE",
+          "path": [
+            "H2",
+            "LOG-122",
+            "INC-755-ALERT"
+          ],
+          "strength": 0.05,
+          "unproven_links": [
+            "H2→LOG-122"
+          ],
+          "has_cause_node": false
+        },
+        {
+          "hypothesis": "H3",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "H3",
+            "MET-576",
+            "INC-755-ALERT"
+          ],
+          "strength": 0.02,
+          "unproven_links": [
+            "H3→MET-576"
+          ],
+          "has_cause_node": false
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

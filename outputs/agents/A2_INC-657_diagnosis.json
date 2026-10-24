@@ -1,0 +1,154 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-657",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T21:59:54Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-657",
+    "service_id": "reco-batch",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "L'incident INC-657 sur le service reco-batch en staging est probablement dû à une exhaustion des ressources mémoire. Le déploiement DEP-544 a augmenté la taille du modèle reco-als de 180MB à 1.4GB par worker, ce qui a conduit à une saturation mémoire et des erreurs OOMKilled (LOG-101, LOG-108) avec une utilisation mémoire proche de la limite (MET-469). Ces symptômes expliquent les redémarrages de pods et les erreurs 503 observées (LOG-166, LOG-247). Une configuration mémoire insuffisante pour la nouvelle taille du modèle est une hypothèse secondaire à vérifier. Prochaines vérifications recommandées : comparer la configuration mémoire du conteneur avant et après déploiement, analyser la lignée du modèle pour vérifier la taille et usage mémoire.",
+    "timeline": [
+      {
+        "ts": "2026-10-01T10:26:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-544",
+        "text": "Deployment D-365 config change: model reco-als v16 size 180MB -> 1.4GB loaded per worker"
+      },
+      {
+        "ts": "2026-10-01T10:37:00Z",
+        "source": "log",
+        "evidence_id": "LOG-101",
+        "text": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-01T10:37:00Z",
+        "source": "metric",
+        "evidence_id": "MET-469",
+        "text": "container memory usage 98% of limit"
+      },
+      {
+        "ts": "2026-10-01T10:45:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-108",
+        "text": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-01T10:45:00Z",
+        "source": "A1",
+        "evidence_id": "INC-657-DETECT",
+        "text": "A1 AnomalyEvent: pod_restarts=19 (baseline 0)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "augmentation de la taille du modèle reco-als (DEP-544) a provoqué une saturation mémoire et des OOMKilled (suspecté)",
+        "support_share": 0.56,
+        "evidence_ids": [
+          "DEP-544",
+          "LOG-101",
+          "LOG-108",
+          "MET-469"
+        ],
+        "next_checks": [
+          "config_diff",
+          "feature_schema_diff"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "CONFIG_ERROR",
+        "statement": "configuration mémoire du conteneur insuffisante pour la nouvelle taille du modèle (DEP-544) causant des redémarrages (suspecté)",
+        "support_share": 0.24,
+        "evidence_ids": [
+          "DEP-544",
+          "LOG-101",
+          "LOG-108"
+        ],
+        "next_checks": [
+          "config_diff"
+        ]
+      }
+    ],
+    "similar_incidents": [
+      "INC-019"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-INF-04",
+      "RB-INF-02"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-657",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "DEP-544",
+            "H1",
+            "LOG-101",
+            "INC-657-ALERT"
+          ],
+          "strength": 0.3,
+          "unproven_links": [],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H2",
+          "type": "CONFIG_ERROR",
+          "path": [
+            "DEP-544",
+            "H2",
+            "LOG-101",
+            "INC-657-ALERT"
+          ],
+          "strength": 0.07,
+          "unproven_links": [
+            "DEP-544→H2",
+            "H2→LOG-101"
+          ],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H3",
+          "type": "CODE_REGRESSION",
+          "path": [
+            "DEP-544",
+            "H3",
+            "LOG-101",
+            "INC-657-ALERT"
+          ],
+          "strength": 0.06,
+          "unproven_links": [
+            "DEP-544→H3",
+            "H3→LOG-101"
+          ],
+          "has_cause_node": true
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

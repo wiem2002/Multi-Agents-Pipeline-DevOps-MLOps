@@ -1,0 +1,186 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-665",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T22:00:45Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-665",
+    "service_id": "reco-batch",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "L'incident INC-665 est très probablement dû à une erreur de configuration (CONFIG_ERROR) suite à une modification récente du ConfigMap (CFG-555) qui a introduit un chemin incorrect ou manquant vers le modèle v15, causant des erreurs FileNotFoundError (LOG-183, LOG-206, LOG-253). La preuve clé DIFF-829 montre qu'une clé utilisée au démarrage a été supprimée ou renommée juste avant l'incident, renforçant cette hypothèse. Les erreurs 503 et redémarrages de pods sont des symptômes secondaires liés à cette configuration erronée. La saturation mémoire est peu probable car la métrique mémoire est normale (MET-767). Prochaine vérification recommandée : comparer les valeurs Helm et ConfigMap avant et après la modification pour confirmer le chemin du modèle.",
+    "timeline": [
+      {
+        "ts": "2026-10-04T15:15:00Z",
+        "source": "config",
+        "evidence_id": "CFG-555",
+        "text": "ConfigMap reco-batch-config r90: MODEL_VERSION 14 -> 15"
+      },
+      {
+        "ts": "2026-10-04T15:23:00Z",
+        "source": "log",
+        "evidence_id": "LOG-226",
+        "text": "ERROR request_id=82914 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-04T15:24:00Z",
+        "source": "metric",
+        "evidence_id": "MET-767",
+        "text": "node memory usage 58% (normal range 55-70%)"
+      },
+      {
+        "ts": "2026-10-04T15:25:00Z",
+        "source": "log",
+        "evidence_id": "LOG-183",
+        "text": "ERROR FileNotFoundError: [Errno 2] No such file or directory: '/models/reco-als/v15/model.pkl'"
+      },
+      {
+        "ts": "2026-10-04T15:29:00Z",
+        "source": "config",
+        "evidence_id": "DIFF-829",
+        "text": "Helm values / ConfigMap / Secret diff: a key used at startup was removed or renamed (rotated) just before the incident"
+      },
+      {
+        "ts": "2026-10-04T15:30:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-206",
+        "text": "ERROR FileNotFoundError: [Errno 2] No such file or directory: '/models/reco-als/v15/model.pkl'"
+      },
+      {
+        "ts": "2026-10-04T15:30:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-253",
+        "text": "ERROR FileNotFoundError: [Errno 2] No such file or directory: '/models/reco-als/v15/model.pkl'"
+      },
+      {
+        "ts": "2026-10-04T15:30:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-252",
+        "text": "ERROR request_id=82914 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-04T15:30:00Z",
+        "source": "A1",
+        "evidence_id": "INC-665-DETECT",
+        "text": "A1 AnomalyEvent: pod_restarts=14 (baseline 0)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "CONFIG_ERROR",
+        "statement": "Modification du ConfigMap a introduit un chemin de modèle incorrect ou manquant (suspecté)",
+        "support_share": 0.57,
+        "evidence_ids": [
+          "CFG-555",
+          "DIFF-829",
+          "LOG-183",
+          "LOG-206",
+          "LOG-253"
+        ],
+        "next_checks": [
+          "config_diff"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "DATA_ISSUE",
+        "statement": "Le modèle v15 attendu est absent ou mal déployé, causant une erreur de fichier manquant (suspecté)",
+        "support_share": 0.25,
+        "evidence_ids": [
+          "CFG-555",
+          "LOG-183",
+          "LOG-206",
+          "LOG-253"
+        ],
+        "next_checks": [
+          "feature_schema_diff"
+        ]
+      },
+      {
+        "rank": 3,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Redémarrages dus à une saturation mémoire ou ressource, bien que la métrique mémoire soit normale (suspecté)",
+        "support_share": 0.18,
+        "evidence_ids": [
+          "MET-767",
+          "LOG-226",
+          "LOG-252"
+        ],
+        "next_checks": []
+      }
+    ],
+    "similar_incidents": [],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [],
+    "audience": "sre",
+    "incident_context": "CTX-INC-665",
+    "evidence_collected": [
+      "config_diff"
+    ],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "CONFIG_ERROR",
+          "path": [
+            "DIFF-829",
+            "H1",
+            "LOG-183",
+            "INC-665-ALERT"
+          ],
+          "strength": 0.48,
+          "unproven_links": [],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H2",
+          "type": "DATA_ISSUE",
+          "path": [
+            "CFG-555",
+            "H2",
+            "LOG-183",
+            "INC-665-ALERT"
+          ],
+          "strength": 0.09,
+          "unproven_links": [
+            "CFG-555→H2",
+            "H2→LOG-183"
+          ],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H3",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "H3",
+            "LOG-226",
+            "INC-665-ALERT"
+          ],
+          "strength": 0.06,
+          "unproven_links": [
+            "H3→LOG-226"
+          ],
+          "has_cause_node": false
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": false,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

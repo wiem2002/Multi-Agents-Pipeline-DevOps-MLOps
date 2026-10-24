@@ -1,0 +1,71 @@
+{
+  "context_id": "CTX-INC-087",
+  "incident_id": "INC-087",
+  "question": "Pourquoi fraud-api présente-t-il error_rate_5xx=0.12 (normal 0.003) ?",
+  "service": "fraud-api",
+  "window": {
+    "lookback_min": 60,
+    "detected_at": "2026-10-15T13:00:00Z",
+    "severity": "SEV2",
+    "environment": "prod"
+  },
+  "facts": [
+    {
+      "evidence_id": "DEP-402",
+      "ts": "2026-10-15T12:45:00Z",
+      "minutes_before_detection": 15.0,
+      "source": "deploy",
+      "role": "changement",
+      "text": "Deployment D-402 commit f00d42: requirements.txt pandas==2.0.3 -> pandas==2.2.3"
+    },
+    {
+      "evidence_id": "LOG-301",
+      "ts": "2026-10-15T12:50:00Z",
+      "minutes_before_detection": 10.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR worker 2 Killed: container exceeded memory limit (OOMKilled)"
+    },
+    {
+      "evidence_id": "MET-31",
+      "ts": "2026-10-15T12:52:00Z",
+      "minutes_before_detection": 8.0,
+      "source": "metric",
+      "role": "métrique",
+      "text": "container memory usage 98% of limit"
+    },
+    {
+      "evidence_id": "LOG-305",
+      "ts": "2026-10-15T12:54:00Z",
+      "minutes_before_detection": 6.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR ImportError: cannot import name 'is_categorical' from 'pandas.api.types'"
+    }
+  ],
+  "attachments": {
+    "log_window_lines": 0,
+    "rare_log_lines": 0,
+    "sources": [
+      "deploy",
+      "log",
+      "metric"
+    ]
+  },
+  "missing_data": [
+    "aucune fenêtre de logs collectée : demander les logs applicatifs à A1",
+    "lignée du modèle (MLflow) absente : version d'entraînement inconnue"
+  ],
+  "contradictions": [
+    "symptômes de familles différentes (DEPENDENCY_CONFLICT, RESOURCE_EXHAUSTION) : enquête multi-causes"
+  ],
+  "coherence": {
+    "ok": true,
+    "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+    }
+  }
+}

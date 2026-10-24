@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-S04",
+  "message_type": "FailureClassification",
+  "input_id": "RUN-091",
+  "status": "CLASSIFIED",
+  "model": "TF-IDF mots(1-2) + caractères(3-5) + LinearSVC+calibration (meilleur des 4, CV leave-one-template-out) · sklearn",
+  "computed_at": "2026-10-22T21:41:42Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "label": "DATA",
+    "score": 0.967,
+    "review": false,
+    "scores": {
+      "CODE": 0.013,
+      "DATA": 0.967,
+      "DEPENDENCY": 0.011,
+      "INFRA": 0.009
+    },
+    "max_similarity_to_train": 0.885,
+    "top_terms": [
+      "features",
+      "valueerror",
+      "model expecting",
+      "expecting features"
+    ],
+    "note": "score non calibré : à calibrer (reliability diagram) sur données réelles",
+    "eval_on_synthetic_test": {
+      "macro_f1": 0.756
+    }
+  }
+}

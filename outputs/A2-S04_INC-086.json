@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-S04",
+  "message_type": "FailureClassification",
+  "input_id": "INC-086",
+  "status": "CLASSIFIED",
+  "model": "TF-IDF mots(1-2) + caractères(3-5) + LinearSVC+calibration (meilleur des 4, CV leave-one-template-out) · sklearn",
+  "computed_at": "2026-10-22T21:41:42Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "label": "INFRA",
+    "score": 0.965,
+    "review": false,
+    "scores": {
+      "CODE": 0.013,
+      "DATA": 0.01,
+      "DEPENDENCY": 0.012,
+      "INFRA": 0.965
+    },
+    "max_similarity_to_train": 1.0,
+    "top_terms": [
+      "cuda memory.",
+      "mib",
+      "cuda",
+      "memory. tried"
+    ],
+    "note": "score non calibré : à calibrer (reliability diagram) sur données réelles",
+    "eval_on_synthetic_test": {
+      "macro_f1": 0.756
+    }
+  }
+}

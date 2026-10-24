@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-S05",
+  "message_type": "LogPrediagnosis",
+  "input_id": "INC-086",
+  "status": "SUSPICIOUS_LINES_FOUND",
+  "model": "drain3 template mining + rareté (MIN_OCCURRENCES=3)",
+  "computed_at": "2026-10-22T21:41:24Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "lines_in_window": 303,
+    "lines_to_inspect": 3,
+    "volume_reduction_pct": 99.0,
+    "known_templates_in_baseline": 12,
+    "new_templates": {
+      "ERROR torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate <NUM> MiB": 2,
+      "ERROR worker <NUM> Killed: container exceeded memory limit (OOMKilled)": 1
+    },
+    "suspect_lines": [
+      {
+        "evidence_id": "LOG-201",
+        "template": "ERROR torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate <NUM> MiB",
+        "baseline_count": 0,
+        "raw": "ERROR torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 2048 MiB"
+      },
+      {
+        "evidence_id": "LOG-202",
+        "template": "ERROR torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate <NUM> MiB",
+        "baseline_count": 0,
+        "raw": "ERROR torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 1024 MiB"
+      },
+      {
+        "evidence_id": "LOG-203",
+        "template": "ERROR worker <NUM> Killed: container exceeded memory limit (OOMKilled)",
+        "baseline_count": 0,
+        "raw": "ERROR worker 3 Killed: container exceeded memory limit (OOMKilled)"
+      }
+    ],
+    "warning": "Rare ≠ cause racine : ces lignes sont des indices à transmettre à S01."
+  }
+}
