@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A6",
+  "idea_id": "A6-AGENT",
+  "message_type": "ReliabilityAssessment",
+  "input_id": "ranking-api/health_check",
+  "status": "MEDIUM",
+  "model": "agent A6 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-23T02:40:39Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "task_type": "health_check",
+    "service": "ranking-api",
+    "risk_level": "MEDIUM",
+    "deploy_recommendation": null,
+    "headline": "ranking-api est globalement stable mais présente un risque moyen lié à des données critiques périmées et figées impactant la fraîcheur des entrées du modèle.",
+    "findings": [
+      {
+        "signal_id": "A6-S01:ranking-api",
+        "status": "OK",
+        "summary": "La latence p95 actuelle (175 ms) et prévue à 15 min (165 ms) sont bien en dessous du SLO fixé à 300 ms, indiquant une bonne performance de réponse.",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S03:ranking-api",
+        "status": "OK",
+        "summary": "Le budget d'erreur de disponibilité est sain avec 65 % restant et un burn rate faible, sans risque immédiat d'épuisement.",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S02:ranking-api",
+        "status": "STABLE",
+        "summary": "Le drift des features d'entrée du modèle ranking-lambdamart est stable sans dérive détectée, mais cela ne garantit pas l'absence de problème de qualité.",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S06:ranking-api",
+        "status": "STALE_INPUT_RISK",
+        "summary": "Le flux critique 'item_popularity_1h' est périmé à plus de 6 fois son contrat d'âge maximal, avec des features figées ('popularity_1h', 'ctr_24h'), ce qui peut fausser la stabilité apparente du drift et impacter la qualité des prédictions. Voir runbook RB-FRESH-01 pour la gestion des données périmées.",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S04:ranking-api",
+        "status": "LOW_EVIDENCE",
+        "summary": "Un incident DATA récent a été enregistré, avec une faible probabilité de récurrence à court terme (21 % sur 7 jours), ce qui justifie une vigilance continue.",
+        "runbook_id": null
+      }
+    ],
+    "recommended_checks": [
+      "Vérifier les logs des flux critiques pour détecter d'autres anomalies de fraîcheur",
+      "Surveiller les métriques de qualité des prédictions",
+      "Confirmer la stabilité des labels récents pour valider l'impact du drift",
+      "Préparer un plan d'action avec l'équipe data-platform en cas de persistance du problème"
+    ],
+    "audience": "sre",
+    "policy_floors": {
+      "risk_floor": "MEDIUM",
+      "risk_reasons": [
+        "A6-S06:ranking-api = 2 pt"
+      ]
+    }
+  }
+}

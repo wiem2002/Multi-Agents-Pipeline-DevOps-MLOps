@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A6",
+  "idea_id": "A6-AGENT",
+  "message_type": "ReliabilityAssessment",
+  "input_id": "churn-xgb/deploy_gate",
+  "status": "HIGH",
+  "model": "agent A6 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-23T02:42:08Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "task_type": "deploy_gate",
+    "service": "churn-xgb",
+    "risk_level": "HIGH",
+    "deploy_recommendation": "PROCEED_WITH_GUARDRAILS",
+    "headline": "Le déploiement du modèle churn-xgb présente des risques élevés mais peut être réalisé avec des garde-fous.",
+    "findings": [
+      {
+        "signal_id": "A6-S01:prediction-api",
+        "status": "SLO_RISK",
+        "summary": "La latence p95 actuelle est de 264.7 ms et la prévision à +15 min est proche du seuil SLO à 299.5 ms, indiquant un risque de dépassement du SLO de latence (signal A6-S01).",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S03:prediction-api",
+        "status": "AT_RISK",
+        "summary": "Le budget d'erreur est à 46.2 % restant avec un burn rate à 4.0 sur 1 h, ce qui est un signal AT_RISK selon la politique POL-ERROR-BUDGET (signal A6-S03).",
+        "runbook_id": "RB-BUDGET-01"
+      },
+      {
+        "signal_id": "A6-S02:prediction-api",
+        "status": "DRIFT_SUSPECTED",
+        "summary": "Un drift suspecté est détecté sur les features 'age' et 'basket_amount' avec PSI élevés et un classifieur RF confirmant le changement, ce qui nécessite une vérification sur les labels récents (signal A6-S02).",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S06:prediction-api",
+        "status": "FRESH",
+        "summary": "Les données d'entrée sont fraîches, sans flux critique périmé ni valeurs figées, ce qui est positif pour la stabilité du modèle (signal A6-S06).",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S05:prediction-api",
+        "status": "BLAST_RADIUS_CRITICAL",
+        "summary": "Le blast radius montre que le service web-checkout business-critical est exposé à un risque élevé en cas de panne de prediction-api, ce qui augmente la criticité du déploiement (signal A6-S05).",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S07:prediction-api",
+        "status": "RECOVERY_NOT_READY",
+        "summary": "La préparation au secours est insuffisante avec des dépendances bloquantes comme 'redis' et un RTO estimé supérieur à l'objectif, ce qui complique la gestion d'incidents majeurs (signal A6-S07).",
+        "runbook_id": null
+      }
+    ],
+    "recommended_checks": [
+      "Vérifier les logs d'erreurs 5xx récents",
+      "Confirmer la performance sur labels récents",
+      "Surveiller la latence post-déploiement",
+      "Auditer la capacité de secours et les dépendances critiques"
+    ],
+    "audience": "sre",
+    "policy_floors": {
+      "risk_floor": "HIGH",
+      "risk_reasons": [
+        "A6-S01:prediction-api = 1 pt",
+        "A6-S03:prediction-api = 2 pt",
+        "A6-S02:prediction-api = 2 pt",
+        "A6-S05:prediction-api = 1 pt",
+        "A6-S07:prediction-api = 2 pt",
+        "escalade : 3 signaux ≥ 2 pts"
+      ],
+      "deploy_floor": "PROCEED_WITH_GUARDRAILS",
+      "deploy_reasons": [
+        "budget AT_RISK",
+        "SLO_RISK sur la latence",
+        "DRIFT_SUSPECTED",
+        "RECOVERY_NOT_READY",
+        "service business-critical exposé (> 0,5) dans le rayon d'impact"
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+numpy>=1.26
+pandas>=2.0
+scikit-learn>=1.4
+scipy>=1.11
+statsmodels>=0.14
+networkx>=3.2
+pydantic>=2.6
+matplotlib>=3.8
+pytest>=8.0
+rich>=13.0            # affichage console des agents (optionnel)
+openai>=1.40          # client LLM (Groq / Ollama / Gemini / OpenAI / doublure : API compatible OpenAI)
+torch>=2.2            # DL : LSTM (DeepLog A2-S05, prévision A6-S01). Si l'install échoue → repli MLP sklearn
+drain3>=0.9.11        # A2-S05 ; si l'install échoue → repli regex
+chromadb>=0.5         # A2-S02 ; si l'install échoue → repli index numpy
+# sentence-transformers  # vrais embeddings (A2-S02 + RAG) ; sinon TF-IDF / LSA hors-ligne

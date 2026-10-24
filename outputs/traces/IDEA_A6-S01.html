@@ -1,0 +1,469 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Trace A6 · Reliability &amp; Drift Sentinel</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1d2433;--muted:#5d6b82;--line:#e3e7ef;--accent:#4f46e5;
+--ok:#0f9d58;--bad:#d93025;--warn:#c77700;--tool:#a15c00;--think:#0b7285;--code:#f1f3f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1320;--card:#171c2c;--ink:#e6e9f2;
+--muted:#9aa5bd;--line:#2a3147;--accent:#8b85ff;--ok:#3ddc84;--bad:#ff6b5e;--warn:#ffb74d;--tool:#ffb74d;
+--think:#5fd3e6;--code:#10162a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,
+"Segoe UI",Roboto,sans-serif}main{max-width:1040px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 12px}.sub{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font-size:20px}.kpi.wide{grid-column:span 2}.kpi span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;font-size:13px;border:1px solid currentColor}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{font:12px ui-monospace,Menlo,monospace;padding:3px 8px;
+border-radius:8px;background:var(--code);border:1px solid var(--line)}
+.tl{position:relative;margin-left:14px;border-left:2px solid var(--line);padding-left:18px}
+.ev{position:relative;margin:10px 0}.ev:before{content:attr(data-icon);position:absolute;left:-31px;top:2px;
+width:24px;height:24px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;
+place-items:center;font-size:13px}.ev .h{font-size:12px;color:var(--muted)}
+.thought{color:var(--think);font-style:italic}.call{font:13px ui-monospace,Menlo,monospace;color:var(--tool);
+word-break:break-word}details{margin-top:4px}summary{cursor:pointer;color:var(--muted);font-size:13px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;
+font:12px/1.45 ui-monospace,Menlo,monospace;max-height:420px;white-space:pre-wrap;word-break:break-word}
+.val{font-weight:600}.report h1{font-size:20px}.report h2{font-size:16px}.report code{background:var(--code);
+padding:1px 5px;border-radius:5px;font-size:13px}.report li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+a{color:var(--accent)}footer{margin-top:40px;color:var(--muted);font-size:12px}
+</style></head><body><main>
+<div class="sub">AgentDeploy · trace d'exécution d'agent</div>
+<h1>A6 · Reliability &amp; Drift Sentinel</h1>
+<div class="sub">Cerveau : <b>LLM openai:gpt-4.1-mini (function calling natif)</b></div>
+<div class="kpis"><div class="kpi wide"><span>statut</span><b><span class="pill ok">ASSESSMENT_READY</span></b></div><div class="kpi"><span>appels d&#x27;outils</span><b>12</b></div><div class="kpi"><span>tours</span><b>6</b></div><div class="kpi"><span>auto-corrections</span><b>1</b></div><div class="kpi"><span>durée</span><b>41.08 s</b></div><div class="kpi"><span>replis</span><b>0</b></div></div>
+<div class="card"><div class="sub">Tâche reçue</div><div>Peut-on déployer churn-xgb v15 sur prediction-api cet après-midi ?</div>
+<div class="chips"><span class="chip">1. get_service_profile <b>· S03</b></span><span class="chip">2. forecast_latency <b>· S01</b></span><span class="chip">3. get_error_budget <b>· S01</b></span><span class="chip">4. check_drift <b>· S02</b></span><span class="chip">5. check_data_freshness <b>· B02</b></span><span class="chip">6. get_recent_incidents <b>· B01</b></span><span class="chip">7. get_assessment_history <b>· mémoire</b></span><span class="chip">8. simulate_cascade <b>· S03</b></span><span class="chip">9. assess_recovery_readiness <b>· B03</b></span><span class="chip">10. search_knowledge <b>· RAG</b></span><span class="chip">11. submit_assessment <b>· S01</b></span><span class="chip">12. submit_assessment <b>· S01</b></span></div><div class="sub" style="margin-top:8px">Idées mobilisées dans cet épisode : <b>B01, B02, B03, RAG, S01, S02, S03, mémoire</b></div></div>
+<h2>Rapport produit</h2><div class="card report"><h2>Évaluation de fiabilité — prediction-api (deploy_gate)</h2>
+<p><b>Niveau de risque :</b> HIGH · <b>Recommandation de déploiement :</b> PROCEED_WITH_GUARDRAILS</p>
+<p><b>Plancher calculé par la politique :</b> HIGH / PROCEED_WITH_GUARDRAILS</p>
+<p><b>Synthèse.</b> Déploiement de churn-xgb v15 sur prediction-api : risque élevé mais possible avec garde-fous.</p>
+<h3>Constats (signaux calculés par les modèles A6)</h3>
+<ul>
+<li><b>A6-S01:prediction-api</b> · <code>SLO_RISK</code> — La latence p95 prévue à 299.5 ms est proche du SLO fixé à 300 ms, indiquant un risque de dépassement du SLO à court terme. (signal A6-S01:prediction-api) → runbook POL-RISK-SCORING</li>
+<li><b>A6-S03:prediction-api</b> · <code>AT_RISK</code> — Le budget d&#x27;erreur est à 46.2 % restant avec un burn rate élevé (4.0 sur 1h), ce qui place le service en situation AT_RISK selon la politique POL-DEPLOY-GATE. (signal A6-S03:prediction-api) → runbook RB-BUDGET-01</li>
+<li><b>A6-S02:prediction-api</b> · <code>DRIFT_SUSPECTED</code> — Un drift est suspecté sur les features &#x27;age&#x27; et &#x27;basket_amount&#x27; du modèle churn-xgb, ce qui nécessite une vigilance accrue sur la qualité des prédictions. (signal A6-S02:prediction-api) → runbook POL-RISK-SCORING</li>
+<li><b>A6-S06:prediction-api</b> · <code>FRESH</code> — Les données d&#x27;entrée du modèle churn-xgb sont fraîches, sans flux critique en retard ni figé, ce qui est un point positif. (signal A6-S06:prediction-api)</li>
+<li><b>A6-S05:prediction-api</b> · <code>BLAST_RADIUS_CRITICAL</code> — La simulation de cascade en cas de déploiement montre que le service business-critical &#x27;web-checkout&#x27; est exposé à un risque élevé (0.6), ce qui augmente le niveau de risque global. (signal A6-S05:prediction-api) → runbook POL-RISK-SCORING</li>
+<li><b>A6-S07:prediction-api</b> · <code>RECOVERY_NOT_READY</code> — L&#x27;audit de reprise révèle que la préparation à la bascule est insuffisante, notamment à cause d&#x27;une dépendance critique &#x27;redis&#x27; non prête et un RTO estimé supérieur à l&#x27;objectif. (signal A6-S07:prediction-api) → runbook POL-DEPLOY-GATE</li>
+</ul>
+<h3>Vérifications recommandées (lecture seule)</h3>
+<ul>
+<li>Vérifier les endpoints renvoyant des erreurs 5xx</li>
+<li>Surveiller la latence p95 en temps réel</li>
+<li>Contrôler les prédictions sur labels récents pour confirmer le drift</li>
+<li>Auditer la capacité de secours et plan de reprise</li>
+<li>Valider la disponibilité des dépendances critiques</li>
+</ul>
+<h3>Limites</h3>
+<ul>
+<li>Données de démonstration synthétiques ; prévisions = estimations, pas des certitudes</li>
+<li>A6 n&#x27;exécute aucune action : décision par l&#x27;orchestrateur, A4 et la politique HITL</li>
+</ul></div>
+
+<h2>Raisonnement pas à pas</h2><div class="tl"><div class="ev" data-icon="🧠"><div class="h">tour 1 · t+3.7s · thought</div><div class="thought">Pour évaluer la possibilité de déployer churn-xgb v15 sur prediction-api, je vais d&#x27;abord récupérer le profil du service prediction-api afin de comprendre sa criticité, ses dépendances, et le modèle servi. Ensuite, je lancerai en parallèle les contrôles essentiels : prévision de latence, budget d&#x27;erreur, détection de dérive (drift), fraîcheur des données, incidents récents et historique des évaluations. Puis j&#x27;évaluerai la propagation du risque en cas de déploiement (simulate_cascade en mode blast_radius) et la préparation de la reprise (assess_recovery_readiness). Enfin, je consulterai la base de connaissances pour les runbooks et la politique de déploiement.
+
+Je commence par récupérer le profil du service prediction-api.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 1 · t+3.7s · tool_call</div><div class="call">get_service_profile({&quot;service&quot;: &quot;prediction-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 1 · t+3.7s · observation</div><div class="ok">prediction-api (high, online) · modèle churn-xgb · amont [&#x27;feature-store&#x27;, &#x27;model-registry&#x27;] · aval [&#x27;reco-batch&#x27;, &#x27;web-checkout&#x27;] <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;criticality&quot;: &quot;high&quot;,
+ &quot;tier&quot;: &quot;online&quot;,
+ &quot;owner&quot;: &quot;team-ml-serving&quot;,
+ &quot;model&quot;: &quot;churn-xgb&quot;,
+ &quot;latency_slo_p95_ms&quot;: 300,
+ &quot;availability_slo&quot;: 0.999,
+ &quot;depends_on&quot;: [
+  &quot;feature-store&quot;,
+  &quot;model-registry&quot;
+ ],
+ &quot;used_by&quot;: [
+  &quot;reco-batch&quot;,
+  &quot;web-checkout&quot;
+ ],
+ &quot;headline&quot;: &quot;prediction-api (high, online) · modèle churn-xgb · amont [&#x27;feature-store&#x27;, &#x27;model-registry&#x27;] · aval [&#x27;reco-batch&#x27;, &#x27;web-checkout&#x27;]&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+7.2s · tool_call</div><div class="call">forecast_latency({&quot;service&quot;: &quot;prediction-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+20.5s · observation</div><div class="ok">prediction-api p95 264.7 ms → 299.5 ms à +15 min (SLO 300) · LSTM (DL) → SLO_RISK <span class="sub">(13275.2 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S01:prediction-api&quot;,
+ &quot;kind&quot;: &quot;latency&quot;,
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;status&quot;: &quot;SLO_RISK&quot;,
+ &quot;current_p95_ms&quot;: 264.7,
+ &quot;forecast_p95_ms&quot;: 299.5,
+ &quot;slo_p95_ms&quot;: 300,
+ &quot;horizon_min&quot;: 15,
+ &quot;decision_model&quot;: &quot;LSTM (DL)&quot;,
+ &quot;backtest_mae_ms&quot;: {
+  &quot;LSTM (DL)&quot;: 26.4,
+  &quot;OLS lags+tendance&quot;: 67.2,
+  &quot;naïf (valeur actuelle)&quot;: 43.2
+ },
+ &quot;forecast_ols_upper95_ms&quot;: 327.2,
+ &quot;headline&quot;: &quot;prediction-api p95 264.7 ms → 299.5 ms à +15 min (SLO 300) · LSTM (DL) → SLO_RISK&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+20.5s · tool_call</div><div class="call">get_error_budget({&quot;service&quot;: &quot;prediction-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+20.5s · observation</div><div class="ok">prediction-api burn 1 h 4.0 · budget restant 46.2 % → AT_RISK <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S03:prediction-api&quot;,
+ &quot;kind&quot;: &quot;error_budget&quot;,
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;status&quot;: &quot;AT_RISK&quot;,
+ &quot;slo&quot;: 0.999,
+ &quot;burn_rate_5m&quot;: 3.53,
+ &quot;burn_rate_1h&quot;: 4.0,
+ &quot;budget_consumed_pct&quot;: 53.8,
+ &quot;budget_remaining_pct&quot;: 46.2,
+ &quot;hours_to_exhaustion_if_constant&quot;: 83.1,
+ &quot;headline&quot;: &quot;prediction-api burn 1 h 4.0 · budget restant 46.2 % → AT_RISK&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+20.5s · tool_call</div><div class="call">check_drift({&quot;service&quot;: &quot;churn-xgb&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+23.8s · observation</div><div class="ok">churn-xgb : DRIFT_SUSPECTED (PSI : DRIFT_SUSPECTED, AUC RF 0.74) <span class="sub">(3269.8 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S02:prediction-api&quot;,
+ &quot;kind&quot;: &quot;drift&quot;,
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;status&quot;: &quot;DRIFT_SUSPECTED&quot;,
+ &quot;model&quot;: &quot;churn-xgb&quot;,
+ &quot;drifted_features&quot;: [
+  &quot;age&quot;,
+  &quot;basket_amount&quot;
+ ],
+ &quot;features&quot;: [
+  {
+   &quot;feature&quot;: &quot;age&quot;,
+   &quot;psi&quot;: 0.474,
+   &quot;w1_norm&quot;: 0.72,
+   &quot;status&quot;: &quot;DRIFT_SUSPECTED&quot;
+  },
+  {
+   &quot;feature&quot;: &quot;basket_amount&quot;,
+   &quot;psi&quot;: 0.344,
+   &quot;w1_norm&quot;: 0.662,
+   &quot;status&quot;: &quot;DRIFT_SUSPECTED&quot;
+  },
+  {
+   &quot;feature&quot;: &quot;sessions_7d&quot;,
+   &quot;psi&quot;: 0.005,
+   &quot;w1_norm&quot;: 0.052,
+   &quot;status&quot;: &quot;STABLE&quot;
+  }
+ ],
+ &quot;classifier_auc&quot;: 0.74,
+ &quot;top_features_classifier&quot;: [
+  &quot;age&quot;,
+  &quot;basket_amount&quot;
+ ],
+ &quot;detected_by&quot;: [
+  &quot;PSI/Wasserstein&quot;,
+  &quot;classifieur RF&quot;
+ ],
+ &quot;caveat&quot;: &quot;data drift ≠ baisse de performance prouvée : confirmer sur labels récents&quot;,
+ &quot;headline&quot;: &quot;churn-xgb : DRIFT_SUSPECTED (PSI : DRIFT_SUSPECTED, AUC RF 0.74)&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+23.8s · tool_call</div><div class="call">check_data_freshness({&quot;service&quot;: &quot;churn-xgb&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+23.8s · observation</div><div class="ok">prediction-api : FRESH · pire flux sessions_agg_1h à 0.59× son contrat <span class="sub">(1.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S06:prediction-api&quot;,
+ &quot;kind&quot;: &quot;freshness&quot;,
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;status&quot;: &quot;FRESH&quot;,
+ &quot;model&quot;: &quot;churn-xgb&quot;,
+ &quot;feeds&quot;: [
+  {
+   &quot;feed&quot;: &quot;crm_daily_export&quot;,
+   &quot;critical&quot;: true,
+   &quot;age_min&quot;: 595,
+   &quot;contract_min&quot;: 1500,
+   &quot;age_over_contract&quot;: 0.4,
+   &quot;status&quot;: &quot;FRESH&quot;,
+   &quot;frozen_features&quot;: []
+  },
+  {
+   &quot;feed&quot;: &quot;sessions_agg_1h&quot;,
+   &quot;critical&quot;: true,
+   &quot;age_min&quot;: 53,
+   &quot;contract_min&quot;: 90,
+   &quot;age_over_contract&quot;: 0.59,
+   &quot;status&quot;: &quot;FRESH&quot;,
+   &quot;frozen_features&quot;: []
+  },
+  {
+   &quot;feed&quot;: &quot;campaign_flags&quot;,
+   &quot;critical&quot;: false,
+   &quot;age_min&quot;: 563,
+   &quot;contract_min&quot;: 1500,
+   &quot;age_over_contract&quot;: 0.38,
+   &quot;status&quot;: &quot;FRESH&quot;,
+   &quot;frozen_features&quot;: []
+  }
+ ],
+ &quot;stale_critical_feeds&quot;: [],
+ &quot;stale_noncritical_feeds&quot;: [],
+ &quot;aging_critical_feeds&quot;: [],
+ &quot;frozen_features&quot;: [],
+ &quot;worst_feed&quot;: &quot;sessions_agg_1h&quot;,
+ &quot;worst_age_over_contract&quot;: 0.59,
+ &quot;caveat&quot;: &quot;fraîcheur ≠ drift ≠ baisse de performance : à vérifier sur les prédictions récentes&quot;,
+ &quot;headline&quot;: &quot;prediction-api : FRESH · pire flux sessions_agg_1h à 0.59× son contrat&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+23.8s · tool_call</div><div class="call">get_recent_incidents({&quot;service&quot;: &quot;prediction-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+23.8s · observation</div><div class="ok">3 incident(s) en 30 j : {&#x27;DEPENDENCY&#x27;: 3} <span class="sub">(35.6 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;days&quot;: 30,
+ &quot;incidents&quot;: [
+  {
+   &quot;id&quot;: &quot;INC-502&quot;,
+   &quot;date&quot;: &quot;2026-10-10&quot;,
+   &quot;service&quot;: &quot;prediction-api&quot;,
+   &quot;category&quot;: &quot;DEPENDENCY&quot;
+  },
+  {
+   &quot;id&quot;: &quot;INC-042&quot;,
+   &quot;date&quot;: &quot;2026-10-15&quot;,
+   &quot;service&quot;: &quot;prediction-api&quot;,
+   &quot;category&quot;: &quot;DEPENDENCY&quot;
+  },
+  {
+   &quot;id&quot;: &quot;INC-501&quot;,
+   &quot;date&quot;: &quot;2026-10-16&quot;,
+   &quot;service&quot;: &quot;prediction-api&quot;,
+   &quot;category&quot;: &quot;DEPENDENCY&quot;
+  }
+ ],
+ &quot;by_category&quot;: {
+  &quot;DEPENDENCY&quot;: 3
+ },
+ &quot;headline&quot;: &quot;3 incident(s) en 30 j : {&#x27;DEPENDENCY&#x27;: 3}&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+23.8s · tool_call</div><div class="call">get_assessment_history({&quot;service&quot;: &quot;prediction-api&quot;, &quot;limit&quot;: 5})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+23.9s · observation</div><div class="ok">5 évaluation(s) passée(s) : HIGH → HIGH → HIGH → HIGH → HIGH (stable) <span class="sub">(8.9 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;assessments&quot;: [
+  {
+   &quot;date&quot;: &quot;2026-10-22 21:42&quot;,
+   &quot;task_type&quot;: &quot;deploy_gate&quot;,
+   &quot;risk_level&quot;: &quot;HIGH&quot;,
+   &quot;deploy_recommendation&quot;: &quot;PROCEED_WITH_GUARDRAILS&quot;,
+   &quot;alert_signals&quot;: [
+    &quot;A6-S03:prediction-api&quot;,
+    &quot;A6-S02:prediction-api&quot;,
+    &quot;A6-S04:prediction-api&quot;,
+    &quot;A6-S07:prediction-api&quot;,
+    &quot;A6-S01:prediction-api&quot;,
+    &quot;A6-S05:prediction-api&quot;
+   ]
+  },
+  {
+   &quot;date&quot;: &quot;2026-10-22 21:42&quot;,
+   &quot;task_type&quot;: &quot;health_check&quot;,
+   &quot;risk_level&quot;: &quot;HIGH&quot;,
+   &quot;deploy_recommendation&quot;: null,
+   &quot;alert_signals&quot;: [
+    &quot;A6-S03:prediction-api&quot;,
+    &quot;A6-S02:prediction-api&quot;,
+    &quot;A6-S04:prediction-api&quot;,
+    &quot;A6-S01:prediction-api&quot;,
+    &quot;A6-S05:prediction-api&quot;
+   ]
+  },
+  {
+   &quot;date&quot;: &quot;2026-10-22 21:44&quot;,
+   &quot;task_type&quot;: &quot;deploy_gate&quot;,
+   &quot;risk_level&quot;: &quot;HIGH&quot;,
+   &quot;deploy_recommendation&quot;: &quot;PROCEED_WITH_GUARDRAILS&quot;,
+   &quot;alert_signals&quot;: [
+    &quot;A6-S03:prediction-api&quot;,
+    &quot;A6-S02:prediction-api&quot;,
+    &quot;A6-S04:prediction-api&quot;,
+    &quot;A6-S07:prediction-api&quot;,
+    &quot;A6-S01:prediction-api&quot;,
+    &quot;A6-S05:prediction-api&quot;
+   ]
+  },
+  {
+   &quot;date&quot;: &quot;2026-10-22 21:44&quot;,
+   &quot;task_type&quot;: &quot;health_check&quot;,
+   &quot;risk_level&quot;: &quot;HIGH&quot;,
+   &quot;deploy_recommendation&quot;: null,
+   &quot;alert_signals&quot;: [
+    &quot;A6-S03:prediction-api&quot;,
+    &quot;A6-S02:prediction-api&quot;,
+    &quot;A6-S04:prediction-api&quot;,
+    &quot;A6-S01:prediction-api&quot;,
+    &quot;A6-S05:prediction-api&quot;
+   ]
+  },
+  {
+   &quot;date&quot;: &quot;2026-10-22 21:50&quot;,
+   &quot;task_type&quot;: &quot;deploy_gate&quot;,
+   &quot;risk_level&quot;: &quot;HIGH&quot;,
+   &quot;deploy_recommendation&quot;: &quot;PROCEED_WITH_GUARDRAILS&quot;,
+   &quot;alert_signals&quot;: [
+    &quot;A6-S01:prediction-api&quot;,
+    &quot;A6-S03:prediction-api&quot;,
+    &quot;A6-S02:prediction-api&quot;,
+    &quot;A6-S04:prediction-api&quot;,
+    &quot;A6-S05:prediction-api&quot;,
+    &quot;A6-S07:prediction-api&quot;
+   ]
+  }
+ ],
+ &quot;trend&quot;: &quot;stable&quot;,
+ &quot;headline&quot;: &quot;5 évaluation(s) passée(s) : HIGH → HIGH → HIGH → HIGH → HIGH (stable)&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 3 · t+27.2s · thought</div><div class="thought">Les signaux clés pour prediction-api sont les suivants :
+
+- A6-S01:prediction-api (forecast_latency) : SLO_RISK, latence p95 prévue à 299.5 ms à +15 min, proche du SLO à 300 ms.
+- A6-S03:prediction-api (error_budget) : AT_RISK, budget d&#x27;erreur consommé à 53.8 %, burn rate 1h à 4.0, reste 83h avant épuisement si constant.
+- A6-S02:prediction-api (drift) : DRIFT_SUSPECTED sur le modèle churn-xgb, avec dérive suspectée sur les features &quot;age&quot; et &quot;basket_amount&quot;.
+- A6-S06:prediction-api (freshness) : FRESH, données fraîches, aucun flux critique en retard ni figé.
+- Incidents récents : 3 incidents de catégorie DEPENDENCY en 30 jours.
+- Historique des évaluations : risque stable élevé (HIGH) avec recommandation de déploiement PROCEED_WITH_GUARDRAILS.
+
+Je poursuis avec la simulation de l&#x27;impact d&#x27;un déploiement (blast_radius) et l&#x27;audit de la préparation à la reprise.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 3 · t+27.2s · tool_call</div><div class="call">simulate_cascade({&quot;service&quot;: &quot;prediction-api&quot;, &quot;mode&quot;: &quot;blast_radius&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 3 · t+27.2s · observation</div><div class="ok">blast_radius de prediction-api : 2 service(s) en aval exposé(s), dont business-critical [&#x27;web-checkout&#x27;] → BLAST_RADIUS_CRITICAL <span class="sub">(2.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S05:prediction-api&quot;,
+ &quot;kind&quot;: &quot;cascade&quot;,
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;status&quot;: &quot;BLAST_RADIUS_CRITICAL&quot;,
+ &quot;mode&quot;: &quot;blast_radius&quot;,
+ &quot;at_risk_services&quot;: [
+  {
+   &quot;service&quot;: &quot;web-checkout&quot;,
+   &quot;risk&quot;: 0.6,
+   &quot;criticality&quot;: &quot;business-critical&quot;,
+   &quot;path&quot;: &quot;prediction-api → web-checkout&quot;,
+   &quot;flag&quot;: &quot;AT_RISK&quot;
+  },
+  {
+   &quot;service&quot;: &quot;reco-batch&quot;,
+   &quot;risk&quot;: 0.2,
+   &quot;criticality&quot;: &quot;low&quot;,
+   &quot;path&quot;: &quot;prediction-api → reco-batch&quot;,
+   &quot;flag&quot;: &quot;WATCH&quot;
+  }
+ ],
+ &quot;business_critical_exposed&quot;: [
+  &quot;web-checkout&quot;
+ ],
+ &quot;headline&quot;: &quot;blast_radius de prediction-api : 2 service(s) en aval exposé(s), dont business-critical [&#x27;web-checkout&#x27;] → BLAST_RADIUS_CRITICAL&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 3 · t+27.2s · tool_call</div><div class="call">assess_recovery_readiness({&quot;service&quot;: &quot;prediction-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 3 · t+27.2s · observation</div><div class="ok">prediction-api : RECOVERY_NOT_READY · 5 service(s) vérifiés · bloquants [&#x27;redis&#x27;] · 3 faiblesse(s) · RTO estimé 31.5 / objectif 30 min <span class="sub">(1.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S07:prediction-api&quot;,
+ &quot;kind&quot;: &quot;recovery&quot;,
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;status&quot;: &quot;RECOVERY_NOT_READY&quot;,
+ &quot;primary_region&quot;: &quot;eu-west-1&quot;,
+ &quot;secondary_region&quot;: &quot;eu-central-1&quot;,
+ &quot;checked_services&quot;: [
+  &quot;prediction-api&quot;,
+  &quot;feature-store&quot;,
+  &quot;model-registry&quot;,
+  &quot;postgres&quot;,
+  &quot;redis&quot;
+ ],
+ &quot;blocking_dependencies&quot;: [
+  &quot;redis&quot;
+ ],
+ &quot;degraded_reasons&quot;: [
+  &quot;prediction-api : capacité de secours 2/6 réplicas&quot;,
+  &quot;model-registry : dernier exercice de bascule il y a 210 jours (&gt; 90)&quot;,
+  &quot;RTO estimé 31.5 min &gt; objectif 30 min&quot;
+ ],
+ &quot;est_rto_min&quot;: 31.5,
+ &quot;rto_target_min&quot;: 30,
+ &quot;worst_replication_lag_s&quot;: 3,
+ &quot;region_loss_simulation&quot;: {
+  &quot;services_down&quot;: [
+   &quot;feature-store&quot;,
+   &quot;prediction-api&quot;,
+   &quot;redis&quot;
+  ],
+  &quot;can_fail_over&quot;: false,
+  &quot;platform_services_down&quot;: [
+   &quot;feature-store&quot;,
+   &quot;fraud-api&quot;,
+   &quot;prediction-api&quot;,
+   &quot;ranking-api&quot;,
+   &quot;reco-batch&quot;,
+   &quot;redis&quot;,
+   &quot;training-pipeline&quot;,
+   &quot;web-checkout&quot;
+  ]
+ },
+ &quot;boundary&quot;: &quot;audit en lecture seule : la bascule éventuelle est exécutée par A5 après décision HITL&quot;,
+ &quot;headline&quot;: &quot;prediction-api : RECOVERY_NOT_READY · 5 service(s) vérifiés · bloquants [&#x27;redis&#x27;] · 3 faiblesse(s) · RTO estimé 31.5 / objectif 30 min&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 4 · t+28.6s · tool_call</div><div class="call">search_knowledge({&quot;query&quot;: &quot;prediction-api deployment risk drift error_budget latency recovery blast_radius POL-DEPLOY-GATE&quot;, &quot;k&quot;: 5})</div></div><div class="ev" data-icon="📦"><div class="h">tour 4 · t+28.7s · observation</div><div class="ok">documents : POL-DEPLOY-GATE, PM-INC-040, POL-RISK-SCORING, PM-CI-087, RB-BUDGET-01 <span class="sub">(48.6 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;results&quot;: [
+  {
+   &quot;doc_id&quot;: &quot;POL-DEPLOY-GATE&quot;,
+   &quot;type&quot;: &quot;policy&quot;,
+   &quot;title&quot;: &quot;Politique de feu vert de déploiement (deploy gate)&quot;,
+   &quot;section&quot;: &quot;Règles (appliquées dans cet ordre)&quot;,
+   &quot;categories&quot;: [
+    &quot;RELIABILITY&quot;,
+    &quot;GOVERNANCE&quot;
+   ],
+   &quot;passage&quot;: &quot;1. HOLD (déploiement déconseillé) si : budget d&#x27;erreur en PAGE, OU budget AT_RISK avec moins de 25 % de budget\n   restant, OU violation de SLO de latence probable (SLO_BREACH_LIKELY).\n2. PROCEED_WITH_GUARDRAILS (déploiement canary 5 %, plan de rollback prêt, surveillance renforcée) si : budget\n   AT…&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;PM-INC-040&quot;,
+   &quot;type&quot;: &quot;postmortem&quot;,
+   &quot;title&quot;: &quot;Postmortem INC-040 — cascade Redis → feature-store → API d&#x27;inférence&quot;,
+   &quot;section&quot;: &quot;Résumé&quot;,
+   &quot;categories&quot;: [
+    &quot;INFRA&quot;
+   ],
+   &quot;passage&quot;: &quot;Redis a atteint maxclients ; le feature store a renvoyé des timeouts ; prediction-api et fraud-api ont\nproduit des 5xx, puis web-checkout a été dégradé.&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;POL-RISK-SCORING&quot;,
+   &quot;type&quot;: &quot;policy&quot;,
+   &quot;title&quot;: &quot;Grille de niveau de risque fiabilité (A6)&quot;,
+   &quot;section&quot;: &quot;Points par signal&quot;,
+   &quot;categories&quot;: [
+    &quot;RELIABILITY&quot;,
+    &quot;GOVERNANCE&quot;
+   ],
+   &quot;passage&quot;: &quot;- PAGE (budget d&#x27;erreur) : 4\n- SLO_BREACH_LIKELY (latence) : 3\n- CASCADE_SUSPECTED lors d&#x27;une panne réelle : 3 si un service business-critical est exposé à plus de 0,5, sinon 2\n- AT_RISK (budget), DRIFT_SUSPECTED, HIGH_RECURRENCE_RISK : 2\n- STALE_INPUT_RISK (un flux de features CRITIQUE dépasse son …&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;PM-CI-087&quot;,
+   &quot;type&quot;: &quot;postmortem&quot;,
+   &quot;title&quot;: &quot;Postmortem CI-087 — modèle illisible après reconstruction de l&#x27;image&quot;,
+   &quot;section&quot;: &quot;Résumé&quot;,
+   &quot;categories&quot;: [
+    &quot;DEPENDENCY&quot;
+   ],
+   &quot;passage&quot;: &quot;Après une reconstruction d&#x27;image, prediction-api ne chargeait plus le modèle : ModuleNotFoundError sur un\nmodule privé de scikit-learn. Le modèle avait été picklé avec scikit-learn 1.0 et chargé avec 1.3.&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;RB-BUDGET-01&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Burn rate élevé du budget d&#x27;erreur&quot;,
+   &quot;section&quot;: &quot;Vérifications (lecture seule)&quot;,
+   &quot;categories&quot;: [
+    &quot;RELIABILITY&quot;
+   ],
+   &quot;passage&quot;: &quot;- Identifier les endpoints qui renvoient des 5xx et depuis quand.\n- Rapprocher le début de la consommation d&#x27;un déploiement ou d&#x27;un incident ouvert (mémoire A2).\n- Appliquer la politique POL-ERROR-BUDGET (gel des déploiements non urgents si budget restant &lt; 25 %).&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;documents : POL-DEPLOY-GATE, PM-INC-040, POL-RISK-SCORING, PM-CI-087, RB-BUDGET-01&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 5 · t+34.1s · tool_call</div><div class="call">submit_assessment({&quot;task_type&quot;: &quot;deploy_gate&quot;, &quot;service&quot;: &quot;prediction-api&quot;, &quot;risk_level&quot;: &quot;HIGH&quot;, &quot;deploy_recommendation&quot;: &quot;PROCEED_WITH_GUARDRAILS&quot;, &quot;headline&quot;: &quot;Déploiement de churn-xgb v15 sur prediction-api : risque élevé mais possible avec garde-fous.&quot;, &quot;findings&quot;: [{&quot;signal_id&quot;: &quot;A6-S01:prediction-api&quot;, &quot;status&quot;: &quot;SLO_RISK&quot;, &quot;summary&quot;: &quot;La latence p95 prévue à 299.5 ms est proche du SLO fixé à 300 ms, indiquant un risque de dépassement du SLO à court terme. (signal A6-S01:prediction-api)&quot;, &quot;runbook_id&quot;: &quot;POL-RISK-SCORING&quot;}, {&quot;signal_id&quot;: &quot;A6-S03:prediction-api&quot;, &quot;status&quot;: &quot;AT_RISK&quot;, &quot;summary&quot;: &quot;Le budget d&#x27;erreur est à 46.2 % restant avec un burn rate élevé (4.0 sur 1h), ce qui place le service en situation AT_RISK selon la politique POL-DEPLOY-GATE. (signal A6-S03:prediction-api)&quot;, &quot;runbook_id&quot;: &quot;RB-BUDGET-01&quot;}, {&quot;signal_id&quot;: &quot;A6-S02:prediction-api&quot;, &quot;status&quot;: &quot;DRIFT_SUSPECTED&quot;, &quot;summary&quot;: &quot;Un drift est suspecté sur les features &#x27;age&#x27; et &#x27;basket_amount&#x27; du modèle churn-xgb, ce qui nécessite une vigilance accrue sur la qualité des prédictions. (signal A6-S02:prediction-api)&quot;, &quot;runbook_id&quot;: &quot;POL-RISK-SCORING&quot;}, {&quot;signal_id&quot;: &quot;A6-S06:prediction-api&quot;, &quot;status&quot;: &quot;FRESH&quot;, &quot;summary&quot;: &quot;Les données d&#x27;entrée du modèle churn-xgb sont fraîches, sans flux critique en retard ni figé, ce qui est un point positif. (signal A6-S06:prediction-api)&quot;}, {&quot;signal_id&quot;: &quot;A6-S05:prediction-api&quot;, &quot;status&quot;: &quot;BLAST_RADIUS_CRITICAL&quot;, &quot;summary&quot;: &quot;La simulation de cascade en cas de déploiement montre que le service business-critical &#x27;web-checkout&#x27; est exposé à un risque élevé (0.6), ce qui augmente le niveau de risque global. (signal A6-S05:prediction-api)&quot;, &quot;runbook_id&quot;: &quot;POL-RISK-SCORING&quot;}, {&quot;signal_id&quot;: &quot;A6-S07:prediction-api&quot;, &quot;status&quot;: &quot;RECOVERY_NOT_READY&quot;, &quot;summary&quot;: &quot;L&#x27;audit de reprise révèle que la préparation à la bascule est insuffisante, notamment à cause d&#x27;une dépendance critique &#x27;redis&#x27; non prête et un RTO estimé supérieur à l&#x27;objectif. (signal A6-S07:prediction-api)&quot;, &quot;runbook_id&quot;: &quot;POL-DEPLOY-GATE&quot;}], &quot;recommended_checks&quot;: [&quot;Vérifier les endpoints renvoyant des erreurs 5xx&quot;, &quot;Surveiller la latence p95 en temps réel&quot;, &quot;Contrôler les prédictions sur labels récents pour confirmer le drift&quot;, &quot;Auditer la capacité de secours et plan de reprise&quot;, &quot;Préparer un plan de rollback et surveillance renforcée&quot;, &quot;Valider la disponibilité des dépendances critiques&quot;], &quot;audience&quot;: &quot;sre&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 5 · t+34.1s · observation</div><div class="ok">accepted, errors, hint <span class="sub">(1.1 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;accepted&quot;: false,
+ &quot;errors&quot;: [
+  &quot;recommended_checks doivent être en LECTURE SEULE (A4/A5 agissent) : [&#x27;Préparer un plan de rollback et surveillance renforcée&#x27;]&quot;
+ ],
+ &quot;hint&quot;: {
+  &quot;risk_floor&quot;: &quot;HIGH&quot;,
+  &quot;risk_reasons&quot;: [
+   &quot;A6-S01:prediction-api = 1 pt&quot;,
+   &quot;A6-S03:prediction-api = 2 pt&quot;,
+   &quot;A6-S02:prediction-api = 2 pt&quot;,
+   &quot;A6-S05:prediction-api = 1 pt&quot;,
+   &quot;A6-S07:prediction-api = 2 pt&quot;,
+   &quot;escalade : 3 signaux ≥ 2 pts&quot;
+  ],
+  &quot;deploy_floor&quot;: &quot;PROCEED_WITH_GUARDRAILS&quot;,
+  &quot;deploy_reasons&quot;: [
+   &quot;budget AT_RISK&quot;,
+   &quot;SLO_RISK sur la latence&quot;,
+   &quot;DRIFT_SUSPECTED&quot;,
+   &quot;RECOVERY_NOT_READY&quot;,
+   &quot;service business-critical exposé (&gt; 0,5) dans le rayon d&#x27;impact&quot;
+  ]
+ }
+}</pre></details></div><div class="ev" data-icon="🛡"><div class="h">tour 5 · t+34.1s · validation</div><div class="val bad">validateur : REFUSÉ</div><pre>[
+ &quot;recommended_checks doivent être en LECTURE SEULE (A4/A5 agissent) : [&#x27;Préparer un plan de rollback et surveillance renforcée&#x27;]&quot;
+]</pre></div><div class="ev" data-icon="🔧"><div class="h">tour 6 · t+41.1s · tool_call</div><div class="call">submit_assessment({&quot;task_type&quot;: &quot;deploy_gate&quot;, &quot;service&quot;: &quot;prediction-api&quot;, &quot;risk_level&quot;: &quot;HIGH&quot;, &quot;deploy_recommendation&quot;: &quot;PROCEED_WITH_GUARDRAILS&quot;, &quot;headline&quot;: &quot;Déploiement de churn-xgb v15 sur prediction-api : risque élevé mais possible avec garde-fous.&quot;, &quot;findings&quot;: [{&quot;signal_id&quot;: &quot;A6-S01:prediction-api&quot;, &quot;status&quot;: &quot;SLO_RISK&quot;, &quot;summary&quot;: &quot;La latence p95 prévue à 299.5 ms est proche du SLO fixé à 300 ms, indiquant un risque de dépassement du SLO à court terme. (signal A6-S01:prediction-api)&quot;, &quot;runbook_id&quot;: &quot;POL-RISK-SCORING&quot;}, {&quot;signal_id&quot;: &quot;A6-S03:prediction-api&quot;, &quot;status&quot;: &quot;AT_RISK&quot;, &quot;summary&quot;: &quot;Le budget d&#x27;erreur est à 46.2 % restant avec un burn rate élevé (4.0 sur 1h), ce qui place le service en situation AT_RISK selon la politique POL-DEPLOY-GATE. (signal A6-S03:prediction-api)&quot;, &quot;runbook_id&quot;: &quot;RB-BUDGET-01&quot;}, {&quot;signal_id&quot;: &quot;A6-S02:prediction-api&quot;, &quot;status&quot;: &quot;DRIFT_SUSPECTED&quot;, &quot;summary&quot;: &quot;Un drift est suspecté sur les features &#x27;age&#x27; et &#x27;basket_amount&#x27; du modèle churn-xgb, ce qui nécessite une vigilance accrue sur la qualité des prédictions. (signal A6-S02:prediction-api)&quot;, &quot;runbook_id&quot;: &quot;POL-RISK-SCORING&quot;}, {&quot;signal_id&quot;: &quot;A6-S06:prediction-api&quot;, &quot;status&quot;: &quot;FRESH&quot;, &quot;summary&quot;: &quot;Les données d&#x27;entrée du modèle churn-xgb sont fraîches, sans flux critique en retard ni figé, ce qui est un point positif. (signal A6-S06:prediction-api)&quot;}, {&quot;signal_id&quot;: &quot;A6-S05:prediction-api&quot;, &quot;status&quot;: &quot;BLAST_RADIUS_CRITICAL&quot;, &quot;summary&quot;: &quot;La simulation de cascade en cas de déploiement montre que le service business-critical &#x27;web-checkout&#x27; est exposé à un risque élevé (0.6), ce qui augmente le niveau de risque global. (signal A6-S05:prediction-api)&quot;, &quot;runbook_id&quot;: &quot;POL-RISK-SCORING&quot;}, {&quot;signal_id&quot;: &quot;A6-S07:prediction-api&quot;, &quot;status&quot;: &quot;RECOVERY_NOT_READY&quot;, &quot;summary&quot;: &quot;L&#x27;audit de reprise révèle que la préparation à la bascule est insuffisante, notamment à cause d&#x27;une dépendance critique &#x27;redis&#x27; non prête et un RTO estimé supérieur à l&#x27;objectif. (signal A6-S07:prediction-api)&quot;, &quot;runbook_id&quot;: &quot;POL-DEPLOY-GATE&quot;}], &quot;recommended_checks&quot;: [&quot;Vérifier les endpoints renvoyant des erreurs 5xx&quot;, &quot;Surveiller la latence p95 en temps réel&quot;, &quot;Contrôler les prédictions sur labels récents pour confirmer le drift&quot;, &quot;Auditer la capacité de secours et plan de reprise&quot;, &quot;Valider la disponibilité des dépendances critiques&quot;], &quot;audience&quot;: &quot;sre&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 6 · t+41.1s · observation</div><div class="ok">ASSESSMENT_READY <span class="sub">(8.9 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;accepted&quot;: true,
+ &quot;status&quot;: &quot;ASSESSMENT_READY&quot;,
+ &quot;risk_level&quot;: &quot;HIGH&quot;,
+ &quot;deploy_recommendation&quot;: &quot;PROCEED_WITH_GUARDRAILS&quot;,
+ &quot;report_id&quot;: &quot;A6_prediction-api_deploy_gate&quot;
+}</pre></details></div><div class="ev" data-icon="🛡"><div class="h">tour 6 · t+41.1s · validation</div><div class="val ok">validateur : ACCEPTÉ</div></div><div class="ev" data-icon="✅"><div class="h">tour 6 · t+41.1s · final</div><div class="val ok">fin de l'épisode : ASSESSMENT_READY</div></div></div>
+<footer>Données SYNTHÉTIQUES · aucun outil n'a modifié la production (lecture seule) · trace JSON à côté de ce fichier.</footer>
+</main></body></html>

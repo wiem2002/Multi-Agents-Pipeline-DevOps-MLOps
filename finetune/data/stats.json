@@ -1,0 +1,14 @@
+{
+ "agent": "A6",
+ "generation": {
+  "generated": 240,
+  "kept": 240,
+  "rejected_wrong": 0,
+  "paraphrase_kept": 107
+ },
+ "train": 216,
+ "val": 24,
+ "turns_per_example_mean": 4.8,
+ "repair_examples": 36,
+ "paraphrase_examples": 107
+}

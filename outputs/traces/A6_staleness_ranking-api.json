@@ -1,0 +1,554 @@
+{
+ "agent": "A6 · Reliability & Drift Sentinel",
+ "task": "Le tableau de bord de ranking-api est tout vert. Tout va vraiment bien ?",
+ "brain": "expert A6 (procédure d'astreinte fiabilité)",
+ "meta": {
+  "status": "ASSESSMENT_READY",
+  "accepted": true,
+  "agent_id": "A6",
+  "ideas": {
+   "list_services": "S01",
+   "get_service_profile": "S03",
+   "forecast_latency": "S01",
+   "get_error_budget": "S01",
+   "check_drift": "S02",
+   "check_data_freshness": "B02",
+   "get_recent_incidents": "B01",
+   "estimate_recurrence": "B01",
+   "simulate_cascade": "S03",
+   "assess_recovery_readiness": "B03",
+   "get_assessment_history": "mémoire",
+   "search_knowledge": "RAG",
+   "submit_assessment": "S01"
+  }
+ },
+ "events": [
+  {
+   "t": 0.004,
+   "kind": "thought",
+   "step": 1,
+   "text": "Pour ce bilan, je lis le profil de ranking-api : criticité, modèle servi, dépendances.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.005,
+   "kind": "tool_call",
+   "step": 1,
+   "name": "get_service_profile",
+   "args": {
+    "service": "ranking-api"
+   },
+   "id": "call_8ad3adc33e27"
+  },
+  {
+   "t": 0.007,
+   "kind": "observation",
+   "step": 1,
+   "name": "get_service_profile",
+   "ok": true,
+   "latency_ms": 0.0,
+   "summary": "ranking-api (medium, online) · modèle ranking-lambdamart · amont ['feature-store'] · aval []",
+   "result": {
+    "service": "ranking-api",
+    "criticality": "medium",
+    "tier": "online",
+    "owner": "team-search",
+    "model": "ranking-lambdamart",
+    "latency_slo_p95_ms": 300,
+    "availability_slo": 0.999,
+    "depends_on": [
+     "feature-store"
+    ],
+    "used_by": [],
+    "headline": "ranking-api (medium, online) · modèle ranking-lambdamart · amont ['feature-store'] · aval []"
+   }
+  },
+  {
+   "t": 0.007,
+   "kind": "thought",
+   "step": 2,
+   "text": "Je lance en parallèle les mesures : prévision de latence, budget d'erreur, drift et fraîcheur des données du modèle, incidents récents et évaluations passées.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.007,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "forecast_latency",
+   "args": {
+    "service": "ranking-api"
+   },
+   "id": "call_f4e8805d34c5"
+  },
+  {
+   "t": 0.01,
+   "kind": "observation",
+   "step": 2,
+   "name": "forecast_latency",
+   "ok": true,
+   "latency_ms": 1.4,
+   "summary": "ranking-api p95 175.1 ms → 165.2 ms à +15 min (SLO 300) · OLS → OK",
+   "result": {
+    "signal_id": "A6-S01:ranking-api",
+    "kind": "latency",
+    "service": "ranking-api",
+    "status": "OK",
+    "current_p95_ms": 175.1,
+    "forecast_p95_ms": 165.2,
+    "forecast_upper95_ms": 177.9,
+    "slo_p95_ms": 300,
+    "horizon_min": 15,
+    "decision_model": "OLS",
+    "backtest_mae_ms": 5.6,
+    "headline": "ranking-api p95 175.1 ms → 165.2 ms à +15 min (SLO 300) · OLS → OK"
+   }
+  },
+  {
+   "t": 0.01,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_error_budget",
+   "args": {
+    "service": "ranking-api"
+   },
+   "id": "call_224b9017daee"
+  },
+  {
+   "t": 0.011,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_error_budget",
+   "ok": true,
+   "latency_ms": 0.0,
+   "summary": "ranking-api burn 1 h 0.5 · budget restant 65.4 % → OK",
+   "result": {
+    "signal_id": "A6-S03:ranking-api",
+    "kind": "error_budget",
+    "service": "ranking-api",
+    "status": "OK",
+    "slo": 0.999,
+    "burn_rate_5m": 0.33,
+    "burn_rate_1h": 0.5,
+    "budget_consumed_pct": 34.6,
+    "budget_remaining_pct": 65.4,
+    "hours_to_exhaustion_if_constant": 941.5,
+    "headline": "ranking-api burn 1 h 0.5 · budget restant 65.4 % → OK"
+   }
+  },
+  {
+   "t": 0.011,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "check_drift",
+   "args": {
+    "service": "ranking-api"
+   },
+   "id": "call_983ab5cfbc4c"
+  },
+  {
+   "t": 2.88,
+   "kind": "observation",
+   "step": 2,
+   "name": "check_drift",
+   "ok": true,
+   "latency_ms": 2868.1,
+   "summary": "ranking-lambdamart : STABLE (PSI : STABLE, AUC RF 0.506)",
+   "result": {
+    "signal_id": "A6-S02:ranking-api",
+    "kind": "drift",
+    "service": "ranking-api",
+    "status": "STABLE",
+    "model": "ranking-lambdamart",
+    "drifted_features": [],
+    "features": [
+     {
+      "feature": "basket_amount",
+      "psi": 0.006,
+      "w1_norm": 0.018,
+      "status": "STABLE"
+     },
+     {
+      "feature": "age",
+      "psi": 0.005,
+      "w1_norm": 0.028,
+      "status": "STABLE"
+     },
+     {
+      "feature": "sessions_7d",
+      "psi": 0.005,
+      "w1_norm": 0.052,
+      "status": "STABLE"
+     }
+    ],
+    "classifier_auc": 0.506,
+    "top_features_classifier": [
+     "sessions_7d",
+     "age"
+    ],
+    "detected_by": [],
+    "caveat": "data drift ≠ baisse de performance prouvée : confirmer sur labels récents",
+    "headline": "ranking-lambdamart : STABLE (PSI : STABLE, AUC RF 0.506)"
+   }
+  },
+  {
+   "t": 2.88,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "check_data_freshness",
+   "args": {
+    "service": "ranking-api"
+   },
+   "id": "call_fdcb8b358c61"
+  },
+  {
+   "t": 2.882,
+   "kind": "observation",
+   "step": 2,
+   "name": "check_data_freshness",
+   "ok": true,
+   "latency_ms": 1.0,
+   "summary": "ranking-api : STALE_INPUT_RISK · pire flux item_popularity_1h à 6.31× son contrat · features figées ['popularity_1h', 'ctr_24h']",
+   "result": {
+    "signal_id": "A6-S06:ranking-api",
+    "kind": "freshness",
+    "service": "ranking-api",
+    "status": "STALE_INPUT_RISK",
+    "model": "ranking-lambdamart",
+    "feeds": [
+     {
+      "feed": "item_popularity_1h",
+      "critical": true,
+      "age_min": 568,
+      "contract_min": 90,
+      "age_over_contract": 6.31,
+      "status": "STALE",
+      "frozen_features": [
+       "popularity_1h",
+       "ctr_24h"
+      ]
+     },
+     {
+      "feed": "inventory_snapshot",
+      "critical": true,
+      "age_min": 17,
+      "contract_min": 60,
+      "age_over_contract": 0.28,
+      "status": "FRESH",
+      "frozen_features": []
+     },
+     {
+      "feed": "user_embeddings_daily",
+      "critical": false,
+      "age_min": 283,
+      "contract_min": 1500,
+      "age_over_contract": 0.19,
+      "status": "FRESH",
+      "frozen_features": []
+     }
+    ],
+    "stale_critical_feeds": [
+     "item_popularity_1h"
+    ],
+    "stale_noncritical_feeds": [],
+    "aging_critical_feeds": [],
+    "frozen_features": [
+     "popularity_1h",
+     "ctr_24h"
+    ],
+    "worst_feed": "item_popularity_1h",
+    "worst_age_over_contract": 6.31,
+    "caveat": "fraîcheur ≠ drift ≠ baisse de performance : à vérifier sur les prédictions récentes",
+    "interplay_with_drift": "le drift paraît STABLE alors que des features sont figées : stabilité trompeuse, pas une bonne nouvelle",
+    "headline": "ranking-api : STALE_INPUT_RISK · pire flux item_popularity_1h à 6.31× son contrat · features figées ['popularity_1h', 'ctr_24h']"
+   }
+  },
+  {
+   "t": 2.882,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_recent_incidents",
+   "args": {
+    "service": "ranking-api",
+    "days": 30
+   },
+   "id": "call_397646f2efde"
+  },
+  {
+   "t": 2.883,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_recent_incidents",
+   "ok": true,
+   "latency_ms": 1.0,
+   "summary": "1 incident(s) en 30 j : {'DATA': 1}",
+   "result": {
+    "service": "ranking-api",
+    "days": 30,
+    "incidents": [
+     {
+      "id": "INC-503",
+      "date": "2026-09-27",
+      "service": "ranking-api",
+      "category": "DATA"
+     }
+    ],
+    "by_category": {
+     "DATA": 1
+    },
+    "headline": "1 incident(s) en 30 j : {'DATA': 1}"
+   }
+  },
+  {
+   "t": 2.883,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_assessment_history",
+   "args": {
+    "service": "ranking-api"
+   },
+   "id": "call_e81a1f4ba3a1"
+  },
+  {
+   "t": 2.891,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_assessment_history",
+   "ok": true,
+   "latency_ms": 6.3,
+   "summary": "aucune évaluation antérieure de ranking-api en mémoire",
+   "result": {
+    "service": "ranking-api",
+    "assessments": [],
+    "headline": "aucune évaluation antérieure de ranking-api en mémoire"
+   }
+  },
+  {
+   "t": 2.892,
+   "kind": "thought",
+   "step": 3,
+   "text": "J'estime le risque de récurrence, le rayon d'impact si le service tombait.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 2.892,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "estimate_recurrence",
+   "args": {
+    "service": "ranking-api",
+    "category": "DATA"
+   },
+   "id": "call_f4f915f0c212"
+  },
+  {
+   "t": 2.893,
+   "kind": "observation",
+   "step": 3,
+   "name": "estimate_recurrence",
+   "ok": true,
+   "latency_ms": 1.5,
+   "summary": "ranking-api/DATA : 1 en 30 j → P(7 j) = 0.208 → LOW_EVIDENCE",
+   "result": {
+    "signal_id": "A6-S04:ranking-api",
+    "kind": "recurrence",
+    "service": "ranking-api",
+    "status": "LOW_EVIDENCE",
+    "category": "DATA",
+    "similar_last_30d": 1,
+    "source_incidents": [
+     "INC-503"
+    ],
+    "risk_7d": 0.208,
+    "lambda_per_day": 0.0333,
+    "backtest_brier": 0.169,
+    "backtest_brier_baseline": 0.137,
+    "warnings": [],
+    "headline": "ranking-api/DATA : 1 en 30 j → P(7 j) = 0.208 → LOW_EVIDENCE"
+   }
+  },
+  {
+   "t": 2.894,
+   "kind": "thought",
+   "step": 4,
+   "text": "1 signal(aux) en alerte : je récupère les runbooks correspondants et la politique applicable.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 2.894,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "search_knowledge",
+   "args": {
+    "query": "données périmées features figées contrat de fraîcheur",
+    "k": 2,
+    "doc_type": "runbook"
+   },
+   "id": "call_621daa764d99"
+  },
+  {
+   "t": 2.902,
+   "kind": "observation",
+   "step": 4,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 7.1,
+   "summary": "documents : RB-FRESH-01, RB-DATA-01",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-FRESH-01",
+      "type": "runbook",
+      "title": "Données périmées ou figées en entrée d'un modèle (staleness)",
+      "section": "Symptômes",
+      "categories": [
+       "RELIABILITY",
+       "DATA"
+      ],
+      "passage": "Le service répond normalement (latence et budget d'erreur verts) mais un flux de features dépasse son contrat de\nfraîcheur (âge maximal), ou les mêmes valeurs sont servies en boucle (features figées). Le contrôle de drift peut\nparaître STABLE précisément parce que les valeurs ne bougent plus : stabi…"
+     },
+     {
+      "doc_id": "RB-DATA-01",
+      "type": "runbook",
+      "title": "Valeurs manquantes (NaN) après l'arrivée d'une nouvelle source de données",
+      "section": "Remédiation (à planifier par A4, approbation humaine)",
+      "categories": [
+       "DATA"
+      ],
+      "passage": "Contrat de données + étape d'imputation ; rejet du lot non conforme."
+     }
+    ],
+    "headline": "documents : RB-FRESH-01, RB-DATA-01"
+   }
+  },
+  {
+   "t": 2.902,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "search_knowledge",
+   "args": {
+    "query": "grille de niveau de risque fiabilité points par signal",
+    "k": 1,
+    "doc_type": "policy"
+   },
+   "id": "call_6581c4d0535f"
+  },
+  {
+   "t": 2.909,
+   "kind": "observation",
+   "step": 4,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 5.4,
+   "summary": "documents : POL-RISK-SCORING",
+   "result": {
+    "results": [
+     {
+      "doc_id": "POL-RISK-SCORING",
+      "type": "policy",
+      "title": "Grille de niveau de risque fiabilité (A6)",
+      "section": "Niveau",
+      "categories": [
+       "RELIABILITY",
+       "GOVERNANCE"
+      ],
+      "passage": "Niveau = maximum des points : 4 → CRITICAL, 3 → HIGH, 2 → MEDIUM, 0-1 → LOW.\nEscalade : si au moins trois signaux valent 2 points ou plus, le niveau monte d'un cran (plafond CRITICAL)."
+     }
+    ],
+    "headline": "documents : POL-RISK-SCORING"
+   }
+  },
+  {
+   "t": 2.909,
+   "kind": "thought",
+   "step": 5,
+   "text": "Niveau calculé selon POL-RISK-SCORING : MEDIUM (A6-S06:ranking-api = 2 pt).",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 2.909,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "submit_assessment",
+   "args": {
+    "task_type": "health_check",
+    "service": "ranking-api",
+    "risk_level": "MEDIUM",
+    "deploy_recommendation": null,
+    "headline": "ranking-api : risque MEDIUM, 1 signal(aux) en alerte (freshness)",
+    "findings": [
+     {
+      "signal_id": "A6-S06:ranking-api",
+      "status": "STALE_INPUT_RISK",
+      "summary": "modèle ranking-lambdamart : flux item_popularity_1h à 6.31 fois son âge maximal, features figées popularity_1h, ctr_24h; le drift paraît stable parce que les valeurs sont figées",
+      "runbook_id": "RB-FRESH-01"
+     },
+     {
+      "signal_id": "A6-S01:ranking-api",
+      "status": "OK",
+      "summary": "p95 actuelle 175.1 ms, prévue 165.2 ms à +15 min pour un SLO de 300 ms (modèle retenu : OLS)",
+      "runbook_id": null
+     },
+     {
+      "signal_id": "A6-S03:ranking-api",
+      "status": "OK",
+      "summary": "burn rate 1 h 0.5 et 5 min 0.33, budget restant 65.4 %",
+      "runbook_id": null
+     },
+     {
+      "signal_id": "A6-S02:ranking-api",
+      "status": "STABLE",
+      "summary": "modèle ranking-lambdamart : aucune feature au-dessus des seuils PSI ; AUC du classifieur référence/production 0.506",
+      "runbook_id": null
+     },
+     {
+      "signal_id": "A6-S04:ranking-api",
+      "status": "LOW_EVIDENCE",
+      "summary": "1 incident(s) DATA en 30 j, probabilité de récurrence à 7 j 0.208",
+      "runbook_id": null
+     }
+    ],
+    "recommended_checks": [
+     "lire l'horodatage de la dernière exécution du job amont et ses logs, sans le relancer"
+    ],
+    "audience": "sre"
+   },
+   "id": "call_df5211d35b5c"
+  },
+  {
+   "t": 2.909,
+   "kind": "observation",
+   "step": 5,
+   "name": "submit_assessment",
+   "ok": true,
+   "latency_ms": 0.0,
+   "summary": "ASSESSMENT_READY",
+   "result": {
+    "accepted": true,
+    "status": "ASSESSMENT_READY",
+    "risk_level": "MEDIUM",
+    "deploy_recommendation": null,
+    "report_id": "A6_ranking-api_health_check"
+   }
+  },
+  {
+   "t": 2.909,
+   "kind": "validation",
+   "step": 5,
+   "accepted": true
+  },
+  {
+   "t": 2.909,
+   "kind": "final",
+   "step": 5,
+   "status": "ASSESSMENT_READY"
+  }
+ ],
+ "artifacts": [],
+ "duration_s": 2.91,
+ "report_md": "# Évaluation de fiabilité — ranking-api (health_check)\n**Niveau de risque :** MEDIUM\n**Plancher calculé par la politique :** MEDIUM\n\n**Synthèse.** ranking-api : risque MEDIUM, 1 signal(aux) en alerte (freshness)\n\n## Constats (signaux calculés par les modèles A6)\n- **A6-S06:ranking-api** · `STALE_INPUT_RISK` — modèle ranking-lambdamart : flux item_popularity_1h à 6.31 fois son âge maximal, features figées popularity_1h, ctr_24h; le drift paraît stable parce que les valeurs sont figées → runbook RB-FRESH-01\n- **A6-S01:ranking-api** · `OK` — p95 actuelle 175.1 ms, prévue 165.2 ms à +15 min pour un SLO de 300 ms (modèle retenu : OLS)\n- **A6-S03:ranking-api** · `OK` — burn rate 1 h 0.5 et 5 min 0.33, budget restant 65.4 %\n- **A6-S02:ranking-api** · `STABLE` — modèle ranking-lambdamart : aucune feature au-dessus des seuils PSI ; AUC du classifieur référence/production 0.506\n- **A6-S04:ranking-api** · `LOW_EVIDENCE` — 1 incident(s) DATA en 30 j, probabilité de récurrence à 7 j 0.208\n\n## Vérifications recommandées (lecture seule)\n- lire l'horodatage de la dernière exécution du job amont et ses logs, sans le relancer\n\n## Limites\n- Données de démonstration synthétiques ; prévisions = estimations, pas des certitudes\n- A6 n'exécute aucune action : décision par l'orchestrateur, A4 et la politique HITL"
+}
