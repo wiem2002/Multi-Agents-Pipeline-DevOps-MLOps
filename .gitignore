@@ -1,1 +1,7 @@
 .venv/
+
+# Fichiers locaux et generes
+frontend/node_modules/
+frontend/dist/
+LISEZ-MOI.md
+INTEGRATION_A2_A6.md
