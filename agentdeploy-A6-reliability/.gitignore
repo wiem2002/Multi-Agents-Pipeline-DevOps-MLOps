@@ -1,0 +1,38 @@
+# environnement Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# SECRETS :
+.env
+
+# gros fichiers produits par le fine-tuning
+outputs/lora*/
+outputs/*_ckpt/
+outputs/merged/
+outputs/tiny-qwen2/
+*.gguf
+*.safetensors
+*.zip
+
+# journal d'audit local
+outputs/audit/
+
+# mémoire longue durée locale (diagnostics en attente, incidents validés, historique A6) : propre à chaque poste
+memory/
+
+# Résultats temporaires et sauvegardes
+outputs_sauvegarde/
+outputs/**/*.log
+
+# Autres fichiers secrets
+.env.*
+!.env.example
+
+# Poids de modèles ML
+*.pt
+*.pth
+*.ckpt
