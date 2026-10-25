@@ -1,0 +1,3656 @@
+{
+ "INC-042": [
+  {
+   "id": "LOG-001",
+   "message": "INFO request_id=94886 POST /predict received"
+  },
+  {
+   "id": "LOG-002",
+   "message": "DEBUG cache miss key=user:3013"
+  },
+  {
+   "id": "LOG-003",
+   "message": "INFO feature-store fetch key=user:3013 latency_ms=9"
+  },
+  {
+   "id": "LOG-004",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=116"
+  },
+  {
+   "id": "LOG-005",
+   "message": "INFO request_id=94886 POST /predict status=200 latency_ms=120"
+  },
+  {
+   "id": "LOG-006",
+   "message": "INFO request_id=35362 POST /predict received"
+  },
+  {
+   "id": "LOG-007",
+   "message": "DEBUG cache miss key=user:2410"
+  },
+  {
+   "id": "LOG-008",
+   "message": "INFO feature-store fetch key=user:2410 latency_ms=8"
+  },
+  {
+   "id": "LOG-009",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=77"
+  },
+  {
+   "id": "LOG-010",
+   "message": "INFO request_id=35362 POST /predict status=200 latency_ms=81"
+  },
+  {
+   "id": "LOG-011",
+   "message": "INFO request_id=32779 POST /predict received"
+  },
+  {
+   "id": "LOG-012",
+   "message": "DEBUG cache hit key=user:4210"
+  },
+  {
+   "id": "LOG-013",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=35"
+  },
+  {
+   "id": "LOG-014",
+   "message": "INFO request_id=32779 POST /predict status=200 latency_ms=39"
+  },
+  {
+   "id": "LOG-015",
+   "message": "INFO request_id=82954 POST /predict received"
+  },
+  {
+   "id": "LOG-016",
+   "message": "DEBUG cache miss key=user:2165"
+  },
+  {
+   "id": "LOG-017",
+   "message": "INFO feature-store fetch key=user:2165 latency_ms=3"
+  },
+  {
+   "id": "LOG-018",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=36"
+  },
+  {
+   "id": "LOG-019",
+   "message": "INFO request_id=82954 POST /predict status=200 latency_ms=40"
+  },
+  {
+   "id": "LOG-020",
+   "message": "INFO GET /health status=200 latency_ms=1"
+  },
+  {
+   "id": "LOG-021",
+   "message": "INFO request_id=30146 POST /predict received"
+  },
+  {
+   "id": "LOG-022",
+   "message": "DEBUG cache miss key=user:2643"
+  },
+  {
+   "id": "LOG-023",
+   "message": "INFO feature-store fetch key=user:2643 latency_ms=22"
+  },
+  {
+   "id": "LOG-024",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=96"
+  },
+  {
+   "id": "LOG-025",
+   "message": "INFO request_id=30146 POST /predict status=200 latency_ms=100"
+  },
+  {
+   "id": "LOG-026",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-027",
+   "message": "INFO request_id=56934 POST /predict received"
+  },
+  {
+   "id": "LOG-028",
+   "message": "DEBUG cache hit key=user:598"
+  },
+  {
+   "id": "LOG-029",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=120"
+  },
+  {
+   "id": "LOG-030",
+   "message": "INFO request_id=56934 POST /predict status=200 latency_ms=124"
+  },
+  {
+   "id": "LOG-031",
+   "message": "INFO GET /health status=200 latency_ms=2"
+  },
+  {
+   "id": "LOG-032",
+   "message": "INFO request_id=64516 POST /predict received"
+  },
+  {
+   "id": "LOG-033",
+   "message": "DEBUG cache hit key=user:4449"
+  },
+  {
+   "id": "LOG-034",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=88"
+  },
+  {
+   "id": "LOG-035",
+   "message": "INFO request_id=64516 POST /predict status=200 latency_ms=92"
+  },
+  {
+   "id": "LOG-036",
+   "message": "INFO request_id=37964 POST /predict received"
+  },
+  {
+   "id": "LOG-037",
+   "message": "DEBUG cache hit key=user:2719"
+  },
+  {
+   "id": "LOG-038",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=62"
+  },
+  {
+   "id": "LOG-039",
+   "message": "INFO request_id=37964 POST /predict status=200 latency_ms=66"
+  },
+  {
+   "id": "LOG-040",
+   "message": "INFO Starting gunicorn worker pid=1144"
+  },
+  {
+   "id": "LOG-041",
+   "message": "INFO model=churn-xgb version=14 loaded features=34"
+  },
+  {
+   "id": "LOG-042",
+   "message": "INFO worker pid=1144 ready"
+  },
+  {
+   "id": "LOG-043",
+   "message": "INFO request_id=25036 POST /predict received"
+  },
+  {
+   "id": "LOG-044",
+   "message": "DEBUG cache miss key=user:2835"
+  },
+  {
+   "id": "LOG-045",
+   "message": "INFO feature-store fetch key=user:2835 latency_ms=22"
+  },
+  {
+   "id": "LOG-046",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=77"
+  },
+  {
+   "id": "LOG-047",
+   "message": "INFO request_id=25036 POST /predict status=200 latency_ms=81"
+  },
+  {
+   "id": "LOG-048",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-049",
+   "message": "INFO request_id=24860 POST /predict received"
+  },
+  {
+   "id": "LOG-050",
+   "message": "DEBUG cache hit key=user:3162"
+  },
+  {
+   "id": "LOG-051",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=52"
+  },
+  {
+   "id": "LOG-052",
+   "message": "INFO request_id=24860 POST /predict status=200 latency_ms=56"
+  },
+  {
+   "id": "LOG-053",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-054",
+   "message": "INFO GET /health status=200 latency_ms=2"
+  },
+  {
+   "id": "LOG-055",
+   "message": "INFO batch scored n=135 duration_ms=750"
+  },
+  {
+   "id": "LOG-056",
+   "message": "INFO request_id=79888 POST /predict received"
+  },
+  {
+   "id": "LOG-057",
+   "message": "DEBUG cache miss key=user:61"
+  },
+  {
+   "id": "LOG-058",
+   "message": "INFO feature-store fetch key=user:61 latency_ms=27"
+  },
+  {
+   "id": "LOG-059",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=100"
+  },
+  {
+   "id": "LOG-060",
+   "message": "INFO request_id=79888 POST /predict status=200 latency_ms=104"
+  },
+  {
+   "id": "LOG-061",
+   "message": "INFO request_id=37941 POST /predict received"
+  },
+  {
+   "id": "LOG-062",
+   "message": "DEBUG cache hit key=user:3476"
+  },
+  {
+   "id": "LOG-063",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=126"
+  },
+  {
+   "id": "LOG-064",
+   "message": "INFO request_id=37941 POST /predict status=200 latency_ms=130"
+  },
+  {
+   "id": "LOG-065",
+   "message": "INFO request_id=67047 POST /predict received"
+  },
+  {
+   "id": "LOG-066",
+   "message": "DEBUG cache hit key=user:591"
+  },
+  {
+   "id": "LOG-067",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=115"
+  },
+  {
+   "id": "LOG-068",
+   "message": "INFO request_id=67047 POST /predict status=200 latency_ms=119"
+  },
+  {
+   "id": "LOG-069",
+   "message": "INFO request_id=53478 POST /predict received"
+  },
+  {
+   "id": "LOG-070",
+   "message": "DEBUG cache hit key=user:311"
+  },
+  {
+   "id": "LOG-071",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=31"
+  },
+  {
+   "id": "LOG-072",
+   "message": "INFO request_id=53478 POST /predict status=200 latency_ms=35"
+  },
+  {
+   "id": "LOG-073",
+   "message": "INFO request_id=43018 POST /predict received"
+  },
+  {
+   "id": "LOG-074",
+   "message": "DEBUG cache hit key=user:4572"
+  },
+  {
+   "id": "LOG-075",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=29"
+  },
+  {
+   "id": "LOG-076",
+   "message": "INFO request_id=43018 POST /predict status=200 latency_ms=33"
+  },
+  {
+   "id": "LOG-077",
+   "message": "INFO request_id=43901 POST /predict received"
+  },
+  {
+   "id": "LOG-078",
+   "message": "DEBUG cache hit key=user:3340"
+  },
+  {
+   "id": "LOG-079",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=69"
+  },
+  {
+   "id": "LOG-080",
+   "message": "INFO request_id=43901 POST /predict status=200 latency_ms=73"
+  },
+  {
+   "id": "LOG-081",
+   "message": "INFO request_id=51471 POST /predict received"
+  },
+  {
+   "id": "LOG-082",
+   "message": "DEBUG cache hit key=user:139"
+  },
+  {
+   "id": "LOG-083",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=69"
+  },
+  {
+   "id": "LOG-084",
+   "message": "INFO request_id=51471 POST /predict status=200 latency_ms=73"
+  },
+  {
+   "id": "LOG-085",
+   "message": "INFO GET /health status=200 latency_ms=1"
+  },
+  {
+   "id": "LOG-086",
+   "message": "INFO request_id=19514 POST /predict received"
+  },
+  {
+   "id": "LOG-087",
+   "message": "DEBUG cache hit key=user:2931"
+  },
+  {
+   "id": "LOG-088",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=138"
+  },
+  {
+   "id": "LOG-089",
+   "message": "WARNING slow request request_id=19514 latency_ms=789"
+  },
+  {
+   "id": "LOG-090",
+   "message": "INFO request_id=19514 POST /predict status=200 latency_ms=142"
+  },
+  {
+   "id": "LOG-091",
+   "message": "INFO request_id=49498 POST /predict received"
+  },
+  {
+   "id": "LOG-092",
+   "message": "DEBUG cache miss key=user:4969"
+  },
+  {
+   "id": "LOG-093",
+   "message": "INFO feature-store fetch key=user:4969 latency_ms=15"
+  },
+  {
+   "id": "LOG-094",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=31"
+  },
+  {
+   "id": "LOG-095",
+   "message": "INFO request_id=49498 POST /predict status=200 latency_ms=35"
+  },
+  {
+   "id": "LOG-096",
+   "message": "INFO request_id=61788 POST /predict received"
+  },
+  {
+   "id": "LOG-097",
+   "message": "DEBUG cache hit key=user:253"
+  },
+  {
+   "id": "LOG-098",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=80"
+  },
+  {
+   "id": "LOG-099",
+   "message": "INFO request_id=61788 POST /predict status=200 latency_ms=84"
+  },
+  {
+   "id": "LOG-100",
+   "message": "INFO batch scored n=123 duration_ms=505"
+  },
+  {
+   "id": "LOG-101",
+   "message": "INFO request_id=98773 POST /predict received"
+  },
+  {
+   "id": "LOG-102",
+   "message": "DEBUG cache hit key=user:3057"
+  },
+  {
+   "id": "LOG-103",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=21"
+  },
+  {
+   "id": "LOG-104",
+   "message": "INFO request_id=98773 POST /predict status=200 latency_ms=25"
+  },
+  {
+   "id": "LOG-105",
+   "message": "INFO request_id=26152 POST /predict received"
+  },
+  {
+   "id": "LOG-106",
+   "message": "DEBUG cache hit key=user:343"
+  },
+  {
+   "id": "LOG-107",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=20"
+  },
+  {
+   "id": "LOG-108",
+   "message": "INFO request_id=26152 POST /predict status=200 latency_ms=24"
+  },
+  {
+   "id": "LOG-109",
+   "message": "INFO request_id=81765 POST /predict received"
+  },
+  {
+   "id": "LOG-110",
+   "message": "DEBUG cache miss key=user:698"
+  },
+  {
+   "id": "LOG-111",
+   "message": "INFO feature-store fetch key=user:698 latency_ms=26"
+  },
+  {
+   "id": "LOG-112",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=59"
+  },
+  {
+   "id": "LOG-113",
+   "message": "INFO request_id=81765 POST /predict status=200 latency_ms=63"
+  },
+  {
+   "id": "LOG-114",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-115",
+   "message": "INFO request_id=28671 POST /predict received"
+  },
+  {
+   "id": "LOG-116",
+   "message": "DEBUG cache miss key=user:1319"
+  },
+  {
+   "id": "LOG-117",
+   "message": "INFO feature-store fetch key=user:1319 latency_ms=9"
+  },
+  {
+   "id": "LOG-118",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=43"
+  },
+  {
+   "id": "LOG-119",
+   "message": "INFO request_id=28671 POST /predict status=200 latency_ms=47"
+  },
+  {
+   "id": "LOG-120",
+   "message": "INFO GET /health status=200 latency_ms=1"
+  },
+  {
+   "id": "LOG-121",
+   "message": "INFO Starting gunicorn worker pid=4411"
+  },
+  {
+   "id": "LOG-122",
+   "message": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+  },
+  {
+   "id": "LOG-123",
+   "message": "INFO Starting gunicorn worker pid=4412"
+  },
+  {
+   "id": "LOG-124",
+   "message": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+  },
+  {
+   "id": "LOG-125",
+   "message": "ERROR request_id=55120 POST /predict status=503 upstream worker unavailable"
+  },
+  {
+   "id": "LOG-126",
+   "message": "INFO request_id=81939 POST /predict received"
+  },
+  {
+   "id": "LOG-127",
+   "message": "ERROR request_id=55121 POST /predict status=503 upstream worker unavailable"
+  },
+  {
+   "id": "LOG-128",
+   "message": "DEBUG cache hit key=user:3779"
+  },
+  {
+   "id": "LOG-129",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=102"
+  },
+  {
+   "id": "LOG-130",
+   "message": "INFO request_id=81939 POST /predict status=200 latency_ms=106"
+  },
+  {
+   "id": "LOG-131",
+   "message": "INFO request_id=18829 POST /predict received"
+  },
+  {
+   "id": "LOG-132",
+   "message": "DEBUG cache hit key=user:2054"
+  },
+  {
+   "id": "LOG-133",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=32"
+  },
+  {
+   "id": "LOG-134",
+   "message": "INFO request_id=18829 POST /predict status=200 latency_ms=36"
+  },
+  {
+   "id": "LOG-135",
+   "message": "INFO request_id=53365 POST /predict received"
+  },
+  {
+   "id": "LOG-136",
+   "message": "DEBUG cache hit key=user:2926"
+  },
+  {
+   "id": "LOG-137",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=36"
+  },
+  {
+   "id": "LOG-138",
+   "message": "INFO request_id=53365 POST /predict status=200 latency_ms=40"
+  },
+  {
+   "id": "LOG-139",
+   "message": "INFO request_id=47373 POST /predict received"
+  },
+  {
+   "id": "LOG-140",
+   "message": "DEBUG cache hit key=user:572"
+  },
+  {
+   "id": "LOG-141",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=135"
+  },
+  {
+   "id": "LOG-142",
+   "message": "WARNING slow request request_id=47373 latency_ms=603"
+  },
+  {
+   "id": "LOG-143",
+   "message": "INFO request_id=47373 POST /predict status=200 latency_ms=139"
+  },
+  {
+   "id": "LOG-144",
+   "message": "INFO request_id=90785 POST /predict received"
+  },
+  {
+   "id": "LOG-145",
+   "message": "DEBUG cache hit key=user:2505"
+  },
+  {
+   "id": "LOG-146",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=108"
+  },
+  {
+   "id": "LOG-147",
+   "message": "INFO request_id=90785 POST /predict status=200 latency_ms=112"
+  },
+  {
+   "id": "LOG-148",
+   "message": "INFO request_id=57774 POST /predict received"
+  },
+  {
+   "id": "LOG-149",
+   "message": "DEBUG cache hit key=user:2592"
+  },
+  {
+   "id": "LOG-150",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=74"
+  },
+  {
+   "id": "LOG-151",
+   "message": "INFO Starting gunicorn worker pid=4413"
+  },
+  {
+   "id": "LOG-152",
+   "message": "INFO Starting gunicorn worker pid=4414"
+  },
+  {
+   "id": "LOG-153",
+   "message": "INFO request_id=57774 POST /predict status=200 latency_ms=78"
+  },
+  {
+   "id": "LOG-154",
+   "message": "INFO GET /health status=200 latency_ms=2"
+  },
+  {
+   "id": "LOG-155",
+   "message": "INFO request_id=99073 POST /predict received"
+  },
+  {
+   "id": "LOG-156",
+   "message": "DEBUG cache hit key=user:2717"
+  },
+  {
+   "id": "LOG-157",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=132"
+  },
+  {
+   "id": "LOG-158",
+   "message": "WARNING slow request request_id=99073 latency_ms=828"
+  },
+  {
+   "id": "LOG-159",
+   "message": "INFO request_id=99073 POST /predict status=200 latency_ms=136"
+  },
+  {
+   "id": "LOG-160",
+   "message": "INFO request_id=50038 POST /predict received"
+  },
+  {
+   "id": "LOG-161",
+   "message": "DEBUG cache miss key=user:3990"
+  },
+  {
+   "id": "LOG-162",
+   "message": "INFO feature-store fetch key=user:3990 latency_ms=5"
+  },
+  {
+   "id": "LOG-163",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=90"
+  },
+  {
+   "id": "LOG-164",
+   "message": "INFO request_id=50038 POST /predict status=200 latency_ms=94"
+  },
+  {
+   "id": "LOG-165",
+   "message": "INFO request_id=46780 POST /predict received"
+  },
+  {
+   "id": "LOG-166",
+   "message": "DEBUG cache hit key=user:1147"
+  },
+  {
+   "id": "LOG-167",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=134"
+  },
+  {
+   "id": "LOG-168",
+   "message": "WARNING slow request request_id=46780 latency_ms=754"
+  },
+  {
+   "id": "LOG-169",
+   "message": "INFO request_id=46780 POST /predict status=200 latency_ms=138"
+  },
+  {
+   "id": "LOG-170",
+   "message": "INFO request_id=20022 POST /predict received"
+  },
+  {
+   "id": "LOG-171",
+   "message": "DEBUG cache hit key=user:618"
+  },
+  {
+   "id": "LOG-172",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=134"
+  },
+  {
+   "id": "LOG-173",
+   "message": "WARNING slow request request_id=20022 latency_ms=449"
+  },
+  {
+   "id": "LOG-174",
+   "message": "INFO request_id=20022 POST /predict status=200 latency_ms=138"
+  },
+  {
+   "id": "LOG-175",
+   "message": "INFO GET /health status=200 latency_ms=2"
+  },
+  {
+   "id": "LOG-176",
+   "message": "INFO request_id=14804 POST /predict received"
+  },
+  {
+   "id": "LOG-177",
+   "message": "DEBUG cache miss key=user:4519"
+  },
+  {
+   "id": "LOG-178",
+   "message": "INFO feature-store fetch key=user:4519 latency_ms=18"
+  },
+  {
+   "id": "LOG-179",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=53"
+  },
+  {
+   "id": "LOG-180",
+   "message": "INFO request_id=14804 POST /predict status=200 latency_ms=57"
+  },
+  {
+   "id": "LOG-181",
+   "message": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2"
+  },
+  {
+   "id": "LOG-182",
+   "message": "INFO request_id=95709 POST /predict received"
+  },
+  {
+   "id": "LOG-183",
+   "message": "DEBUG cache miss key=user:1218"
+  },
+  {
+   "id": "LOG-184",
+   "message": "INFO feature-store fetch key=user:1218 latency_ms=21"
+  },
+  {
+   "id": "LOG-185",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=66"
+  },
+  {
+   "id": "LOG-186",
+   "message": "INFO request_id=95709 POST /predict status=200 latency_ms=70"
+  },
+  {
+   "id": "LOG-187",
+   "message": "INFO request_id=48141 POST /predict received"
+  },
+  {
+   "id": "LOG-188",
+   "message": "DEBUG cache hit key=user:1097"
+  },
+  {
+   "id": "LOG-189",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=79"
+  },
+  {
+   "id": "LOG-190",
+   "message": "INFO request_id=48141 POST /predict status=200 latency_ms=83"
+  },
+  {
+   "id": "LOG-191",
+   "message": "INFO request_id=57692 POST /predict received"
+  },
+  {
+   "id": "LOG-192",
+   "message": "DEBUG cache miss key=user:4114"
+  },
+  {
+   "id": "LOG-193",
+   "message": "INFO feature-store fetch key=user:4114 latency_ms=28"
+  },
+  {
+   "id": "LOG-194",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=21"
+  },
+  {
+   "id": "LOG-195",
+   "message": "INFO request_id=57692 POST /predict status=200 latency_ms=25"
+  },
+  {
+   "id": "LOG-196",
+   "message": "INFO request_id=90482 POST /predict received"
+  },
+  {
+   "id": "LOG-197",
+   "message": "DEBUG cache hit key=user:1359"
+  },
+  {
+   "id": "LOG-198",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=116"
+  },
+  {
+   "id": "LOG-199",
+   "message": "INFO request_id=90482 POST /predict status=200 latency_ms=120"
+  },
+  {
+   "id": "LOG-200",
+   "message": "INFO request_id=33480 POST /predict received"
+  },
+  {
+   "id": "LOG-201",
+   "message": "DEBUG cache miss key=user:4640"
+  },
+  {
+   "id": "LOG-202",
+   "message": "INFO feature-store fetch key=user:4640 latency_ms=26"
+  },
+  {
+   "id": "LOG-203",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=92"
+  },
+  {
+   "id": "LOG-204",
+   "message": "INFO request_id=33480 POST /predict status=200 latency_ms=96"
+  },
+  {
+   "id": "LOG-205",
+   "message": "INFO request_id=73373 POST /predict received"
+  },
+  {
+   "id": "LOG-206",
+   "message": "DEBUG cache hit key=user:2940"
+  },
+  {
+   "id": "LOG-207",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=25"
+  },
+  {
+   "id": "LOG-208",
+   "message": "INFO request_id=73373 POST /predict status=200 latency_ms=29"
+  },
+  {
+   "id": "LOG-209",
+   "message": "INFO request_id=18239 POST /predict received"
+  },
+  {
+   "id": "LOG-210",
+   "message": "DEBUG cache miss key=user:2166"
+  },
+  {
+   "id": "LOG-211",
+   "message": "INFO feature-store fetch key=user:2166 latency_ms=19"
+  },
+  {
+   "id": "LOG-212",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=67"
+  },
+  {
+   "id": "LOG-213",
+   "message": "INFO request_id=18239 POST /predict status=200 latency_ms=71"
+  },
+  {
+   "id": "LOG-214",
+   "message": "INFO GET /health status=200 latency_ms=1"
+  },
+  {
+   "id": "LOG-215",
+   "message": "INFO request_id=15230 POST /predict received"
+  },
+  {
+   "id": "LOG-216",
+   "message": "DEBUG cache hit key=user:2655"
+  },
+  {
+   "id": "LOG-217",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=33"
+  },
+  {
+   "id": "LOG-218",
+   "message": "INFO request_id=15230 POST /predict status=200 latency_ms=37"
+  },
+  {
+   "id": "LOG-219",
+   "message": "INFO request_id=45847 POST /predict received"
+  },
+  {
+   "id": "LOG-220",
+   "message": "DEBUG cache hit key=user:2158"
+  },
+  {
+   "id": "LOG-221",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=94"
+  },
+  {
+   "id": "LOG-222",
+   "message": "INFO request_id=45847 POST /predict status=200 latency_ms=98"
+  },
+  {
+   "id": "LOG-223",
+   "message": "INFO request_id=95678 POST /predict received"
+  },
+  {
+   "id": "LOG-224",
+   "message": "DEBUG cache miss key=user:3101"
+  },
+  {
+   "id": "LOG-225",
+   "message": "INFO feature-store fetch key=user:3101 latency_ms=5"
+  },
+  {
+   "id": "LOG-226",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=66"
+  },
+  {
+   "id": "LOG-227",
+   "message": "INFO request_id=95678 POST /predict status=200 latency_ms=70"
+  },
+  {
+   "id": "LOG-228",
+   "message": "INFO batch scored n=164 duration_ms=728"
+  },
+  {
+   "id": "LOG-229",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-230",
+   "message": "INFO request_id=73191 POST /predict received"
+  },
+  {
+   "id": "LOG-231",
+   "message": "DEBUG cache hit key=user:4950"
+  },
+  {
+   "id": "LOG-232",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=20"
+  },
+  {
+   "id": "LOG-233",
+   "message": "INFO request_id=73191 POST /predict status=200 latency_ms=24"
+  },
+  {
+   "id": "LOG-234",
+   "message": "INFO request_id=31706 POST /predict received"
+  },
+  {
+   "id": "LOG-235",
+   "message": "DEBUG cache hit key=user:1885"
+  },
+  {
+   "id": "LOG-236",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=29"
+  },
+  {
+   "id": "LOG-237",
+   "message": "INFO request_id=31706 POST /predict status=200 latency_ms=33"
+  },
+  {
+   "id": "LOG-238",
+   "message": "INFO request_id=29692 POST /predict received"
+  },
+  {
+   "id": "LOG-239",
+   "message": "DEBUG cache miss key=user:1532"
+  },
+  {
+   "id": "LOG-240",
+   "message": "INFO feature-store fetch key=user:1532 latency_ms=6"
+  },
+  {
+   "id": "LOG-241",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=40"
+  },
+  {
+   "id": "LOG-242",
+   "message": "INFO request_id=29692 POST /predict status=200 latency_ms=44"
+  },
+  {
+   "id": "LOG-243",
+   "message": "INFO GET /health status=200 latency_ms=1"
+  },
+  {
+   "id": "LOG-244",
+   "message": "INFO request_id=73113 POST /predict received"
+  },
+  {
+   "id": "LOG-245",
+   "message": "DEBUG cache hit key=user:3923"
+  },
+  {
+   "id": "LOG-246",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=81"
+  },
+  {
+   "id": "LOG-247",
+   "message": "INFO request_id=73113 POST /predict status=200 latency_ms=85"
+  },
+  {
+   "id": "LOG-248",
+   "message": "INFO request_id=63857 POST /predict received"
+  },
+  {
+   "id": "LOG-249",
+   "message": "DEBUG cache hit key=user:184"
+  },
+  {
+   "id": "LOG-250",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=51"
+  },
+  {
+   "id": "LOG-251",
+   "message": "INFO request_id=63857 POST /predict status=200 latency_ms=55"
+  },
+  {
+   "id": "LOG-252",
+   "message": "INFO request_id=31119 POST /predict received"
+  },
+  {
+   "id": "LOG-253",
+   "message": "DEBUG cache miss key=user:1104"
+  },
+  {
+   "id": "LOG-254",
+   "message": "INFO feature-store fetch key=user:1104 latency_ms=7"
+  },
+  {
+   "id": "LOG-255",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=100"
+  },
+  {
+   "id": "LOG-256",
+   "message": "INFO request_id=31119 POST /predict status=200 latency_ms=104"
+  },
+  {
+   "id": "LOG-257",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-258",
+   "message": "INFO request_id=63143 POST /predict received"
+  },
+  {
+   "id": "LOG-259",
+   "message": "DEBUG cache miss key=user:4910"
+  },
+  {
+   "id": "LOG-260",
+   "message": "INFO feature-store fetch key=user:4910 latency_ms=26"
+  },
+  {
+   "id": "LOG-261",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=92"
+  },
+  {
+   "id": "LOG-262",
+   "message": "INFO request_id=63143 POST /predict status=200 latency_ms=96"
+  },
+  {
+   "id": "LOG-263",
+   "message": "INFO request_id=96736 POST /predict received"
+  },
+  {
+   "id": "LOG-264",
+   "message": "DEBUG cache miss key=user:2323"
+  },
+  {
+   "id": "LOG-265",
+   "message": "INFO feature-store fetch key=user:2323 latency_ms=18"
+  },
+  {
+   "id": "LOG-266",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=30"
+  },
+  {
+   "id": "LOG-267",
+   "message": "INFO request_id=96736 POST /predict status=200 latency_ms=34"
+  },
+  {
+   "id": "LOG-268",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-269",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-270",
+   "message": "INFO request_id=96461 POST /predict received"
+  },
+  {
+   "id": "LOG-271",
+   "message": "DEBUG cache miss key=user:4185"
+  },
+  {
+   "id": "LOG-272",
+   "message": "INFO feature-store fetch key=user:4185 latency_ms=17"
+  },
+  {
+   "id": "LOG-273",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=53"
+  },
+  {
+   "id": "LOG-274",
+   "message": "INFO request_id=96461 POST /predict status=200 latency_ms=57"
+  },
+  {
+   "id": "LOG-275",
+   "message": "INFO request_id=88188 POST /predict received"
+  },
+  {
+   "id": "LOG-276",
+   "message": "DEBUG cache hit key=user:4839"
+  },
+  {
+   "id": "LOG-277",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=28"
+  },
+  {
+   "id": "LOG-278",
+   "message": "INFO request_id=88188 POST /predict status=200 latency_ms=32"
+  },
+  {
+   "id": "LOG-279",
+   "message": "INFO request_id=24230 POST /predict received"
+  },
+  {
+   "id": "LOG-280",
+   "message": "DEBUG cache miss key=user:136"
+  },
+  {
+   "id": "LOG-281",
+   "message": "INFO feature-store fetch key=user:136 latency_ms=24"
+  },
+  {
+   "id": "LOG-282",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=45"
+  },
+  {
+   "id": "LOG-283",
+   "message": "INFO request_id=24230 POST /predict status=200 latency_ms=49"
+  },
+  {
+   "id": "LOG-284",
+   "message": "INFO request_id=65023 POST /predict received"
+  },
+  {
+   "id": "LOG-285",
+   "message": "DEBUG cache hit key=user:1226"
+  },
+  {
+   "id": "LOG-286",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=97"
+  },
+  {
+   "id": "LOG-287",
+   "message": "INFO request_id=65023 POST /predict status=200 latency_ms=101"
+  },
+  {
+   "id": "LOG-288",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-289",
+   "message": "INFO request_id=75972 POST /predict received"
+  },
+  {
+   "id": "LOG-290",
+   "message": "DEBUG cache hit key=user:963"
+  },
+  {
+   "id": "LOG-291",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=31"
+  },
+  {
+   "id": "LOG-292",
+   "message": "INFO request_id=75972 POST /predict status=200 latency_ms=35"
+  },
+  {
+   "id": "LOG-293",
+   "message": "INFO request_id=89098 POST /predict received"
+  },
+  {
+   "id": "LOG-294",
+   "message": "DEBUG cache miss key=user:4418"
+  },
+  {
+   "id": "LOG-295",
+   "message": "INFO feature-store fetch key=user:4418 latency_ms=24"
+  },
+  {
+   "id": "LOG-296",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=125"
+  },
+  {
+   "id": "LOG-297",
+   "message": "INFO request_id=89098 POST /predict status=200 latency_ms=129"
+  },
+  {
+   "id": "LOG-298",
+   "message": "INFO request_id=95096 POST /predict received"
+  },
+  {
+   "id": "LOG-299",
+   "message": "DEBUG cache miss key=user:3535"
+  },
+  {
+   "id": "LOG-300",
+   "message": "INFO feature-store fetch key=user:3535 latency_ms=25"
+  },
+  {
+   "id": "LOG-301",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=86"
+  },
+  {
+   "id": "LOG-302",
+   "message": "INFO request_id=95096 POST /predict status=200 latency_ms=90"
+  },
+  {
+   "id": "LOG-303",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-304",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-305",
+   "message": "INFO request_id=22807 POST /predict received"
+  },
+  {
+   "id": "LOG-306",
+   "message": "DEBUG cache miss key=user:3486"
+  },
+  {
+   "id": "LOG-307",
+   "message": "INFO feature-store fetch key=user:3486 latency_ms=30"
+  },
+  {
+   "id": "LOG-308",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=37"
+  },
+  {
+   "id": "LOG-309",
+   "message": "INFO request_id=22807 POST /predict status=200 latency_ms=41"
+  }
+ ],
+ "INC-086": [
+  {
+   "id": "LOG-001",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-002",
+   "message": "INFO request_id=43791 POST /predict received"
+  },
+  {
+   "id": "LOG-003",
+   "message": "DEBUG cache miss key=user:1549"
+  },
+  {
+   "id": "LOG-004",
+   "message": "INFO feature-store fetch key=user:1549 latency_ms=21"
+  },
+  {
+   "id": "LOG-005",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=20"
+  },
+  {
+   "id": "LOG-006",
+   "message": "INFO request_id=43791 POST /predict status=200 latency_ms=24"
+  },
+  {
+   "id": "LOG-007",
+   "message": "INFO request_id=78490 POST /predict received"
+  },
+  {
+   "id": "LOG-008",
+   "message": "DEBUG cache miss key=user:966"
+  },
+  {
+   "id": "LOG-009",
+   "message": "INFO feature-store fetch key=user:966 latency_ms=25"
+  },
+  {
+   "id": "LOG-010",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=86"
+  },
+  {
+   "id": "LOG-011",
+   "message": "INFO request_id=78490 POST /predict status=200 latency_ms=90"
+  },
+  {
+   "id": "LOG-012",
+   "message": "INFO request_id=51405 POST /predict received"
+  },
+  {
+   "id": "LOG-013",
+   "message": "DEBUG cache hit key=user:3350"
+  },
+  {
+   "id": "LOG-014",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=66"
+  },
+  {
+   "id": "LOG-015",
+   "message": "INFO request_id=51405 POST /predict status=200 latency_ms=70"
+  },
+  {
+   "id": "LOG-016",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-017",
+   "message": "INFO request_id=84012 POST /predict received"
+  },
+  {
+   "id": "LOG-018",
+   "message": "DEBUG cache miss key=user:2996"
+  },
+  {
+   "id": "LOG-019",
+   "message": "INFO feature-store fetch key=user:2996 latency_ms=27"
+  },
+  {
+   "id": "LOG-020",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=98"
+  },
+  {
+   "id": "LOG-021",
+   "message": "INFO request_id=84012 POST /predict status=200 latency_ms=102"
+  },
+  {
+   "id": "LOG-022",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-023",
+   "message": "INFO request_id=33425 POST /predict received"
+  },
+  {
+   "id": "LOG-024",
+   "message": "DEBUG cache hit key=user:3033"
+  },
+  {
+   "id": "LOG-025",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=91"
+  },
+  {
+   "id": "LOG-026",
+   "message": "INFO request_id=33425 POST /predict status=200 latency_ms=95"
+  },
+  {
+   "id": "LOG-027",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-028",
+   "message": "INFO request_id=28096 POST /predict received"
+  },
+  {
+   "id": "LOG-029",
+   "message": "DEBUG cache miss key=user:976"
+  },
+  {
+   "id": "LOG-030",
+   "message": "INFO feature-store fetch key=user:976 latency_ms=8"
+  },
+  {
+   "id": "LOG-031",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=115"
+  },
+  {
+   "id": "LOG-032",
+   "message": "INFO request_id=28096 POST /predict status=200 latency_ms=119"
+  },
+  {
+   "id": "LOG-033",
+   "message": "INFO request_id=23143 POST /predict received"
+  },
+  {
+   "id": "LOG-034",
+   "message": "DEBUG cache hit key=user:1757"
+  },
+  {
+   "id": "LOG-035",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=85"
+  },
+  {
+   "id": "LOG-036",
+   "message": "INFO request_id=23143 POST /predict status=200 latency_ms=89"
+  },
+  {
+   "id": "LOG-037",
+   "message": "INFO request_id=82165 POST /predict received"
+  },
+  {
+   "id": "LOG-038",
+   "message": "DEBUG cache miss key=user:427"
+  },
+  {
+   "id": "LOG-039",
+   "message": "INFO feature-store fetch key=user:427 latency_ms=28"
+  },
+  {
+   "id": "LOG-040",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=40"
+  },
+  {
+   "id": "LOG-041",
+   "message": "INFO request_id=82165 POST /predict status=200 latency_ms=44"
+  },
+  {
+   "id": "LOG-042",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-043",
+   "message": "INFO request_id=21552 POST /predict received"
+  },
+  {
+   "id": "LOG-044",
+   "message": "DEBUG cache hit key=user:525"
+  },
+  {
+   "id": "LOG-045",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=53"
+  },
+  {
+   "id": "LOG-046",
+   "message": "INFO request_id=21552 POST /predict status=200 latency_ms=57"
+  },
+  {
+   "id": "LOG-047",
+   "message": "INFO batch scored n=364 duration_ms=871"
+  },
+  {
+   "id": "LOG-048",
+   "message": "INFO batch scored n=79 duration_ms=379"
+  },
+  {
+   "id": "LOG-049",
+   "message": "INFO request_id=93924 POST /predict received"
+  },
+  {
+   "id": "LOG-050",
+   "message": "DEBUG cache miss key=user:4050"
+  },
+  {
+   "id": "LOG-051",
+   "message": "INFO feature-store fetch key=user:4050 latency_ms=28"
+  },
+  {
+   "id": "LOG-052",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=76"
+  },
+  {
+   "id": "LOG-053",
+   "message": "INFO request_id=93924 POST /predict status=200 latency_ms=80"
+  },
+  {
+   "id": "LOG-054",
+   "message": "INFO request_id=77915 POST /predict received"
+  },
+  {
+   "id": "LOG-055",
+   "message": "DEBUG cache hit key=user:2343"
+  },
+  {
+   "id": "LOG-056",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=44"
+  },
+  {
+   "id": "LOG-057",
+   "message": "INFO request_id=77915 POST /predict status=200 latency_ms=48"
+  },
+  {
+   "id": "LOG-058",
+   "message": "INFO request_id=77608 POST /predict received"
+  },
+  {
+   "id": "LOG-059",
+   "message": "DEBUG cache hit key=user:1898"
+  },
+  {
+   "id": "LOG-060",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=98"
+  },
+  {
+   "id": "LOG-061",
+   "message": "INFO request_id=77608 POST /predict status=200 latency_ms=102"
+  },
+  {
+   "id": "LOG-062",
+   "message": "INFO request_id=41359 POST /predict received"
+  },
+  {
+   "id": "LOG-063",
+   "message": "DEBUG cache hit key=user:3"
+  },
+  {
+   "id": "LOG-064",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=40"
+  },
+  {
+   "id": "LOG-065",
+   "message": "INFO request_id=41359 POST /predict status=200 latency_ms=44"
+  },
+  {
+   "id": "LOG-066",
+   "message": "INFO request_id=62354 POST /predict received"
+  },
+  {
+   "id": "LOG-067",
+   "message": "DEBUG cache hit key=user:2893"
+  },
+  {
+   "id": "LOG-068",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=105"
+  },
+  {
+   "id": "LOG-069",
+   "message": "INFO request_id=62354 POST /predict status=200 latency_ms=109"
+  },
+  {
+   "id": "LOG-070",
+   "message": "INFO request_id=77861 POST /predict received"
+  },
+  {
+   "id": "LOG-071",
+   "message": "DEBUG cache miss key=user:126"
+  },
+  {
+   "id": "LOG-072",
+   "message": "INFO feature-store fetch key=user:126 latency_ms=20"
+  },
+  {
+   "id": "LOG-073",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=114"
+  },
+  {
+   "id": "LOG-074",
+   "message": "INFO request_id=77861 POST /predict status=200 latency_ms=118"
+  },
+  {
+   "id": "LOG-075",
+   "message": "INFO request_id=47289 POST /predict received"
+  },
+  {
+   "id": "LOG-076",
+   "message": "DEBUG cache hit key=user:4581"
+  },
+  {
+   "id": "LOG-077",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=137"
+  },
+  {
+   "id": "LOG-078",
+   "message": "WARNING slow request request_id=47289 latency_ms=578"
+  },
+  {
+   "id": "LOG-079",
+   "message": "INFO request_id=47289 POST /predict status=200 latency_ms=141"
+  },
+  {
+   "id": "LOG-080",
+   "message": "INFO request_id=39661 POST /predict received"
+  },
+  {
+   "id": "LOG-081",
+   "message": "DEBUG cache hit key=user:4968"
+  },
+  {
+   "id": "LOG-082",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=44"
+  },
+  {
+   "id": "LOG-083",
+   "message": "INFO request_id=39661 POST /predict status=200 latency_ms=48"
+  },
+  {
+   "id": "LOG-084",
+   "message": "INFO request_id=10609 POST /predict received"
+  },
+  {
+   "id": "LOG-085",
+   "message": "DEBUG cache hit key=user:2139"
+  },
+  {
+   "id": "LOG-086",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=42"
+  },
+  {
+   "id": "LOG-087",
+   "message": "INFO request_id=10609 POST /predict status=200 latency_ms=46"
+  },
+  {
+   "id": "LOG-088",
+   "message": "INFO request_id=19487 POST /predict received"
+  },
+  {
+   "id": "LOG-089",
+   "message": "DEBUG cache hit key=user:4122"
+  },
+  {
+   "id": "LOG-090",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=57"
+  },
+  {
+   "id": "LOG-091",
+   "message": "INFO request_id=19487 POST /predict status=200 latency_ms=61"
+  },
+  {
+   "id": "LOG-092",
+   "message": "INFO request_id=77277 POST /predict received"
+  },
+  {
+   "id": "LOG-093",
+   "message": "DEBUG cache miss key=user:2112"
+  },
+  {
+   "id": "LOG-094",
+   "message": "INFO feature-store fetch key=user:2112 latency_ms=11"
+  },
+  {
+   "id": "LOG-095",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=132"
+  },
+  {
+   "id": "LOG-096",
+   "message": "WARNING slow request request_id=77277 latency_ms=787"
+  },
+  {
+   "id": "LOG-097",
+   "message": "INFO request_id=77277 POST /predict status=200 latency_ms=136"
+  },
+  {
+   "id": "LOG-098",
+   "message": "INFO request_id=68034 POST /predict received"
+  },
+  {
+   "id": "LOG-099",
+   "message": "DEBUG cache hit key=user:3090"
+  },
+  {
+   "id": "LOG-100",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=92"
+  },
+  {
+   "id": "LOG-101",
+   "message": "INFO request_id=68034 POST /predict status=200 latency_ms=96"
+  },
+  {
+   "id": "LOG-102",
+   "message": "INFO request_id=54520 POST /predict received"
+  },
+  {
+   "id": "LOG-103",
+   "message": "DEBUG cache hit key=user:3759"
+  },
+  {
+   "id": "LOG-104",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=107"
+  },
+  {
+   "id": "LOG-105",
+   "message": "INFO request_id=54520 POST /predict status=200 latency_ms=111"
+  },
+  {
+   "id": "LOG-106",
+   "message": "INFO request_id=13584 POST /predict received"
+  },
+  {
+   "id": "LOG-107",
+   "message": "DEBUG cache hit key=user:3949"
+  },
+  {
+   "id": "LOG-108",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=34"
+  },
+  {
+   "id": "LOG-109",
+   "message": "INFO request_id=13584 POST /predict status=200 latency_ms=38"
+  },
+  {
+   "id": "LOG-110",
+   "message": "INFO request_id=38885 POST /predict received"
+  },
+  {
+   "id": "LOG-111",
+   "message": "DEBUG cache miss key=user:1884"
+  },
+  {
+   "id": "LOG-112",
+   "message": "INFO feature-store fetch key=user:1884 latency_ms=19"
+  },
+  {
+   "id": "LOG-113",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=122"
+  },
+  {
+   "id": "LOG-114",
+   "message": "INFO request_id=38885 POST /predict status=200 latency_ms=126"
+  },
+  {
+   "id": "LOG-115",
+   "message": "INFO GET /health status=200 latency_ms=2"
+  },
+  {
+   "id": "LOG-116",
+   "message": "INFO request_id=47655 POST /predict received"
+  },
+  {
+   "id": "LOG-117",
+   "message": "DEBUG cache miss key=user:762"
+  },
+  {
+   "id": "LOG-118",
+   "message": "INFO feature-store fetch key=user:762 latency_ms=5"
+  },
+  {
+   "id": "LOG-119",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=71"
+  },
+  {
+   "id": "LOG-120",
+   "message": "INFO request_id=47655 POST /predict status=200 latency_ms=75"
+  },
+  {
+   "id": "LOG-121",
+   "message": "INFO request_id=82686 POST /predict received"
+  },
+  {
+   "id": "LOG-122",
+   "message": "DEBUG cache hit key=user:1463"
+  },
+  {
+   "id": "LOG-123",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=80"
+  },
+  {
+   "id": "LOG-124",
+   "message": "INFO request_id=82686 POST /predict status=200 latency_ms=84"
+  },
+  {
+   "id": "LOG-125",
+   "message": "INFO batch scored n=399 duration_ms=394"
+  },
+  {
+   "id": "LOG-126",
+   "message": "INFO GET /health status=200 latency_ms=3"
+  },
+  {
+   "id": "LOG-127",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-128",
+   "message": "INFO request_id=56665 POST /predict received"
+  },
+  {
+   "id": "LOG-129",
+   "message": "DEBUG cache miss key=user:1278"
+  },
+  {
+   "id": "LOG-130",
+   "message": "INFO feature-store fetch key=user:1278 latency_ms=24"
+  },
+  {
+   "id": "LOG-131",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=119"
+  },
+  {
+   "id": "LOG-132",
+   "message": "INFO request_id=56665 POST /predict status=200 latency_ms=123"
+  },
+  {
+   "id": "LOG-133",
+   "message": "INFO request_id=96956 POST /predict received"
+  },
+  {
+   "id": "LOG-134",
+   "message": "DEBUG cache miss key=user:4036"
+  },
+  {
+   "id": "LOG-135",
+   "message": "INFO feature-store fetch key=user:4036 latency_ms=4"
+  },
+  {
+   "id": "LOG-136",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=98"
+  },
+  {
+   "id": "LOG-137",
+   "message": "INFO request_id=96956 POST /predict status=200 latency_ms=102"
+  },
+  {
+   "id": "LOG-138",
+   "message": "INFO request_id=73214 POST /predict received"
+  },
+  {
+   "id": "LOG-139",
+   "message": "DEBUG cache miss key=user:3041"
+  },
+  {
+   "id": "LOG-140",
+   "message": "INFO feature-store fetch key=user:3041 latency_ms=21"
+  },
+  {
+   "id": "LOG-141",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=99"
+  },
+  {
+   "id": "LOG-142",
+   "message": "INFO request_id=73214 POST /predict status=200 latency_ms=103"
+  },
+  {
+   "id": "LOG-143",
+   "message": "INFO batch scored n=311 duration_ms=486"
+  },
+  {
+   "id": "LOG-144",
+   "message": "INFO request_id=62150 POST /predict received"
+  },
+  {
+   "id": "LOG-145",
+   "message": "DEBUG cache hit key=user:1820"
+  },
+  {
+   "id": "LOG-146",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=116"
+  },
+  {
+   "id": "LOG-147",
+   "message": "INFO request_id=62150 POST /predict status=200 latency_ms=120"
+  },
+  {
+   "id": "LOG-148",
+   "message": "INFO request_id=65466 POST /predict received"
+  },
+  {
+   "id": "LOG-149",
+   "message": "DEBUG cache hit key=user:3919"
+  },
+  {
+   "id": "LOG-150",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=140"
+  },
+  {
+   "id": "LOG-151",
+   "message": "WARNING slow request request_id=65466 latency_ms=641"
+  },
+  {
+   "id": "LOG-152",
+   "message": "INFO request_id=65466 POST /predict status=200 latency_ms=144"
+  },
+  {
+   "id": "LOG-153",
+   "message": "INFO batch scored n=407 duration_ms=730"
+  },
+  {
+   "id": "LOG-154",
+   "message": "INFO request_id=70302 POST /predict received"
+  },
+  {
+   "id": "LOG-155",
+   "message": "DEBUG cache miss key=user:2586"
+  },
+  {
+   "id": "LOG-156",
+   "message": "INFO feature-store fetch key=user:2586 latency_ms=15"
+  },
+  {
+   "id": "LOG-157",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=108"
+  },
+  {
+   "id": "LOG-158",
+   "message": "INFO request_id=70302 POST /predict status=200 latency_ms=112"
+  },
+  {
+   "id": "LOG-159",
+   "message": "INFO request_id=86153 POST /predict received"
+  },
+  {
+   "id": "LOG-160",
+   "message": "DEBUG cache miss key=user:826"
+  },
+  {
+   "id": "LOG-161",
+   "message": "INFO feature-store fetch key=user:826 latency_ms=8"
+  },
+  {
+   "id": "LOG-162",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=61"
+  },
+  {
+   "id": "LOG-163",
+   "message": "INFO request_id=86153 POST /predict status=200 latency_ms=65"
+  },
+  {
+   "id": "LOG-164",
+   "message": "INFO request_id=81901 POST /predict received"
+  },
+  {
+   "id": "LOG-165",
+   "message": "DEBUG cache miss key=user:2154"
+  },
+  {
+   "id": "LOG-166",
+   "message": "INFO feature-store fetch key=user:2154 latency_ms=13"
+  },
+  {
+   "id": "LOG-167",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=50"
+  },
+  {
+   "id": "LOG-168",
+   "message": "INFO request_id=81901 POST /predict status=200 latency_ms=54"
+  },
+  {
+   "id": "LOG-169",
+   "message": "INFO request_id=57962 POST /predict received"
+  },
+  {
+   "id": "LOG-170",
+   "message": "DEBUG cache hit key=user:1507"
+  },
+  {
+   "id": "LOG-171",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=83"
+  },
+  {
+   "id": "LOG-172",
+   "message": "INFO request_id=57962 POST /predict status=200 latency_ms=87"
+  },
+  {
+   "id": "LOG-173",
+   "message": "INFO request_id=58799 POST /predict received"
+  },
+  {
+   "id": "LOG-174",
+   "message": "DEBUG cache hit key=user:2991"
+  },
+  {
+   "id": "LOG-175",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=129"
+  },
+  {
+   "id": "LOG-176",
+   "message": "INFO request_id=58799 POST /predict status=200 latency_ms=133"
+  },
+  {
+   "id": "LOG-177",
+   "message": "INFO request_id=84895 POST /predict received"
+  },
+  {
+   "id": "LOG-178",
+   "message": "DEBUG cache miss key=user:1075"
+  },
+  {
+   "id": "LOG-179",
+   "message": "INFO feature-store fetch key=user:1075 latency_ms=26"
+  },
+  {
+   "id": "LOG-180",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=93"
+  },
+  {
+   "id": "LOG-181",
+   "message": "INFO request_id=84895 POST /predict status=200 latency_ms=97"
+  },
+  {
+   "id": "LOG-182",
+   "message": "INFO request_id=45382 POST /predict received"
+  },
+  {
+   "id": "LOG-183",
+   "message": "DEBUG cache hit key=user:1932"
+  },
+  {
+   "id": "LOG-184",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=91"
+  },
+  {
+   "id": "LOG-185",
+   "message": "INFO request_id=45382 POST /predict status=200 latency_ms=95"
+  },
+  {
+   "id": "LOG-186",
+   "message": "INFO GET /health status=200 latency_ms=2"
+  },
+  {
+   "id": "LOG-187",
+   "message": "INFO Starting gunicorn worker pid=9470"
+  },
+  {
+   "id": "LOG-188",
+   "message": "INFO model=churn-xgb version=14 loaded features=34"
+  },
+  {
+   "id": "LOG-189",
+   "message": "INFO worker pid=9470 ready"
+  },
+  {
+   "id": "LOG-190",
+   "message": "INFO request_id=79990 POST /predict received"
+  },
+  {
+   "id": "LOG-191",
+   "message": "DEBUG cache hit key=user:2587"
+  },
+  {
+   "id": "LOG-192",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=120"
+  },
+  {
+   "id": "LOG-193",
+   "message": "INFO request_id=79990 POST /predict status=200 latency_ms=124"
+  },
+  {
+   "id": "LOG-194",
+   "message": "INFO request_id=84427 POST /predict received"
+  },
+  {
+   "id": "LOG-195",
+   "message": "DEBUG cache hit key=user:391"
+  },
+  {
+   "id": "LOG-196",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=70"
+  },
+  {
+   "id": "LOG-197",
+   "message": "INFO request_id=84427 POST /predict status=200 latency_ms=74"
+  },
+  {
+   "id": "LOG-198",
+   "message": "INFO GET /health status=200 latency_ms=1"
+  },
+  {
+   "id": "LOG-199",
+   "message": "INFO request_id=68963 POST /predict received"
+  },
+  {
+   "id": "LOG-200",
+   "message": "DEBUG cache hit key=user:2742"
+  },
+  {
+   "id": "LOG-201",
+   "message": "ERROR torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 2048 MiB"
+  },
+  {
+   "id": "LOG-202",
+   "message": "ERROR torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 1024 MiB"
+  },
+  {
+   "id": "LOG-203",
+   "message": "ERROR worker 3 Killed: container exceeded memory limit (OOMKilled)"
+  },
+  {
+   "id": "LOG-204",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=53"
+  },
+  {
+   "id": "LOG-205",
+   "message": "INFO request_id=68963 POST /predict status=200 latency_ms=57"
+  },
+  {
+   "id": "LOG-206",
+   "message": "INFO request_id=43779 POST /predict received"
+  },
+  {
+   "id": "LOG-207",
+   "message": "DEBUG cache hit key=user:2820"
+  },
+  {
+   "id": "LOG-208",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=22"
+  },
+  {
+   "id": "LOG-209",
+   "message": "INFO request_id=43779 POST /predict status=200 latency_ms=26"
+  },
+  {
+   "id": "LOG-210",
+   "message": "INFO request_id=99074 POST /predict received"
+  },
+  {
+   "id": "LOG-211",
+   "message": "DEBUG cache miss key=user:4961"
+  },
+  {
+   "id": "LOG-212",
+   "message": "INFO feature-store fetch key=user:4961 latency_ms=20"
+  },
+  {
+   "id": "LOG-213",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=45"
+  },
+  {
+   "id": "LOG-214",
+   "message": "INFO request_id=99074 POST /predict status=200 latency_ms=49"
+  },
+  {
+   "id": "LOG-215",
+   "message": "INFO request_id=32877 POST /predict received"
+  },
+  {
+   "id": "LOG-216",
+   "message": "DEBUG cache hit key=user:2332"
+  },
+  {
+   "id": "LOG-217",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=65"
+  },
+  {
+   "id": "LOG-218",
+   "message": "INFO request_id=32877 POST /predict status=200 latency_ms=69"
+  },
+  {
+   "id": "LOG-219",
+   "message": "INFO request_id=68580 POST /predict received"
+  },
+  {
+   "id": "LOG-220",
+   "message": "DEBUG cache hit key=user:643"
+  },
+  {
+   "id": "LOG-221",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=68"
+  },
+  {
+   "id": "LOG-222",
+   "message": "INFO request_id=68580 POST /predict status=200 latency_ms=72"
+  },
+  {
+   "id": "LOG-223",
+   "message": "INFO GET /health status=200 latency_ms=3"
+  },
+  {
+   "id": "LOG-224",
+   "message": "INFO GET /health status=200 latency_ms=1"
+  },
+  {
+   "id": "LOG-225",
+   "message": "INFO request_id=20369 POST /predict received"
+  },
+  {
+   "id": "LOG-226",
+   "message": "DEBUG cache hit key=user:1328"
+  },
+  {
+   "id": "LOG-227",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=63"
+  },
+  {
+   "id": "LOG-228",
+   "message": "INFO request_id=20369 POST /predict status=200 latency_ms=67"
+  },
+  {
+   "id": "LOG-229",
+   "message": "INFO request_id=48188 POST /predict received"
+  },
+  {
+   "id": "LOG-230",
+   "message": "DEBUG cache hit key=user:2192"
+  },
+  {
+   "id": "LOG-231",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=97"
+  },
+  {
+   "id": "LOG-232",
+   "message": "INFO request_id=48188 POST /predict status=200 latency_ms=101"
+  },
+  {
+   "id": "LOG-233",
+   "message": "INFO request_id=68313 POST /predict received"
+  },
+  {
+   "id": "LOG-234",
+   "message": "DEBUG cache miss key=user:2976"
+  },
+  {
+   "id": "LOG-235",
+   "message": "INFO feature-store fetch key=user:2976 latency_ms=16"
+  },
+  {
+   "id": "LOG-236",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=115"
+  },
+  {
+   "id": "LOG-237",
+   "message": "INFO request_id=68313 POST /predict status=200 latency_ms=119"
+  },
+  {
+   "id": "LOG-238",
+   "message": "INFO request_id=31930 POST /predict received"
+  },
+  {
+   "id": "LOG-239",
+   "message": "DEBUG cache miss key=user:1507"
+  },
+  {
+   "id": "LOG-240",
+   "message": "INFO feature-store fetch key=user:1507 latency_ms=24"
+  },
+  {
+   "id": "LOG-241",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=129"
+  },
+  {
+   "id": "LOG-242",
+   "message": "INFO request_id=31930 POST /predict status=200 latency_ms=133"
+  },
+  {
+   "id": "LOG-243",
+   "message": "INFO request_id=42983 POST /predict received"
+  },
+  {
+   "id": "LOG-244",
+   "message": "DEBUG cache hit key=user:656"
+  },
+  {
+   "id": "LOG-245",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=46"
+  },
+  {
+   "id": "LOG-246",
+   "message": "INFO request_id=42983 POST /predict status=200 latency_ms=50"
+  },
+  {
+   "id": "LOG-247",
+   "message": "INFO request_id=18361 POST /predict received"
+  },
+  {
+   "id": "LOG-248",
+   "message": "DEBUG cache miss key=user:3877"
+  },
+  {
+   "id": "LOG-249",
+   "message": "INFO feature-store fetch key=user:3877 latency_ms=19"
+  },
+  {
+   "id": "LOG-250",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=90"
+  },
+  {
+   "id": "LOG-251",
+   "message": "INFO request_id=18361 POST /predict status=200 latency_ms=94"
+  },
+  {
+   "id": "LOG-252",
+   "message": "INFO request_id=20911 POST /predict received"
+  },
+  {
+   "id": "LOG-253",
+   "message": "DEBUG cache hit key=user:852"
+  },
+  {
+   "id": "LOG-254",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=53"
+  },
+  {
+   "id": "LOG-255",
+   "message": "INFO request_id=20911 POST /predict status=200 latency_ms=57"
+  },
+  {
+   "id": "LOG-256",
+   "message": "INFO request_id=61097 POST /predict received"
+  },
+  {
+   "id": "LOG-257",
+   "message": "DEBUG cache hit key=user:2535"
+  },
+  {
+   "id": "LOG-258",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=49"
+  },
+  {
+   "id": "LOG-259",
+   "message": "INFO request_id=61097 POST /predict status=200 latency_ms=53"
+  },
+  {
+   "id": "LOG-260",
+   "message": "INFO request_id=92114 POST /predict received"
+  },
+  {
+   "id": "LOG-261",
+   "message": "DEBUG cache hit key=user:1036"
+  },
+  {
+   "id": "LOG-262",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=36"
+  },
+  {
+   "id": "LOG-263",
+   "message": "INFO request_id=92114 POST /predict status=200 latency_ms=40"
+  },
+  {
+   "id": "LOG-264",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-265",
+   "message": "INFO request_id=71235 POST /predict received"
+  },
+  {
+   "id": "LOG-266",
+   "message": "DEBUG cache hit key=user:4429"
+  },
+  {
+   "id": "LOG-267",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=139"
+  },
+  {
+   "id": "LOG-268",
+   "message": "WARNING slow request request_id=71235 latency_ms=796"
+  },
+  {
+   "id": "LOG-269",
+   "message": "INFO request_id=71235 POST /predict status=200 latency_ms=143"
+  },
+  {
+   "id": "LOG-270",
+   "message": "INFO request_id=80685 POST /predict received"
+  },
+  {
+   "id": "LOG-271",
+   "message": "DEBUG cache miss key=user:1451"
+  },
+  {
+   "id": "LOG-272",
+   "message": "INFO feature-store fetch key=user:1451 latency_ms=23"
+  },
+  {
+   "id": "LOG-273",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=95"
+  },
+  {
+   "id": "LOG-274",
+   "message": "INFO request_id=80685 POST /predict status=200 latency_ms=99"
+  },
+  {
+   "id": "LOG-275",
+   "message": "INFO request_id=83922 POST /predict received"
+  },
+  {
+   "id": "LOG-276",
+   "message": "DEBUG cache hit key=user:3564"
+  },
+  {
+   "id": "LOG-277",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=87"
+  },
+  {
+   "id": "LOG-278",
+   "message": "INFO request_id=83922 POST /predict status=200 latency_ms=91"
+  },
+  {
+   "id": "LOG-279",
+   "message": "INFO request_id=55504 POST /predict received"
+  },
+  {
+   "id": "LOG-280",
+   "message": "DEBUG cache hit key=user:3946"
+  },
+  {
+   "id": "LOG-281",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=89"
+  },
+  {
+   "id": "LOG-282",
+   "message": "INFO request_id=55504 POST /predict status=200 latency_ms=93"
+  },
+  {
+   "id": "LOG-283",
+   "message": "INFO request_id=50352 POST /predict received"
+  },
+  {
+   "id": "LOG-284",
+   "message": "DEBUG cache hit key=user:2997"
+  },
+  {
+   "id": "LOG-285",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=72"
+  },
+  {
+   "id": "LOG-286",
+   "message": "INFO request_id=50352 POST /predict status=200 latency_ms=76"
+  },
+  {
+   "id": "LOG-287",
+   "message": "INFO GET /health status=200 latency_ms=2"
+  },
+  {
+   "id": "LOG-288",
+   "message": "INFO request_id=55073 POST /predict received"
+  },
+  {
+   "id": "LOG-289",
+   "message": "DEBUG cache miss key=user:2350"
+  },
+  {
+   "id": "LOG-290",
+   "message": "INFO feature-store fetch key=user:2350 latency_ms=18"
+  },
+  {
+   "id": "LOG-291",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=80"
+  },
+  {
+   "id": "LOG-292",
+   "message": "INFO request_id=55073 POST /predict status=200 latency_ms=84"
+  },
+  {
+   "id": "LOG-293",
+   "message": "INFO GET /health status=200 latency_ms=3"
+  },
+  {
+   "id": "LOG-294",
+   "message": "INFO request_id=88250 POST /predict received"
+  },
+  {
+   "id": "LOG-295",
+   "message": "DEBUG cache hit key=user:1895"
+  },
+  {
+   "id": "LOG-296",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=121"
+  },
+  {
+   "id": "LOG-297",
+   "message": "INFO request_id=88250 POST /predict status=200 latency_ms=125"
+  },
+  {
+   "id": "LOG-298",
+   "message": "INFO request_id=63967 POST /predict received"
+  },
+  {
+   "id": "LOG-299",
+   "message": "DEBUG cache hit key=user:4593"
+  },
+  {
+   "id": "LOG-300",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=75"
+  },
+  {
+   "id": "LOG-301",
+   "message": "INFO request_id=63967 POST /predict status=200 latency_ms=79"
+  },
+  {
+   "id": "LOG-302",
+   "message": "INFO request_id=94671 POST /predict received"
+  },
+  {
+   "id": "LOG-303",
+   "message": "DEBUG cache hit key=user:3193"
+  }
+ ],
+ "HEALTHY": [
+  {
+   "id": "LOG-001",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-002",
+   "message": "INFO request_id=99737 POST /predict received"
+  },
+  {
+   "id": "LOG-003",
+   "message": "DEBUG cache hit key=user:2228"
+  },
+  {
+   "id": "LOG-004",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=56"
+  },
+  {
+   "id": "LOG-005",
+   "message": "INFO request_id=99737 POST /predict status=200 latency_ms=60"
+  },
+  {
+   "id": "LOG-006",
+   "message": "INFO GET /health status=200 latency_ms=2"
+  },
+  {
+   "id": "LOG-007",
+   "message": "INFO request_id=27907 POST /predict received"
+  },
+  {
+   "id": "LOG-008",
+   "message": "DEBUG cache miss key=user:2373"
+  },
+  {
+   "id": "LOG-009",
+   "message": "INFO feature-store fetch key=user:2373 latency_ms=11"
+  },
+  {
+   "id": "LOG-010",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=34"
+  },
+  {
+   "id": "LOG-011",
+   "message": "INFO request_id=27907 POST /predict status=200 latency_ms=38"
+  },
+  {
+   "id": "LOG-012",
+   "message": "INFO request_id=91625 POST /predict received"
+  },
+  {
+   "id": "LOG-013",
+   "message": "DEBUG cache hit key=user:4031"
+  },
+  {
+   "id": "LOG-014",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=44"
+  },
+  {
+   "id": "LOG-015",
+   "message": "INFO request_id=91625 POST /predict status=200 latency_ms=48"
+  },
+  {
+   "id": "LOG-016",
+   "message": "INFO batch scored n=194 duration_ms=475"
+  },
+  {
+   "id": "LOG-017",
+   "message": "INFO request_id=26389 POST /predict received"
+  },
+  {
+   "id": "LOG-018",
+   "message": "DEBUG cache hit key=user:3592"
+  },
+  {
+   "id": "LOG-019",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=113"
+  },
+  {
+   "id": "LOG-020",
+   "message": "INFO request_id=26389 POST /predict status=200 latency_ms=117"
+  },
+  {
+   "id": "LOG-021",
+   "message": "INFO request_id=11930 POST /predict received"
+  },
+  {
+   "id": "LOG-022",
+   "message": "DEBUG cache hit key=user:4044"
+  },
+  {
+   "id": "LOG-023",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=47"
+  },
+  {
+   "id": "LOG-024",
+   "message": "INFO request_id=11930 POST /predict status=200 latency_ms=51"
+  },
+  {
+   "id": "LOG-025",
+   "message": "INFO request_id=75325 POST /predict received"
+  },
+  {
+   "id": "LOG-026",
+   "message": "DEBUG cache hit key=user:3043"
+  },
+  {
+   "id": "LOG-027",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=79"
+  },
+  {
+   "id": "LOG-028",
+   "message": "INFO request_id=75325 POST /predict status=200 latency_ms=83"
+  },
+  {
+   "id": "LOG-029",
+   "message": "INFO request_id=20515 POST /predict received"
+  },
+  {
+   "id": "LOG-030",
+   "message": "DEBUG cache hit key=user:1197"
+  },
+  {
+   "id": "LOG-031",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=27"
+  },
+  {
+   "id": "LOG-032",
+   "message": "INFO request_id=20515 POST /predict status=200 latency_ms=31"
+  },
+  {
+   "id": "LOG-033",
+   "message": "INFO request_id=81197 POST /predict received"
+  },
+  {
+   "id": "LOG-034",
+   "message": "DEBUG cache miss key=user:3852"
+  },
+  {
+   "id": "LOG-035",
+   "message": "INFO feature-store fetch key=user:3852 latency_ms=29"
+  },
+  {
+   "id": "LOG-036",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=43"
+  },
+  {
+   "id": "LOG-037",
+   "message": "INFO request_id=81197 POST /predict status=200 latency_ms=47"
+  },
+  {
+   "id": "LOG-038",
+   "message": "INFO batch scored n=415 duration_ms=454"
+  },
+  {
+   "id": "LOG-039",
+   "message": "INFO GET /health status=200 latency_ms=1"
+  },
+  {
+   "id": "LOG-040",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-041",
+   "message": "INFO request_id=97294 POST /predict received"
+  },
+  {
+   "id": "LOG-042",
+   "message": "DEBUG cache miss key=user:1708"
+  },
+  {
+   "id": "LOG-043",
+   "message": "INFO feature-store fetch key=user:1708 latency_ms=13"
+  },
+  {
+   "id": "LOG-044",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=80"
+  },
+  {
+   "id": "LOG-045",
+   "message": "INFO request_id=97294 POST /predict status=200 latency_ms=84"
+  },
+  {
+   "id": "LOG-046",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-047",
+   "message": "INFO request_id=26009 POST /predict received"
+  },
+  {
+   "id": "LOG-048",
+   "message": "DEBUG cache hit key=user:2076"
+  },
+  {
+   "id": "LOG-049",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=81"
+  },
+  {
+   "id": "LOG-050",
+   "message": "INFO request_id=26009 POST /predict status=200 latency_ms=85"
+  },
+  {
+   "id": "LOG-051",
+   "message": "INFO request_id=16827 POST /predict received"
+  },
+  {
+   "id": "LOG-052",
+   "message": "DEBUG cache hit key=user:1785"
+  },
+  {
+   "id": "LOG-053",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=34"
+  },
+  {
+   "id": "LOG-054",
+   "message": "INFO request_id=16827 POST /predict status=200 latency_ms=38"
+  },
+  {
+   "id": "LOG-055",
+   "message": "INFO request_id=11974 POST /predict received"
+  },
+  {
+   "id": "LOG-056",
+   "message": "DEBUG cache hit key=user:1372"
+  },
+  {
+   "id": "LOG-057",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=121"
+  },
+  {
+   "id": "LOG-058",
+   "message": "INFO request_id=11974 POST /predict status=200 latency_ms=125"
+  },
+  {
+   "id": "LOG-059",
+   "message": "INFO request_id=41862 POST /predict received"
+  },
+  {
+   "id": "LOG-060",
+   "message": "DEBUG cache miss key=user:74"
+  },
+  {
+   "id": "LOG-061",
+   "message": "INFO feature-store fetch key=user:74 latency_ms=25"
+  },
+  {
+   "id": "LOG-062",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=25"
+  },
+  {
+   "id": "LOG-063",
+   "message": "INFO request_id=41862 POST /predict status=200 latency_ms=29"
+  },
+  {
+   "id": "LOG-064",
+   "message": "INFO GET /health status=200 latency_ms=2"
+  },
+  {
+   "id": "LOG-065",
+   "message": "INFO request_id=30669 POST /predict received"
+  },
+  {
+   "id": "LOG-066",
+   "message": "DEBUG cache hit key=user:4096"
+  },
+  {
+   "id": "LOG-067",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=31"
+  },
+  {
+   "id": "LOG-068",
+   "message": "INFO request_id=30669 POST /predict status=200 latency_ms=35"
+  },
+  {
+   "id": "LOG-069",
+   "message": "INFO request_id=91937 POST /predict received"
+  },
+  {
+   "id": "LOG-070",
+   "message": "DEBUG cache hit key=user:492"
+  },
+  {
+   "id": "LOG-071",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=27"
+  },
+  {
+   "id": "LOG-072",
+   "message": "INFO request_id=91937 POST /predict status=200 latency_ms=31"
+  },
+  {
+   "id": "LOG-073",
+   "message": "INFO request_id=80300 POST /predict received"
+  },
+  {
+   "id": "LOG-074",
+   "message": "DEBUG cache hit key=user:880"
+  },
+  {
+   "id": "LOG-075",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=36"
+  },
+  {
+   "id": "LOG-076",
+   "message": "INFO request_id=80300 POST /predict status=200 latency_ms=40"
+  },
+  {
+   "id": "LOG-077",
+   "message": "INFO GET /health status=200 latency_ms=2"
+  },
+  {
+   "id": "LOG-078",
+   "message": "INFO GET /health status=200 latency_ms=3"
+  },
+  {
+   "id": "LOG-079",
+   "message": "INFO request_id=15175 POST /predict received"
+  },
+  {
+   "id": "LOG-080",
+   "message": "DEBUG cache hit key=user:3976"
+  },
+  {
+   "id": "LOG-081",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=110"
+  },
+  {
+   "id": "LOG-082",
+   "message": "INFO request_id=15175 POST /predict status=200 latency_ms=114"
+  },
+  {
+   "id": "LOG-083",
+   "message": "INFO request_id=74237 POST /predict received"
+  },
+  {
+   "id": "LOG-084",
+   "message": "DEBUG cache hit key=user:1555"
+  },
+  {
+   "id": "LOG-085",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=92"
+  },
+  {
+   "id": "LOG-086",
+   "message": "INFO request_id=74237 POST /predict status=200 latency_ms=96"
+  },
+  {
+   "id": "LOG-087",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-088",
+   "message": "INFO request_id=31016 POST /predict received"
+  },
+  {
+   "id": "LOG-089",
+   "message": "DEBUG cache hit key=user:565"
+  },
+  {
+   "id": "LOG-090",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=87"
+  },
+  {
+   "id": "LOG-091",
+   "message": "INFO request_id=31016 POST /predict status=200 latency_ms=91"
+  },
+  {
+   "id": "LOG-092",
+   "message": "INFO request_id=44517 POST /predict received"
+  },
+  {
+   "id": "LOG-093",
+   "message": "DEBUG cache miss key=user:4437"
+  },
+  {
+   "id": "LOG-094",
+   "message": "INFO feature-store fetch key=user:4437 latency_ms=19"
+  },
+  {
+   "id": "LOG-095",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=66"
+  },
+  {
+   "id": "LOG-096",
+   "message": "INFO request_id=44517 POST /predict status=200 latency_ms=70"
+  },
+  {
+   "id": "LOG-097",
+   "message": "INFO request_id=59681 POST /predict received"
+  },
+  {
+   "id": "LOG-098",
+   "message": "DEBUG cache miss key=user:1520"
+  },
+  {
+   "id": "LOG-099",
+   "message": "INFO feature-store fetch key=user:1520 latency_ms=27"
+  },
+  {
+   "id": "LOG-100",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=133"
+  },
+  {
+   "id": "LOG-101",
+   "message": "WARNING slow request request_id=59681 latency_ms=750"
+  },
+  {
+   "id": "LOG-102",
+   "message": "INFO request_id=59681 POST /predict status=200 latency_ms=137"
+  },
+  {
+   "id": "LOG-103",
+   "message": "INFO request_id=41298 POST /predict received"
+  },
+  {
+   "id": "LOG-104",
+   "message": "DEBUG cache miss key=user:2628"
+  },
+  {
+   "id": "LOG-105",
+   "message": "INFO feature-store fetch key=user:2628 latency_ms=29"
+  },
+  {
+   "id": "LOG-106",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=112"
+  },
+  {
+   "id": "LOG-107",
+   "message": "INFO request_id=41298 POST /predict status=200 latency_ms=116"
+  },
+  {
+   "id": "LOG-108",
+   "message": "INFO request_id=60789 POST /predict received"
+  },
+  {
+   "id": "LOG-109",
+   "message": "DEBUG cache miss key=user:1556"
+  },
+  {
+   "id": "LOG-110",
+   "message": "INFO feature-store fetch key=user:1556 latency_ms=7"
+  },
+  {
+   "id": "LOG-111",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=87"
+  },
+  {
+   "id": "LOG-112",
+   "message": "INFO request_id=60789 POST /predict status=200 latency_ms=91"
+  },
+  {
+   "id": "LOG-113",
+   "message": "INFO request_id=90352 POST /predict received"
+  },
+  {
+   "id": "LOG-114",
+   "message": "DEBUG cache hit key=user:2320"
+  },
+  {
+   "id": "LOG-115",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=61"
+  },
+  {
+   "id": "LOG-116",
+   "message": "INFO request_id=90352 POST /predict status=200 latency_ms=65"
+  },
+  {
+   "id": "LOG-117",
+   "message": "INFO request_id=22616 POST /predict received"
+  },
+  {
+   "id": "LOG-118",
+   "message": "DEBUG cache miss key=user:4287"
+  },
+  {
+   "id": "LOG-119",
+   "message": "INFO feature-store fetch key=user:4287 latency_ms=7"
+  },
+  {
+   "id": "LOG-120",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=104"
+  },
+  {
+   "id": "LOG-121",
+   "message": "INFO request_id=22616 POST /predict status=200 latency_ms=108"
+  },
+  {
+   "id": "LOG-122",
+   "message": "INFO request_id=33414 POST /predict received"
+  },
+  {
+   "id": "LOG-123",
+   "message": "DEBUG cache hit key=user:257"
+  },
+  {
+   "id": "LOG-124",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=45"
+  },
+  {
+   "id": "LOG-125",
+   "message": "INFO request_id=33414 POST /predict status=200 latency_ms=49"
+  },
+  {
+   "id": "LOG-126",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-127",
+   "message": "INFO request_id=78920 POST /predict received"
+  },
+  {
+   "id": "LOG-128",
+   "message": "DEBUG cache hit key=user:4836"
+  },
+  {
+   "id": "LOG-129",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=52"
+  },
+  {
+   "id": "LOG-130",
+   "message": "INFO request_id=78920 POST /predict status=200 latency_ms=56"
+  },
+  {
+   "id": "LOG-131",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-132",
+   "message": "INFO request_id=20480 POST /predict received"
+  },
+  {
+   "id": "LOG-133",
+   "message": "DEBUG cache hit key=user:3835"
+  },
+  {
+   "id": "LOG-134",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=122"
+  },
+  {
+   "id": "LOG-135",
+   "message": "INFO request_id=20480 POST /predict status=200 latency_ms=126"
+  },
+  {
+   "id": "LOG-136",
+   "message": "INFO request_id=64519 POST /predict received"
+  },
+  {
+   "id": "LOG-137",
+   "message": "DEBUG cache miss key=user:3024"
+  },
+  {
+   "id": "LOG-138",
+   "message": "INFO feature-store fetch key=user:3024 latency_ms=11"
+  },
+  {
+   "id": "LOG-139",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=121"
+  },
+  {
+   "id": "LOG-140",
+   "message": "INFO request_id=64519 POST /predict status=200 latency_ms=125"
+  },
+  {
+   "id": "LOG-141",
+   "message": "INFO request_id=79339 POST /predict received"
+  },
+  {
+   "id": "LOG-142",
+   "message": "DEBUG cache hit key=user:334"
+  },
+  {
+   "id": "LOG-143",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=113"
+  },
+  {
+   "id": "LOG-144",
+   "message": "INFO request_id=79339 POST /predict status=200 latency_ms=117"
+  },
+  {
+   "id": "LOG-145",
+   "message": "INFO request_id=38298 POST /predict received"
+  },
+  {
+   "id": "LOG-146",
+   "message": "DEBUG cache hit key=user:4256"
+  },
+  {
+   "id": "LOG-147",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=32"
+  },
+  {
+   "id": "LOG-148",
+   "message": "INFO request_id=38298 POST /predict status=200 latency_ms=36"
+  },
+  {
+   "id": "LOG-149",
+   "message": "INFO request_id=60506 POST /predict received"
+  },
+  {
+   "id": "LOG-150",
+   "message": "DEBUG cache hit key=user:1553"
+  },
+  {
+   "id": "LOG-151",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=44"
+  },
+  {
+   "id": "LOG-152",
+   "message": "INFO request_id=60506 POST /predict status=200 latency_ms=48"
+  },
+  {
+   "id": "LOG-153",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-154",
+   "message": "INFO request_id=23829 POST /predict received"
+  },
+  {
+   "id": "LOG-155",
+   "message": "DEBUG cache miss key=user:4724"
+  },
+  {
+   "id": "LOG-156",
+   "message": "INFO feature-store fetch key=user:4724 latency_ms=16"
+  },
+  {
+   "id": "LOG-157",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=65"
+  },
+  {
+   "id": "LOG-158",
+   "message": "INFO request_id=23829 POST /predict status=200 latency_ms=69"
+  },
+  {
+   "id": "LOG-159",
+   "message": "INFO request_id=23644 POST /predict received"
+  },
+  {
+   "id": "LOG-160",
+   "message": "DEBUG cache hit key=user:1367"
+  },
+  {
+   "id": "LOG-161",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=121"
+  },
+  {
+   "id": "LOG-162",
+   "message": "INFO request_id=23644 POST /predict status=200 latency_ms=125"
+  },
+  {
+   "id": "LOG-163",
+   "message": "INFO Starting gunicorn worker pid=8258"
+  },
+  {
+   "id": "LOG-164",
+   "message": "INFO model=churn-xgb version=14 loaded features=34"
+  },
+  {
+   "id": "LOG-165",
+   "message": "INFO worker pid=8258 ready"
+  },
+  {
+   "id": "LOG-166",
+   "message": "INFO Starting gunicorn worker pid=6319"
+  },
+  {
+   "id": "LOG-167",
+   "message": "INFO model=churn-xgb version=14 loaded features=34"
+  },
+  {
+   "id": "LOG-168",
+   "message": "INFO worker pid=6319 ready"
+  },
+  {
+   "id": "LOG-169",
+   "message": "INFO request_id=58722 POST /predict received"
+  },
+  {
+   "id": "LOG-170",
+   "message": "DEBUG cache miss key=user:3378"
+  },
+  {
+   "id": "LOG-171",
+   "message": "INFO feature-store fetch key=user:3378 latency_ms=13"
+  },
+  {
+   "id": "LOG-172",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=117"
+  },
+  {
+   "id": "LOG-173",
+   "message": "INFO request_id=58722 POST /predict status=200 latency_ms=121"
+  },
+  {
+   "id": "LOG-174",
+   "message": "INFO request_id=89745 POST /predict received"
+  },
+  {
+   "id": "LOG-175",
+   "message": "DEBUG cache hit key=user:1972"
+  },
+  {
+   "id": "LOG-176",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=92"
+  },
+  {
+   "id": "LOG-177",
+   "message": "INFO request_id=89745 POST /predict status=200 latency_ms=96"
+  },
+  {
+   "id": "LOG-178",
+   "message": "INFO batch scored n=279 duration_ms=606"
+  },
+  {
+   "id": "LOG-179",
+   "message": "INFO request_id=10025 POST /predict received"
+  },
+  {
+   "id": "LOG-180",
+   "message": "DEBUG cache hit key=user:284"
+  },
+  {
+   "id": "LOG-181",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=56"
+  },
+  {
+   "id": "LOG-182",
+   "message": "INFO request_id=10025 POST /predict status=200 latency_ms=60"
+  },
+  {
+   "id": "LOG-183",
+   "message": "INFO batch scored n=159 duration_ms=522"
+  },
+  {
+   "id": "LOG-184",
+   "message": "INFO request_id=12844 POST /predict received"
+  },
+  {
+   "id": "LOG-185",
+   "message": "DEBUG cache hit key=user:2261"
+  },
+  {
+   "id": "LOG-186",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=137"
+  },
+  {
+   "id": "LOG-187",
+   "message": "WARNING slow request request_id=12844 latency_ms=729"
+  },
+  {
+   "id": "LOG-188",
+   "message": "INFO request_id=12844 POST /predict status=200 latency_ms=141"
+  },
+  {
+   "id": "LOG-189",
+   "message": "INFO request_id=30278 POST /predict received"
+  },
+  {
+   "id": "LOG-190",
+   "message": "DEBUG cache hit key=user:773"
+  },
+  {
+   "id": "LOG-191",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=24"
+  },
+  {
+   "id": "LOG-192",
+   "message": "INFO request_id=30278 POST /predict status=200 latency_ms=28"
+  },
+  {
+   "id": "LOG-193",
+   "message": "INFO request_id=44732 POST /predict received"
+  },
+  {
+   "id": "LOG-194",
+   "message": "DEBUG cache hit key=user:3008"
+  },
+  {
+   "id": "LOG-195",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=133"
+  },
+  {
+   "id": "LOG-196",
+   "message": "WARNING slow request request_id=44732 latency_ms=586"
+  },
+  {
+   "id": "LOG-197",
+   "message": "INFO request_id=44732 POST /predict status=200 latency_ms=137"
+  },
+  {
+   "id": "LOG-198",
+   "message": "INFO request_id=22046 POST /predict received"
+  },
+  {
+   "id": "LOG-199",
+   "message": "DEBUG cache hit key=user:4674"
+  },
+  {
+   "id": "LOG-200",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=71"
+  },
+  {
+   "id": "LOG-201",
+   "message": "INFO request_id=22046 POST /predict status=200 latency_ms=75"
+  },
+  {
+   "id": "LOG-202",
+   "message": "INFO request_id=20118 POST /predict received"
+  },
+  {
+   "id": "LOG-203",
+   "message": "DEBUG cache hit key=user:2660"
+  },
+  {
+   "id": "LOG-204",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=121"
+  },
+  {
+   "id": "LOG-205",
+   "message": "INFO request_id=20118 POST /predict status=200 latency_ms=125"
+  },
+  {
+   "id": "LOG-206",
+   "message": "INFO request_id=85527 POST /predict received"
+  },
+  {
+   "id": "LOG-207",
+   "message": "DEBUG cache hit key=user:782"
+  },
+  {
+   "id": "LOG-208",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=96"
+  },
+  {
+   "id": "LOG-209",
+   "message": "INFO request_id=85527 POST /predict status=200 latency_ms=100"
+  },
+  {
+   "id": "LOG-210",
+   "message": "INFO GET /health status=200 latency_ms=3"
+  },
+  {
+   "id": "LOG-211",
+   "message": "INFO GET /health status=200 latency_ms=1"
+  },
+  {
+   "id": "LOG-212",
+   "message": "INFO request_id=39716 POST /predict received"
+  },
+  {
+   "id": "LOG-213",
+   "message": "DEBUG cache miss key=user:4935"
+  },
+  {
+   "id": "LOG-214",
+   "message": "INFO feature-store fetch key=user:4935 latency_ms=15"
+  },
+  {
+   "id": "LOG-215",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=138"
+  },
+  {
+   "id": "LOG-216",
+   "message": "WARNING slow request request_id=39716 latency_ms=465"
+  },
+  {
+   "id": "LOG-217",
+   "message": "INFO request_id=39716 POST /predict status=200 latency_ms=142"
+  },
+  {
+   "id": "LOG-218",
+   "message": "INFO request_id=49948 POST /predict received"
+  },
+  {
+   "id": "LOG-219",
+   "message": "DEBUG cache hit key=user:4296"
+  },
+  {
+   "id": "LOG-220",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=25"
+  },
+  {
+   "id": "LOG-221",
+   "message": "INFO request_id=49948 POST /predict status=200 latency_ms=29"
+  },
+  {
+   "id": "LOG-222",
+   "message": "INFO request_id=52838 POST /predict received"
+  },
+  {
+   "id": "LOG-223",
+   "message": "DEBUG cache hit key=user:4116"
+  },
+  {
+   "id": "LOG-224",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=109"
+  },
+  {
+   "id": "LOG-225",
+   "message": "INFO request_id=52838 POST /predict status=200 latency_ms=113"
+  },
+  {
+   "id": "LOG-226",
+   "message": "INFO request_id=61495 POST /predict received"
+  },
+  {
+   "id": "LOG-227",
+   "message": "DEBUG cache hit key=user:3651"
+  },
+  {
+   "id": "LOG-228",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=116"
+  },
+  {
+   "id": "LOG-229",
+   "message": "INFO request_id=61495 POST /predict status=200 latency_ms=120"
+  },
+  {
+   "id": "LOG-230",
+   "message": "INFO GET /health status=200 latency_ms=2"
+  },
+  {
+   "id": "LOG-231",
+   "message": "INFO request_id=27326 POST /predict received"
+  },
+  {
+   "id": "LOG-232",
+   "message": "DEBUG cache miss key=user:2754"
+  },
+  {
+   "id": "LOG-233",
+   "message": "INFO feature-store fetch key=user:2754 latency_ms=20"
+  },
+  {
+   "id": "LOG-234",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=30"
+  },
+  {
+   "id": "LOG-235",
+   "message": "INFO request_id=27326 POST /predict status=200 latency_ms=34"
+  },
+  {
+   "id": "LOG-236",
+   "message": "INFO request_id=62322 POST /predict received"
+  },
+  {
+   "id": "LOG-237",
+   "message": "DEBUG cache hit key=user:2151"
+  },
+  {
+   "id": "LOG-238",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=30"
+  },
+  {
+   "id": "LOG-239",
+   "message": "INFO request_id=62322 POST /predict status=200 latency_ms=34"
+  },
+  {
+   "id": "LOG-240",
+   "message": "INFO request_id=27088 POST /predict received"
+  },
+  {
+   "id": "LOG-241",
+   "message": "DEBUG cache hit key=user:1105"
+  },
+  {
+   "id": "LOG-242",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=81"
+  },
+  {
+   "id": "LOG-243",
+   "message": "INFO request_id=27088 POST /predict status=200 latency_ms=85"
+  },
+  {
+   "id": "LOG-244",
+   "message": "INFO request_id=95491 POST /predict received"
+  },
+  {
+   "id": "LOG-245",
+   "message": "DEBUG cache miss key=user:4681"
+  },
+  {
+   "id": "LOG-246",
+   "message": "INFO feature-store fetch key=user:4681 latency_ms=19"
+  },
+  {
+   "id": "LOG-247",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=45"
+  },
+  {
+   "id": "LOG-248",
+   "message": "INFO request_id=95491 POST /predict status=200 latency_ms=49"
+  },
+  {
+   "id": "LOG-249",
+   "message": "INFO request_id=42275 POST /predict received"
+  },
+  {
+   "id": "LOG-250",
+   "message": "DEBUG cache hit key=user:1986"
+  },
+  {
+   "id": "LOG-251",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=29"
+  },
+  {
+   "id": "LOG-252",
+   "message": "INFO request_id=42275 POST /predict status=200 latency_ms=33"
+  },
+  {
+   "id": "LOG-253",
+   "message": "INFO request_id=99749 POST /predict received"
+  },
+  {
+   "id": "LOG-254",
+   "message": "DEBUG cache hit key=user:4719"
+  },
+  {
+   "id": "LOG-255",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=31"
+  },
+  {
+   "id": "LOG-256",
+   "message": "INFO request_id=99749 POST /predict status=200 latency_ms=35"
+  },
+  {
+   "id": "LOG-257",
+   "message": "INFO request_id=57876 POST /predict received"
+  },
+  {
+   "id": "LOG-258",
+   "message": "DEBUG cache hit key=user:2854"
+  },
+  {
+   "id": "LOG-259",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=44"
+  },
+  {
+   "id": "LOG-260",
+   "message": "INFO request_id=57876 POST /predict status=200 latency_ms=48"
+  },
+  {
+   "id": "LOG-261",
+   "message": "INFO Starting gunicorn worker pid=8245"
+  },
+  {
+   "id": "LOG-262",
+   "message": "INFO model=churn-xgb version=14 loaded features=34"
+  },
+  {
+   "id": "LOG-263",
+   "message": "INFO worker pid=8245 ready"
+  },
+  {
+   "id": "LOG-264",
+   "message": "INFO request_id=91681 POST /predict received"
+  },
+  {
+   "id": "LOG-265",
+   "message": "DEBUG cache miss key=user:1195"
+  },
+  {
+   "id": "LOG-266",
+   "message": "INFO feature-store fetch key=user:1195 latency_ms=9"
+  },
+  {
+   "id": "LOG-267",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=76"
+  },
+  {
+   "id": "LOG-268",
+   "message": "INFO request_id=91681 POST /predict status=200 latency_ms=80"
+  },
+  {
+   "id": "LOG-269",
+   "message": "INFO GET /health status=200 latency_ms=1"
+  },
+  {
+   "id": "LOG-270",
+   "message": "INFO batch scored n=125 duration_ms=494"
+  },
+  {
+   "id": "LOG-271",
+   "message": "INFO GET /health status=200 latency_ms=3"
+  },
+  {
+   "id": "LOG-272",
+   "message": "INFO request_id=68990 POST /predict received"
+  },
+  {
+   "id": "LOG-273",
+   "message": "DEBUG cache miss key=user:3860"
+  },
+  {
+   "id": "LOG-274",
+   "message": "INFO feature-store fetch key=user:3860 latency_ms=9"
+  },
+  {
+   "id": "LOG-275",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=22"
+  },
+  {
+   "id": "LOG-276",
+   "message": "INFO request_id=68990 POST /predict status=200 latency_ms=26"
+  },
+  {
+   "id": "LOG-277",
+   "message": "INFO GET /health status=200 latency_ms=5"
+  },
+  {
+   "id": "LOG-278",
+   "message": "INFO request_id=73311 POST /predict received"
+  },
+  {
+   "id": "LOG-279",
+   "message": "DEBUG cache hit key=user:1158"
+  },
+  {
+   "id": "LOG-280",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=108"
+  },
+  {
+   "id": "LOG-281",
+   "message": "INFO request_id=73311 POST /predict status=200 latency_ms=112"
+  },
+  {
+   "id": "LOG-282",
+   "message": "INFO request_id=86415 POST /predict received"
+  },
+  {
+   "id": "LOG-283",
+   "message": "DEBUG cache hit key=user:4316"
+  },
+  {
+   "id": "LOG-284",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=25"
+  },
+  {
+   "id": "LOG-285",
+   "message": "INFO request_id=86415 POST /predict status=200 latency_ms=29"
+  },
+  {
+   "id": "LOG-286",
+   "message": "INFO request_id=36305 POST /predict received"
+  },
+  {
+   "id": "LOG-287",
+   "message": "DEBUG cache miss key=user:2223"
+  },
+  {
+   "id": "LOG-288",
+   "message": "INFO feature-store fetch key=user:2223 latency_ms=5"
+  },
+  {
+   "id": "LOG-289",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=26"
+  },
+  {
+   "id": "LOG-290",
+   "message": "INFO request_id=36305 POST /predict status=200 latency_ms=30"
+  },
+  {
+   "id": "LOG-291",
+   "message": "INFO GET /health status=200 latency_ms=3"
+  },
+  {
+   "id": "LOG-292",
+   "message": "INFO GET /health status=200 latency_ms=4"
+  },
+  {
+   "id": "LOG-293",
+   "message": "INFO batch scored n=100 duration_ms=523"
+  },
+  {
+   "id": "LOG-294",
+   "message": "INFO request_id=73525 POST /predict received"
+  },
+  {
+   "id": "LOG-295",
+   "message": "DEBUG cache hit key=user:4892"
+  },
+  {
+   "id": "LOG-296",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=88"
+  },
+  {
+   "id": "LOG-297",
+   "message": "INFO request_id=73525 POST /predict status=200 latency_ms=92"
+  },
+  {
+   "id": "LOG-298",
+   "message": "INFO request_id=70029 POST /predict received"
+  },
+  {
+   "id": "LOG-299",
+   "message": "DEBUG cache hit key=user:4594"
+  },
+  {
+   "id": "LOG-300",
+   "message": "INFO model=churn-xgb version=14 predict latency_ms=138"
+  }
+ ]
+}

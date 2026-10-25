@@ -1,0 +1,109 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-S03",
+  "message_type": "RCAReport",
+  "input_id": "INC-042",
+  "status": "UNCONFIRMED",
+  "model": "LLM (PE) pour le résumé + Pydantic v2 RCAReport + garde-fou d'ancrage + gabarit Markdown",
+  "computed_at": "2026-10-22T21:41:54Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-042",
+    "service_id": "prediction-api",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "Le service prediction-api présente une hausse anormale du taux d'erreur 5xx à 0.31, suspectée liée à une incompatibilité entre la version scikit-learn utilisée pour entraîner le modèle et celle déployée (suspecté). Le déploiement récent modifiant scikit-learn vers une version >=1.3 pourrait provoquer une erreur de chargement du modèle (suspecté) (DEP-311, LOG-122, LOG-181, MLF-12). Prochaine vérification : contrôle des versions scikit-learn en entraînement et déploiement en lecture seule.",
+    "timeline": [
+      {
+        "ts": "2026-10-13T11:00:00Z",
+        "source": "mlflow",
+        "evidence_id": "MLF-12",
+        "text": "MLflow run 12 model churn-xgb v14 trained with scikit-learn==1.2.2"
+      },
+      {
+        "ts": "2026-10-15T10:38:00Z",
+        "source": "ci",
+        "evidence_id": "CI-084",
+        "text": "RUN-084 docker build: Successfully installed scikit-learn-1.5.2 numpy-2.1.1"
+      },
+      {
+        "ts": "2026-10-15T10:46:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-311",
+        "text": "Deployment D-311 commit abc123: requirements.txt scikit-learn==1.2.2 -> scikit-learn>=1.3"
+      },
+      {
+        "ts": "2026-10-15T10:49:00Z",
+        "source": "log",
+        "evidence_id": "LOG-122",
+        "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+      },
+      {
+        "ts": "2026-10-15T10:50:00Z",
+        "source": "log",
+        "evidence_id": "LOG-125",
+        "text": "ERROR request_id=55120 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-15T10:51:00Z",
+        "source": "log",
+        "evidence_id": "LOG-181",
+        "text": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2"
+      },
+      {
+        "ts": "2026-10-15T11:00:00Z",
+        "source": "A1",
+        "evidence_id": "INC-042-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.31 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "DEPENDENCY_CONFLICT",
+        "statement": "La mise à jour de scikit-learn à une version incompatible avec celle utilisée pour entraîner le modèle provoque une erreur de chargement du modèle (suspecté)",
+        "support_share": 0.64,
+        "evidence_ids": [
+          "CI-084",
+          "DEP-311",
+          "LOG-122",
+          "LOG-181",
+          "MLF-12"
+        ],
+        "next_checks": [
+          "vérifier la version scikit-learn utilisée pour entraîner le modèle dans MLflow",
+          "contrôler la compatibilité des versions scikit-learn entre entraînement et déploiement"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "CODE_REGRESSION",
+        "statement": "Le déploiement D-311 introduit une incompatibilité dans le code liée à la gestion des dépendances scikit-learn (suspecté)",
+        "support_share": 0.36,
+        "evidence_ids": [
+          "DEP-311",
+          "LOG-122",
+          "LOG-125"
+        ],
+        "next_checks": [
+          "examiner les changements dans requirements.txt du commit abc123",
+          "analyser les logs d'erreur au démarrage du worker"
+        ]
+      }
+    ],
+    "similar_incidents": [
+      "CI-087"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "summary_generation": {
+      "summary_source": "LLM openai:gpt-4.1-mini",
+      "accepted": true
+    }
+  }
+}

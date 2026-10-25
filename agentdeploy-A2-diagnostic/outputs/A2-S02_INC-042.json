@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-S02",
+  "message_type": "MemoryContext",
+  "input_id": "INC-042",
+  "status": "CONTEXT_FOUND",
+  "model": "tfidf-1-2gram (fallback hors-ligne) + chromadb 1.5.9 top-3, where validated=True, DIST_TAU=0.82",
+  "computed_at": "2026-10-22T21:41:44Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "query": "prediction-api workers fail to boot after deployment: ModuleNotFoundError sklearn.ensemble._gb_losses when loading pickled model; InconsistentVersionWarning unpickle estimator 1.2.2 vs 1.5.2",
+    "contexts": [
+      {
+        "source_id": "CI-087",
+        "distance": 0.66,
+        "category": "DEPENDENCY",
+        "service": "prediction-api",
+        "passage": "Model fails to load after image rebuild: ModuleNotFoundError sklearn private module when unpickling. Model pickled with scikit-learn 1.0 loaded with 1.3. Fix: pin scikit-learn to the training version from MLflow, or retrain/re-export the model. Runbook RB-DEP-02."
+      }
+    ],
+    "source_ids": [
+      "CI-087"
+    ],
+    "warning": "Similarité ≠ causalité : contexte à citer, pas correctif automatique."
+  }
+}

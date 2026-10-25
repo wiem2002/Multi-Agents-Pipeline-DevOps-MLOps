@@ -1,0 +1,176 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-853",
+  "status": "HUMAN_REVIEW",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T21:59:01Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-853",
+    "service_id": "reco-batch",
+    "severity": "SEV3",
+    "status": "NEEDS_HUMAN_REVIEW",
+    "summary": "L'incident INC-853 sur reco-batch présente un taux d'erreur 5xx élevé lié à deux causes proches : une augmentation mémoire du modèle reco-als v17 (180MB à 1.4GB) provoquant dépassement mémoire et OOMKilled, et un conflit de version scikit-learn entre modèle entraîné (1.1.3) et image déployée (1.4.2) causant ModuleNotFoundError au démarrage des workers. Les preuves soutiennent légèrement plus la cause RESOURCE_EXHAUSTION (DEP-118, EVT-159, LOG-082, MET-604) mais DEPENDENCY_CONFLICT reste plausible (CI-584, DEP-842, EVT-958). Prochaines vérifications recommandées : analyse détaillée des erreurs par worker, événements Kubernetes des pods, historique mémoire.",
+    "timeline": [
+      {
+        "ts": "2026-10-18T18:28:00Z",
+        "source": "ci",
+        "evidence_id": "CI-584",
+        "text": "RUN-440 docker build: Successfully installed scikit-learn-1.4.2 numpy-2.1.1"
+      },
+      {
+        "ts": "2026-10-18T18:42:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-118",
+        "text": "Deployment D-838 config change: model reco-als v17 size 180MB -> 1.4GB loaded per worker"
+      },
+      {
+        "ts": "2026-10-18T18:44:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-842",
+        "text": "Deployment D-443 commit 525b9e: requirements.txt scikit-learn==1.1.3 -> scikit-learn>=1.3"
+      },
+      {
+        "ts": "2026-10-18T18:52:00Z",
+        "source": "log",
+        "evidence_id": "LOG-143",
+        "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._hist_gradient_boosting.loss'"
+      },
+      {
+        "ts": "2026-10-18T18:53:00Z",
+        "source": "log",
+        "evidence_id": "LOG-146",
+        "text": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.1.3 when using version 1.4.2"
+      },
+      {
+        "ts": "2026-10-18T18:54:00Z",
+        "source": "metric",
+        "evidence_id": "MET-474",
+        "text": "container memory usage 98% of limit"
+      },
+      {
+        "ts": "2026-10-18T18:55:00Z",
+        "source": "log",
+        "evidence_id": "LOG-125",
+        "text": "ERROR request_id=69011 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-18T18:57:00Z",
+        "source": "log",
+        "evidence_id": "LOG-082",
+        "text": "ERROR worker 3 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-18T18:59:00Z",
+        "source": "log",
+        "evidence_id": "EVT-159",
+        "text": "ERROR Pod events reco-batch: worker Killed: container exceeded memory limit (OOMKilled) x8 in 20 min"
+      },
+      {
+        "ts": "2026-10-18T18:59:00Z",
+        "source": "metric",
+        "evidence_id": "MET-604",
+        "text": "jump after the change: memory usage 96% of limit (was 64% the previous week)"
+      },
+      {
+        "ts": "2026-10-18T18:59:00Z",
+        "source": "log",
+        "evidence_id": "EVT-958",
+        "text": "ERROR boot split: all workers fail at import time (cannot import name / ModuleNotFoundError) before serving"
+      },
+      {
+        "ts": "2026-10-18T19:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-086",
+        "text": "ERROR worker 3 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-18T19:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-101",
+        "text": "ERROR worker 3 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-18T19:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-139",
+        "text": "ERROR request_id=69011 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-18T19:00:00Z",
+        "source": "A1",
+        "evidence_id": "INC-853-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.24 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Augmentation mémoire du modèle reco-als v17 (180MB -> 1.4GB) provoque dépassement mémoire conteneur et OOMKilled, entraînant indisponibilité des workers et erreurs 503 (suspecté)",
+        "support_share": 0.56,
+        "evidence_ids": [
+          "DEP-118",
+          "MET-474",
+          "LOG-082",
+          "LOG-086",
+          "LOG-101",
+          "LOG-125",
+          "LOG-139",
+          "EVT-159",
+          "MET-604"
+        ],
+        "next_checks": [
+          "worker_error_split",
+          "pod_events",
+          "memory_history"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "DEPENDENCY_CONFLICT",
+        "statement": "Conflit de version scikit-learn entre modèle entraîné (1.1.3) et image déployée (1.4.2) causant ModuleNotFoundError et échec de démarrage des workers (suspecté)",
+        "support_share": 0.44,
+        "evidence_ids": [
+          "CI-584",
+          "DEP-842",
+          "LOG-125",
+          "LOG-139",
+          "LOG-143",
+          "LOG-146",
+          "EVT-958"
+        ],
+        "next_checks": [
+          "worker_error_split",
+          "pod_events",
+          "memory_history"
+        ]
+      }
+    ],
+    "similar_incidents": [
+      "CI-087"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "HUMAN_REVIEW",
+    "runbooks": [
+      "RB-DEP-02",
+      "RB-DEP-01"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-853",
+    "evidence_collected": [
+      "worker_error_split",
+      "pod_events",
+      "memory_history"
+    ],
+    "causal_graph": null
+  }
+}

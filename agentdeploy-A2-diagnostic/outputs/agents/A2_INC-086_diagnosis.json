@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-086",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau expert A2 (procédure v3 + catalogue de signatures) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T21:43:56Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-086",
+    "service_id": "training-pipeline",
+    "severity": "SEV3",
+    "status": "UNCONFIRMED",
+    "summary": "training-pipeline : job_failure_rate à 1.0 (normal 0.02). Hypothèse principale, à confirmer : Saturation mémoire du conteneur / GPU (suspectée) (LOG-201, LOG-202, LOG-203, MET-86). Incident similaire : INC-044. Prochaine vérification : consulter la courbe mémoire du pod sur 1 h.",
+    "timeline": [
+      {
+        "ts": "2026-10-15T14:52:00Z",
+        "source": "log",
+        "evidence_id": "LOG-201",
+        "text": "ERROR torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 2048 MiB"
+      },
+      {
+        "ts": "2026-10-15T14:53:00Z",
+        "source": "log",
+        "evidence_id": "LOG-203",
+        "text": "ERROR worker 3 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-15T14:54:00Z",
+        "source": "metric",
+        "evidence_id": "MET-86",
+        "text": "gpu memory usage 99% of 16GB on runner gpu-02"
+      },
+      {
+        "ts": "2026-10-15T15:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-202",
+        "text": "ERROR torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 1024 MiB"
+      },
+      {
+        "ts": "2026-10-15T15:00:00Z",
+        "source": "A1",
+        "evidence_id": "INC-086-DETECT",
+        "text": "A1 AnomalyEvent: job_failure_rate=1.0 (baseline 0.02)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Saturation mémoire du conteneur / GPU (suspectée)",
+        "support_share": 1.0,
+        "evidence_ids": [
+          "LOG-201",
+          "LOG-202",
+          "LOG-203",
+          "MET-86"
+        ],
+        "next_checks": [
+          "consulter la courbe mémoire du pod sur 1 h",
+          "comparer batch size / limites avant-après"
+        ]
+      }
+    ],
+    "similar_incidents": [
+      "INC-044"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-INF-02",
+      "RB-INF-04"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-086",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "H1",
+            "LOG-203",
+            "INC-086-ALERT"
+          ],
+          "strength": 0.79,
+          "unproven_links": [],
+          "has_cause_node": false
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

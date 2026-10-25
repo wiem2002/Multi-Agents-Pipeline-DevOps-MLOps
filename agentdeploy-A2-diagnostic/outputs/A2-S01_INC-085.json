@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-S01",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-085",
+  "status": "INSUFFICIENT_EVIDENCE",
+  "model": "temporal-correlation + LLM openai:gpt-4.1-mini (PE few-shot + RAG mémoire S02, JSON) + deterministic evidence validator",
+  "computed_at": "2026-10-22T21:41:52Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "hypotheses": [],
+    "next_checks": [
+      "collecter les logs applicatifs de la fenêtre",
+      "récupérer l'historique de déploiement"
+    ]
+  }
+}

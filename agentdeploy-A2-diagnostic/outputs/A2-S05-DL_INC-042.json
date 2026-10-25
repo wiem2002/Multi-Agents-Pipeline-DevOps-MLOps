@@ -1,0 +1,126 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-S05",
+  "message_type": "SequenceAnomalies",
+  "input_id": "INC-042",
+  "status": "SEQUENCE_ANOMALIES_FOUND",
+  "model": "Drain3 + DeepLog PyTorch LSTM (2×64), h=6, top-k=4",
+  "computed_at": "2026-10-22T21:41:32Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "lines_scored": 303,
+    "anomalies": [
+      {
+        "evidence_id": "LOG-122",
+        "reason": "template jamais vu",
+        "raw": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'",
+        "p_model": 0.0001,
+        "expected": [
+          "INFO model=churn-xgb version=<NUM> <*> <*>",
+          "INFO feature-store fetch key=user:<NUM> latency_ms=<NUM>"
+        ]
+      },
+      {
+        "evidence_id": "LOG-123",
+        "reason": "ordre inattendu (template connu)",
+        "raw": "INFO Starting gunicorn worker pid=4412",
+        "p_model": 0.0009,
+        "expected": [
+          "INFO model=churn-xgb version=<NUM> <*> <*>",
+          "INFO feature-store fetch key=user:<NUM> latency_ms=<NUM>"
+        ]
+      },
+      {
+        "evidence_id": "LOG-124",
+        "reason": "template jamais vu",
+        "raw": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'",
+        "p_model": 0.0007,
+        "expected": [
+          "INFO model=churn-xgb version=<NUM> <*> <*>",
+          "INFO worker pid=<NUM> ready"
+        ]
+      },
+      {
+        "evidence_id": "LOG-125",
+        "reason": "template jamais vu",
+        "raw": "ERROR request_id=55120 POST /predict status=503 upstream worker unavailable",
+        "p_model": 0.0021,
+        "expected": [
+          "INFO worker pid=<NUM> ready",
+          "INFO request_id=<NUM> POST /predict status=<NUM> latency_ms="
+        ]
+      },
+      {
+        "evidence_id": "LOG-126",
+        "reason": "ordre inattendu (template connu)",
+        "raw": "INFO request_id=81939 POST /predict received",
+        "p_model": 0.0417,
+        "expected": [
+          "INFO request_id=<NUM> POST /predict status=<NUM> latency_ms=",
+          "INFO worker pid=<NUM> ready"
+        ]
+      },
+      {
+        "evidence_id": "LOG-127",
+        "reason": "template jamais vu",
+        "raw": "ERROR request_id=55121 POST /predict status=503 upstream worker unavailable",
+        "p_model": 0.0033,
+        "expected": [
+          "DEBUG cache <*> key=user:<NUM>",
+          "INFO model=churn-xgb version=<NUM> <*> <*>"
+        ]
+      },
+      {
+        "evidence_id": "LOG-128",
+        "reason": "ordre inattendu (template connu)",
+        "raw": "DEBUG cache hit key=user:3779",
+        "p_model": 0.0049,
+        "expected": [
+          "INFO model=churn-xgb version=<NUM> predict latency_ms=<NUM>",
+          "INFO model=churn-xgb version=<NUM> <*> <*>"
+        ]
+      },
+      {
+        "evidence_id": "LOG-151",
+        "reason": "ordre inattendu (template connu)",
+        "raw": "INFO Starting gunicorn worker pid=4413",
+        "p_model": 0.0,
+        "expected": [
+          "INFO request_id=<NUM> POST /predict status=<NUM> latency_ms=",
+          "WARNING slow request request_id=<NUM> latency_ms=<NUM>"
+        ]
+      },
+      {
+        "evidence_id": "LOG-152",
+        "reason": "ordre inattendu (template connu)",
+        "raw": "INFO Starting gunicorn worker pid=4414",
+        "p_model": 0.0008,
+        "expected": [
+          "INFO request_id=<NUM> POST /predict status=<NUM> latency_ms=",
+          "WARNING slow request request_id=<NUM> latency_ms=<NUM>"
+        ]
+      },
+      {
+        "evidence_id": "LOG-181",
+        "reason": "template jamais vu",
+        "raw": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2",
+        "p_model": 0.0,
+        "expected": [
+          "INFO request_id=<NUM> POST /predict received",
+          "INFO GET /health status=<NUM> latency_ms=<NUM>"
+        ]
+      }
+    ],
+    "training": {
+      "final_train_loss": 0.4964,
+      "vocab_size": 13,
+      "train_windows": 2394,
+      "val_windows": 594,
+      "top_k": 4,
+      "val_false_positive_rate": 0.0,
+      "val_top1_accuracy": 0.795
+    },
+    "warning": "anormal ≠ cause racine ; une ligne anormale perturbe aussi les prédictions suivantes"
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-952",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T22:03:20Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-952",
+    "service_id": "reco-batch",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "L'incident INC-952 sur le service reco-batch est très probablement dû à un conflit de dépendance causé par la mise à jour de pydantic de la version 1.10.13 vers >=2.0, entraînant un ImportError sur 'BaseSettings' (preuves CI-816, DEP-879, LOG-123, LOG-221). Cette hypothèse est la mieux soutenue par les preuves et la chronologie. Une erreur de configuration est suspectée mais moins probable, et une saturation des ressources est peu probable vu les métriques normales. Prochaine vérification recommandée : comparer les dépendances installées dans l'image déployée avec celles attendues en entraînement.",
+    "timeline": [
+      {
+        "ts": "2026-10-16T15:33:00Z",
+        "source": "ci",
+        "evidence_id": "CI-816",
+        "text": "RUN-281 docker build: Successfully installed pydantic-2.8.2"
+      },
+      {
+        "ts": "2026-10-16T15:49:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-879",
+        "text": "Deployment D-283 commit 56689c: requirements.txt pydantic==1.10.13 -> pydantic>=2.0"
+      },
+      {
+        "ts": "2026-10-16T15:56:00Z",
+        "source": "log",
+        "evidence_id": "LOG-123",
+        "text": "ERROR Worker failed to boot: ImportError: cannot import name 'BaseSettings' from 'pydantic'"
+      },
+      {
+        "ts": "2026-10-16T15:58:00Z",
+        "source": "metric",
+        "evidence_id": "MET-797",
+        "text": "node memory usage 57% (normal range 55-70%)"
+      },
+      {
+        "ts": "2026-10-16T16:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-221",
+        "text": "ERROR Worker failed to boot: ImportError: cannot import name 'BaseSettings' from 'pydantic'"
+      },
+      {
+        "ts": "2026-10-16T16:00:00Z",
+        "source": "A1",
+        "evidence_id": "INC-952-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.07 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "DEPENDENCY_CONFLICT",
+        "statement": "Mise à jour de pydantic 1.10.13 vers >=2.0 causant un ImportError sur BaseSettings (suspecté)",
+        "support_share": 0.82,
+        "evidence_ids": [
+          "DEP-879",
+          "CI-816",
+          "LOG-123",
+          "LOG-221"
+        ],
+        "next_checks": [
+          "image_packages"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "CONFIG_ERROR",
+        "statement": "Erreur de configuration liée à une variable d'environnement ou chemin manquant provoquant l'échec du worker (suspecté)",
+        "support_share": 0.17,
+        "evidence_ids": [
+          "LOG-123",
+          "LOG-221"
+        ],
+        "next_checks": [
+          "config_diff"
+        ]
+      },
+      {
+        "rank": 3,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Saturation des ressources node improbable car métriques mémoire normales (suspecté)",
+        "support_share": 0.02,
+        "evidence_ids": [
+          "MET-797"
+        ],
+        "next_checks": [
+          "memory_history"
+        ]
+      }
+    ],
+    "similar_incidents": [],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-DEP-03",
+      "RB-CFG-01",
+      "RB-CASC-01"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-952",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "DEPENDENCY_CONFLICT",
+          "path": [
+            "DEP-879",
+            "H1",
+            "LOG-123",
+            "INC-952-ALERT"
+          ],
+          "strength": 0.57,
+          "unproven_links": [],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H2",
+          "type": "CONFIG_ERROR",
+          "path": [
+            "H2",
+            "LOG-123",
+            "INC-952-ALERT"
+          ],
+          "strength": 0.15,
+          "unproven_links": [],
+          "has_cause_node": false
+        },
+        {
+          "hypothesis": "H3",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "H3",
+            "MET-797",
+            "INC-952-ALERT"
+          ],
+          "strength": 0.01,
+          "unproven_links": [
+            "H3→MET-797"
+          ],
+          "has_cause_node": false
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}
