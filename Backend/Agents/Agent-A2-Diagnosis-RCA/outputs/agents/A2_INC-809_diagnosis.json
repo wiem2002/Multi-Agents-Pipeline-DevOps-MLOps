@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-809",
+  "status": "INSUFFICIENT_EVIDENCE",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T22:03:06Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-809",
+    "service_id": "reco-batch",
+    "severity": "SEV2",
+    "status": "NEEDS_HUMAN_REVIEW",
+    "summary": "L'incident INC-809 sur reco-batch présente un taux d'erreur 5xx élevé sans aucune preuve disponible (logs, déploiements, métriques, données MLflow). Le dossier d'incident CTX-INC-809 confirme l'absence de faits et de changements récents. Il est nécessaire de collecter les logs applicatifs, l'historique des déploiements, les métriques de ressources et la lignée du modèle pour avancer dans le diagnostic.",
+    "timeline": [
+      {
+        "ts": "2026-10-08T12:30:00Z",
+        "source": "A1",
+        "evidence_id": "INC-809-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.31 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [],
+    "similar_incidents": [],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "INSUFFICIENT_EVIDENCE",
+    "runbooks": [],
+    "audience": "sre",
+    "incident_context": "CTX-INC-809",
+    "evidence_collected": [],
+    "causal_graph": null
+  }
+}

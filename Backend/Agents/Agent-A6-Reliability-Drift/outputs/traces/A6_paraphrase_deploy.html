@@ -1,0 +1,485 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Trace A6 · Reliability &amp; Drift Sentinel</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1d2433;--muted:#5d6b82;--line:#e3e7ef;--accent:#4f46e5;
+--ok:#0f9d58;--bad:#d93025;--warn:#c77700;--tool:#a15c00;--think:#0b7285;--code:#f1f3f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1320;--card:#171c2c;--ink:#e6e9f2;
+--muted:#9aa5bd;--line:#2a3147;--accent:#8b85ff;--ok:#3ddc84;--bad:#ff6b5e;--warn:#ffb74d;--tool:#ffb74d;
+--think:#5fd3e6;--code:#10162a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,
+"Segoe UI",Roboto,sans-serif}main{max-width:1040px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 12px}.sub{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font-size:20px}.kpi.wide{grid-column:span 2}.kpi span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;font-size:13px;border:1px solid currentColor}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{font:12px ui-monospace,Menlo,monospace;padding:3px 8px;
+border-radius:8px;background:var(--code);border:1px solid var(--line)}
+.tl{position:relative;margin-left:14px;border-left:2px solid var(--line);padding-left:18px}
+.ev{position:relative;margin:10px 0}.ev:before{content:attr(data-icon);position:absolute;left:-31px;top:2px;
+width:24px;height:24px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;
+place-items:center;font-size:13px}.ev .h{font-size:12px;color:var(--muted)}
+.thought{color:var(--think);font-style:italic}.call{font:13px ui-monospace,Menlo,monospace;color:var(--tool);
+word-break:break-word}details{margin-top:4px}summary{cursor:pointer;color:var(--muted);font-size:13px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;
+font:12px/1.45 ui-monospace,Menlo,monospace;max-height:420px;white-space:pre-wrap;word-break:break-word}
+.val{font-weight:600}.report h1{font-size:20px}.report h2{font-size:16px}.report code{background:var(--code);
+padding:1px 5px;border-radius:5px;font-size:13px}.report li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+a{color:var(--accent)}footer{margin-top:40px;color:var(--muted);font-size:12px}
+</style></head><body><main>
+<div class="sub">AgentDeploy · trace d'exécution d'agent</div>
+<h1>A6 · Reliability &amp; Drift Sentinel</h1>
+<div class="sub">Cerveau : <b>expert A6 (procédure d&#x27;astreinte fiabilité)</b></div>
+<div class="kpis"><div class="kpi wide"><span>statut</span><b><span class="pill ok">ASSESSMENT_READY</span></b></div><div class="kpi"><span>appels d&#x27;outils</span><b>17</b></div><div class="kpi"><span>tours</span><b>6</b></div><div class="kpi"><span>auto-corrections</span><b>0</b></div><div class="kpi"><span>durée</span><b>0.08 s</b></div><div class="kpi"><span>replis</span><b>0</b></div></div>
+<div class="card"><div class="sub">Tâche reçue</div><div>On voudrait pousser la nouvelle version du modèle de churn en production ce soir, c&#x27;est raisonnable ?</div>
+<div class="chips"><span class="chip">1. list_services <b>· S01</b></span><span class="chip">2. get_service_profile <b>· S03</b></span><span class="chip">3. forecast_latency <b>· S01</b></span><span class="chip">4. get_error_budget <b>· S01</b></span><span class="chip">5. check_drift <b>· S02</b></span><span class="chip">6. check_data_freshness <b>· B02</b></span><span class="chip">7. get_recent_incidents <b>· B01</b></span><span class="chip">8. get_assessment_history <b>· mémoire</b></span><span class="chip">9. estimate_recurrence <b>· B01</b></span><span class="chip">10. simulate_cascade <b>· S03</b></span><span class="chip">11. search_knowledge <b>· RAG</b></span><span class="chip">12. search_knowledge <b>· RAG</b></span><span class="chip">13. search_knowledge <b>· RAG</b></span><span class="chip">14. search_knowledge <b>· RAG</b></span><span class="chip">15. search_knowledge <b>· RAG</b></span><span class="chip">16. search_knowledge <b>· RAG</b></span><span class="chip">17. submit_assessment <b>· S01</b></span></div><div class="sub" style="margin-top:8px">Idées mobilisées dans cet épisode : <b>B01, B02, RAG, S01, S02, S03, mémoire</b></div></div>
+<h2>Rapport produit</h2><div class="card report"><h2>Évaluation de fiabilité — prediction-api (health_check)</h2>
+<p><b>Niveau de risque :</b> HIGH</p>
+<p><b>Plancher calculé par la politique :</b> HIGH</p>
+<p><b>Synthèse.</b> prediction-api : risque HIGH, 5 signal(aux) en alerte (cascade, drift, error_budget, latency, recurrence)</p>
+<h3>Constats (signaux calculés par les modèles A6)</h3>
+<ul>
+<li><b>A6-S03:prediction-api</b> · <code>AT_RISK</code> — burn rate 1 h 4.0 et 5 min 3.53, budget restant 46.2 % → runbook RB-BUDGET-01</li>
+<li><b>A6-S02:prediction-api</b> · <code>DRIFT_SUSPECTED</code> — modèle churn-xgb : features en dérive age, basket_amount ; AUC du classifieur référence/production 0.74 ; à confirmer sur labels récents → runbook RB-DRIFT-01</li>
+<li><b>A6-S04:prediction-api</b> · <code>HIGH_RECURRENCE_RISK</code> — 3 incident(s) DEPENDENCY en 30 j, probabilité de récurrence à 7 j 0.503 → runbook RB-REC-01</li>
+<li><b>A6-S01:prediction-api</b> · <code>SLO_RISK</code> — p95 actuelle 264.7 ms, prévue 299.5 ms à +15 min pour un SLO de 300 ms (modèle retenu : LSTM (DL)) → runbook RB-SLO-01</li>
+<li><b>A6-S05:prediction-api</b> · <code>BLAST_RADIUS_CRITICAL</code> — si le service tombait, services exposés : web-checkout (business-critical, risque 0.6), reco-batch (low, risque 0.2) → runbook RB-CASC-01</li>
+<li><b>A6-S06:prediction-api</b> · <code>FRESH</code> — tous les flux du modèle churn-xgb respectent leur contrat de fraîcheur</li>
+</ul>
+<h3>Vérifications recommandées (lecture seule)</h3>
+<ul>
+<li>vérifier que timeouts et disjoncteurs sont actifs sur les services critiques en aval</li>
+<li>mesurer la performance du modèle sur des labels récents avant toute décision de réentraînement</li>
+<li>identifier les endpoints en erreur 5xx et rapprocher le début de la consommation d&#x27;un déploiement</li>
+<li>consulter la courbe mémoire des pods sur la journée et la corréler avec la latence p95</li>
+</ul>
+<h3>Limites</h3>
+<ul>
+<li>Données de démonstration synthétiques ; prévisions = estimations, pas des certitudes</li>
+<li>A6 n&#x27;exécute aucune action : décision par l&#x27;orchestrateur, A4 et la politique HITL</li>
+</ul></div>
+
+<h2>Raisonnement pas à pas</h2><div class="tl"><div class="ev" data-icon="🧠"><div class="h">tour 1 · t+0.0s · thought</div><div class="thought">La demande ne nomme pas de service : je liste les services pour cibler l&#x27;analyse.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 1 · t+0.0s · tool_call</div><div class="call">list_services({})</div></div><div class="ev" data-icon="📦"><div class="h">tour 1 · t+0.0s · observation</div><div class="ok">10 services <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;services&quot;: [
+  {
+   &quot;service&quot;: &quot;prediction-api&quot;,
+   &quot;criticality&quot;: &quot;high&quot;,
+   &quot;tier&quot;: &quot;online&quot;,
+   &quot;model&quot;: &quot;churn-xgb&quot;
+  },
+  {
+   &quot;service&quot;: &quot;fraud-api&quot;,
+   &quot;criticality&quot;: &quot;high&quot;,
+   &quot;tier&quot;: &quot;online&quot;,
+   &quot;model&quot;: &quot;fraud-lgbm&quot;
+  },
+  {
+   &quot;service&quot;: &quot;ranking-api&quot;,
+   &quot;criticality&quot;: &quot;medium&quot;,
+   &quot;tier&quot;: &quot;online&quot;,
+   &quot;model&quot;: &quot;ranking-lambdamart&quot;
+  },
+  {
+   &quot;service&quot;: &quot;web-checkout&quot;,
+   &quot;criticality&quot;: &quot;business-critical&quot;,
+   &quot;tier&quot;: &quot;online&quot;,
+   &quot;model&quot;: null
+  },
+  {
+   &quot;service&quot;: &quot;feature-store&quot;,
+   &quot;criticality&quot;: &quot;high&quot;,
+   &quot;tier&quot;: &quot;platform&quot;,
+   &quot;model&quot;: null
+  },
+  {
+   &quot;service&quot;: &quot;model-registry&quot;,
+   &quot;criticality&quot;: &quot;medium&quot;,
+   &quot;tier&quot;: &quot;platform&quot;,
+   &quot;model&quot;: null
+  },
+  {
+   &quot;service&quot;: &quot;training-pipeline&quot;,
+   &quot;criticality&quot;: &quot;low&quot;,
+   &quot;tier&quot;: &quot;batch&quot;,
+   &quot;model&quot;: null
+  },
+  {
+   &quot;service&quot;: &quot;reco-batch&quot;,
+   &quot;criticality&quot;: &quot;low&quot;,
+   &quot;tier&quot;: &quot;batch&quot;,
+   &quot;model&quot;: &quot;reco-als&quot;
+  },
+  &quot;… 2 élément(s) supplémentaire(s) omis&quot;
+ ],
+ &quot;headline&quot;: &quot;10 services&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 2 · t+0.0s · thought</div><div class="thought">Pour ce bilan, je lis le profil de prediction-api : criticité, modèle servi, dépendances.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+0.0s · tool_call</div><div class="call">get_service_profile({&quot;service&quot;: &quot;prediction-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+0.0s · observation</div><div class="ok">prediction-api (high, online) · modèle churn-xgb · amont [&#x27;feature-store&#x27;, &#x27;model-registry&#x27;] · aval [&#x27;reco-batch&#x27;, &#x27;web-checkout&#x27;] <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;criticality&quot;: &quot;high&quot;,
+ &quot;tier&quot;: &quot;online&quot;,
+ &quot;owner&quot;: &quot;team-ml-serving&quot;,
+ &quot;model&quot;: &quot;churn-xgb&quot;,
+ &quot;latency_slo_p95_ms&quot;: 300,
+ &quot;availability_slo&quot;: 0.999,
+ &quot;depends_on&quot;: [
+  &quot;feature-store&quot;,
+  &quot;model-registry&quot;
+ ],
+ &quot;used_by&quot;: [
+  &quot;reco-batch&quot;,
+  &quot;web-checkout&quot;
+ ],
+ &quot;headline&quot;: &quot;prediction-api (high, online) · modèle churn-xgb · amont [&#x27;feature-store&#x27;, &#x27;model-registry&#x27;] · aval [&#x27;reco-batch&#x27;, &#x27;web-checkout&#x27;]&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 3 · t+0.0s · thought</div><div class="thought">Je lance en parallèle les mesures : prévision de latence, budget d&#x27;erreur, drift et fraîcheur des données du modèle, incidents récents et évaluations passées.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 3 · t+0.0s · tool_call</div><div class="call">forecast_latency({&quot;service&quot;: &quot;prediction-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 3 · t+0.0s · observation</div><div class="ok">prediction-api p95 264.7 ms → 299.5 ms à +15 min (SLO 300) · LSTM (DL) → SLO_RISK <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S01:prediction-api&quot;,
+ &quot;kind&quot;: &quot;latency&quot;,
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;status&quot;: &quot;SLO_RISK&quot;,
+ &quot;current_p95_ms&quot;: 264.7,
+ &quot;forecast_p95_ms&quot;: 299.5,
+ &quot;slo_p95_ms&quot;: 300,
+ &quot;horizon_min&quot;: 15,
+ &quot;decision_model&quot;: &quot;LSTM (DL)&quot;,
+ &quot;backtest_mae_ms&quot;: {
+  &quot;LSTM (DL)&quot;: 26.4,
+  &quot;OLS lags+tendance&quot;: 67.2,
+  &quot;naïf (valeur actuelle)&quot;: 43.2
+ },
+ &quot;forecast_ols_upper95_ms&quot;: 327.2,
+ &quot;headline&quot;: &quot;prediction-api p95 264.7 ms → 299.5 ms à +15 min (SLO 300) · LSTM (DL) → SLO_RISK&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 3 · t+0.0s · tool_call</div><div class="call">get_error_budget({&quot;service&quot;: &quot;prediction-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 3 · t+0.0s · observation</div><div class="ok">prediction-api burn 1 h 4.0 · budget restant 46.2 % → AT_RISK <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S03:prediction-api&quot;,
+ &quot;kind&quot;: &quot;error_budget&quot;,
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;status&quot;: &quot;AT_RISK&quot;,
+ &quot;slo&quot;: 0.999,
+ &quot;burn_rate_5m&quot;: 3.53,
+ &quot;burn_rate_1h&quot;: 4.0,
+ &quot;budget_consumed_pct&quot;: 53.8,
+ &quot;budget_remaining_pct&quot;: 46.2,
+ &quot;hours_to_exhaustion_if_constant&quot;: 83.1,
+ &quot;headline&quot;: &quot;prediction-api burn 1 h 4.0 · budget restant 46.2 % → AT_RISK&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 3 · t+0.0s · tool_call</div><div class="call">check_drift({&quot;service&quot;: &quot;prediction-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 3 · t+0.0s · observation</div><div class="ok">churn-xgb : DRIFT_SUSPECTED (PSI : DRIFT_SUSPECTED, AUC RF 0.74) <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S02:prediction-api&quot;,
+ &quot;kind&quot;: &quot;drift&quot;,
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;status&quot;: &quot;DRIFT_SUSPECTED&quot;,
+ &quot;model&quot;: &quot;churn-xgb&quot;,
+ &quot;drifted_features&quot;: [
+  &quot;age&quot;,
+  &quot;basket_amount&quot;
+ ],
+ &quot;features&quot;: [
+  {
+   &quot;feature&quot;: &quot;age&quot;,
+   &quot;psi&quot;: 0.474,
+   &quot;w1_norm&quot;: 0.72,
+   &quot;status&quot;: &quot;DRIFT_SUSPECTED&quot;
+  },
+  {
+   &quot;feature&quot;: &quot;basket_amount&quot;,
+   &quot;psi&quot;: 0.344,
+   &quot;w1_norm&quot;: 0.662,
+   &quot;status&quot;: &quot;DRIFT_SUSPECTED&quot;
+  },
+  {
+   &quot;feature&quot;: &quot;sessions_7d&quot;,
+   &quot;psi&quot;: 0.005,
+   &quot;w1_norm&quot;: 0.052,
+   &quot;status&quot;: &quot;STABLE&quot;
+  }
+ ],
+ &quot;classifier_auc&quot;: 0.74,
+ &quot;top_features_classifier&quot;: [
+  &quot;age&quot;,
+  &quot;basket_amount&quot;
+ ],
+ &quot;detected_by&quot;: [
+  &quot;PSI/Wasserstein&quot;,
+  &quot;classifieur RF&quot;
+ ],
+ &quot;caveat&quot;: &quot;data drift ≠ baisse de performance prouvée : confirmer sur labels récents&quot;,
+ &quot;headline&quot;: &quot;churn-xgb : DRIFT_SUSPECTED (PSI : DRIFT_SUSPECTED, AUC RF 0.74)&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 3 · t+0.0s · tool_call</div><div class="call">check_data_freshness({&quot;service&quot;: &quot;prediction-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 3 · t+0.0s · observation</div><div class="ok">prediction-api : FRESH · pire flux sessions_agg_1h à 0.59× son contrat <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S06:prediction-api&quot;,
+ &quot;kind&quot;: &quot;freshness&quot;,
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;status&quot;: &quot;FRESH&quot;,
+ &quot;model&quot;: &quot;churn-xgb&quot;,
+ &quot;feeds&quot;: [
+  {
+   &quot;feed&quot;: &quot;crm_daily_export&quot;,
+   &quot;critical&quot;: true,
+   &quot;age_min&quot;: 595,
+   &quot;contract_min&quot;: 1500,
+   &quot;age_over_contract&quot;: 0.4,
+   &quot;status&quot;: &quot;FRESH&quot;,
+   &quot;frozen_features&quot;: []
+  },
+  {
+   &quot;feed&quot;: &quot;sessions_agg_1h&quot;,
+   &quot;critical&quot;: true,
+   &quot;age_min&quot;: 53,
+   &quot;contract_min&quot;: 90,
+   &quot;age_over_contract&quot;: 0.59,
+   &quot;status&quot;: &quot;FRESH&quot;,
+   &quot;frozen_features&quot;: []
+  },
+  {
+   &quot;feed&quot;: &quot;campaign_flags&quot;,
+   &quot;critical&quot;: false,
+   &quot;age_min&quot;: 563,
+   &quot;contract_min&quot;: 1500,
+   &quot;age_over_contract&quot;: 0.38,
+   &quot;status&quot;: &quot;FRESH&quot;,
+   &quot;frozen_features&quot;: []
+  }
+ ],
+ &quot;stale_critical_feeds&quot;: [],
+ &quot;stale_noncritical_feeds&quot;: [],
+ &quot;aging_critical_feeds&quot;: [],
+ &quot;frozen_features&quot;: [],
+ &quot;worst_feed&quot;: &quot;sessions_agg_1h&quot;,
+ &quot;worst_age_over_contract&quot;: 0.59,
+ &quot;caveat&quot;: &quot;fraîcheur ≠ drift ≠ baisse de performance : à vérifier sur les prédictions récentes&quot;,
+ &quot;headline&quot;: &quot;prediction-api : FRESH · pire flux sessions_agg_1h à 0.59× son contrat&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 3 · t+0.0s · tool_call</div><div class="call">get_recent_incidents({&quot;service&quot;: &quot;prediction-api&quot;, &quot;days&quot;: 30})</div></div><div class="ev" data-icon="📦"><div class="h">tour 3 · t+0.0s · observation</div><div class="ok">3 incident(s) en 30 j : {&#x27;DEPENDENCY&#x27;: 3} <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;days&quot;: 30,
+ &quot;incidents&quot;: [
+  {
+   &quot;id&quot;: &quot;INC-502&quot;,
+   &quot;date&quot;: &quot;2026-10-10&quot;,
+   &quot;service&quot;: &quot;prediction-api&quot;,
+   &quot;category&quot;: &quot;DEPENDENCY&quot;
+  },
+  {
+   &quot;id&quot;: &quot;INC-042&quot;,
+   &quot;date&quot;: &quot;2026-10-15&quot;,
+   &quot;service&quot;: &quot;prediction-api&quot;,
+   &quot;category&quot;: &quot;DEPENDENCY&quot;
+  },
+  {
+   &quot;id&quot;: &quot;INC-501&quot;,
+   &quot;date&quot;: &quot;2026-10-16&quot;,
+   &quot;service&quot;: &quot;prediction-api&quot;,
+   &quot;category&quot;: &quot;DEPENDENCY&quot;
+  }
+ ],
+ &quot;by_category&quot;: {
+  &quot;DEPENDENCY&quot;: 3
+ },
+ &quot;headline&quot;: &quot;3 incident(s) en 30 j : {&#x27;DEPENDENCY&#x27;: 3}&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 3 · t+0.0s · tool_call</div><div class="call">get_assessment_history({&quot;service&quot;: &quot;prediction-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 3 · t+0.0s · observation</div><div class="ok">1 évaluation(s) passée(s) : HIGH (stable) <span class="sub">(7.5 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;assessments&quot;: [
+  {
+   &quot;date&quot;: &quot;2026-10-22 21:42&quot;,
+   &quot;task_type&quot;: &quot;deploy_gate&quot;,
+   &quot;risk_level&quot;: &quot;HIGH&quot;,
+   &quot;deploy_recommendation&quot;: &quot;PROCEED_WITH_GUARDRAILS&quot;,
+   &quot;alert_signals&quot;: [
+    &quot;A6-S03:prediction-api&quot;,
+    &quot;A6-S02:prediction-api&quot;,
+    &quot;A6-S04:prediction-api&quot;,
+    &quot;A6-S07:prediction-api&quot;,
+    &quot;A6-S01:prediction-api&quot;,
+    &quot;A6-S05:prediction-api&quot;
+   ]
+  }
+ ],
+ &quot;trend&quot;: &quot;stable&quot;,
+ &quot;headline&quot;: &quot;1 évaluation(s) passée(s) : HIGH (stable)&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 4 · t+0.0s · thought</div><div class="thought">J&#x27;estime le risque de récurrence, le rayon d&#x27;impact si le service tombait.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 4 · t+0.0s · tool_call</div><div class="call">estimate_recurrence({&quot;service&quot;: &quot;prediction-api&quot;, &quot;category&quot;: &quot;DEPENDENCY&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 4 · t+0.0s · observation</div><div class="ok">prediction-api/DEPENDENCY : 3 en 30 j → P(7 j) = 0.503 → HIGH_RECURRENCE_RISK <span class="sub">(1.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S04:prediction-api&quot;,
+ &quot;kind&quot;: &quot;recurrence&quot;,
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;status&quot;: &quot;HIGH_RECURRENCE_RISK&quot;,
+ &quot;category&quot;: &quot;DEPENDENCY&quot;,
+ &quot;similar_last_30d&quot;: 3,
+ &quot;source_incidents&quot;: [
+  &quot;INC-502&quot;,
+  &quot;INC-042&quot;,
+  &quot;INC-501&quot;
+ ],
+ &quot;risk_7d&quot;: 0.503,
+ &quot;lambda_per_day&quot;: 0.1,
+ &quot;backtest_brier&quot;: 0.26,
+ &quot;backtest_brier_baseline&quot;: 0.254,
+ &quot;warnings&quot;: [],
+ &quot;headline&quot;: &quot;prediction-api/DEPENDENCY : 3 en 30 j → P(7 j) = 0.503 → HIGH_RECURRENCE_RISK&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 4 · t+0.0s · tool_call</div><div class="call">simulate_cascade({&quot;service&quot;: &quot;prediction-api&quot;, &quot;mode&quot;: &quot;blast_radius&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 4 · t+0.0s · observation</div><div class="ok">blast_radius de prediction-api : 2 service(s) en aval exposé(s), dont business-critical [&#x27;web-checkout&#x27;] → BLAST_RADIUS_CRITICAL <span class="sub">(1.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S05:prediction-api&quot;,
+ &quot;kind&quot;: &quot;cascade&quot;,
+ &quot;service&quot;: &quot;prediction-api&quot;,
+ &quot;status&quot;: &quot;BLAST_RADIUS_CRITICAL&quot;,
+ &quot;mode&quot;: &quot;blast_radius&quot;,
+ &quot;at_risk_services&quot;: [
+  {
+   &quot;service&quot;: &quot;web-checkout&quot;,
+   &quot;risk&quot;: 0.6,
+   &quot;criticality&quot;: &quot;business-critical&quot;,
+   &quot;path&quot;: &quot;prediction-api → web-checkout&quot;,
+   &quot;flag&quot;: &quot;AT_RISK&quot;
+  },
+  {
+   &quot;service&quot;: &quot;reco-batch&quot;,
+   &quot;risk&quot;: 0.2,
+   &quot;criticality&quot;: &quot;low&quot;,
+   &quot;path&quot;: &quot;prediction-api → reco-batch&quot;,
+   &quot;flag&quot;: &quot;WATCH&quot;
+  }
+ ],
+ &quot;business_critical_exposed&quot;: [
+  &quot;web-checkout&quot;
+ ],
+ &quot;headline&quot;: &quot;blast_radius de prediction-api : 2 service(s) en aval exposé(s), dont business-critical [&#x27;web-checkout&#x27;] → BLAST_RADIUS_CRITICAL&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 5 · t+0.0s · thought</div><div class="thought">5 signal(aux) en alerte : je récupère les runbooks correspondants et la politique applicable.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 5 · t+0.0s · tool_call</div><div class="call">search_knowledge({&quot;query&quot;: &quot;latence p95 en hausse continue fuite mémoire SLO&quot;, &quot;k&quot;: 2, &quot;doc_type&quot;: &quot;runbook&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 5 · t+0.0s · observation</div><div class="ok">documents : RB-SLO-01, RB-SLO-02 <span class="sub">(4.4 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;results&quot;: [
+  {
+   &quot;doc_id&quot;: &quot;RB-SLO-01&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Latence p95 en hausse continue (fuite mémoire suspectée)&quot;,
+   &quot;section&quot;: &quot;Symptômes&quot;,
+   &quot;categories&quot;: [
+    &quot;RELIABILITY&quot;
+   ],
+   &quot;passage&quot;: &quot;La latence p95 monte régulièrement (quelques ms par minute) puis retombe brutalement au redémarrage des\nworkers : motif « en dents de scie » typique d&#x27;une fuite mémoire. La prévision à 15 minutes dépasse le SLO.&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;RB-SLO-02&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Pic de latence ponctuel lié au trafic&quot;,
+   &quot;section&quot;: &quot;Symptômes&quot;,
+   &quot;categories&quot;: [
+    &quot;RELIABILITY&quot;
+   ],
+   &quot;passage&quot;: &quot;Latence qui monte en même temps que le volume de requêtes, sans motif de fuite.&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;documents : RB-SLO-01, RB-SLO-02&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 5 · t+0.0s · tool_call</div><div class="call">search_knowledge({&quot;query&quot;: &quot;burn rate élevé budget d&#x27;erreur 5xx&quot;, &quot;k&quot;: 2, &quot;doc_type&quot;: &quot;runbook&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 5 · t+0.0s · observation</div><div class="ok">documents : RB-BUDGET-01, RB-FRESH-01 <span class="sub">(4.5 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;results&quot;: [
+  {
+   &quot;doc_id&quot;: &quot;RB-BUDGET-01&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Burn rate élevé du budget d&#x27;erreur&quot;,
+   &quot;section&quot;: &quot;Symptômes&quot;,
+   &quot;categories&quot;: [
+    &quot;RELIABILITY&quot;
+   ],
+   &quot;passage&quot;: &quot;Le taux d&#x27;erreur 5xx consomme le budget d&#x27;erreur plus vite que prévu (burn rate &gt; 1). Au-dessus de 14,4\nsur 1 h ET sur 5 min, 2 % du budget mensuel brûle en une heure : c&#x27;est une urgence (PAGE).&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;RB-FRESH-01&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Données périmées ou figées en entrée d&#x27;un modèle (staleness)&quot;,
+   &quot;section&quot;: &quot;Symptômes&quot;,
+   &quot;categories&quot;: [
+    &quot;RELIABILITY&quot;,
+    &quot;DATA&quot;
+   ],
+   &quot;passage&quot;: &quot;Le service répond normalement (latence et budget d&#x27;erreur verts) mais un flux de features dépasse son contrat de\nfraîcheur (âge maximal), ou les mêmes valeurs sont servies en boucle (features figées). Le contrôle de drift peut\nparaître STABLE précisément parce que les valeurs ne bougent plus : stabi…&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;documents : RB-BUDGET-01, RB-FRESH-01&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 5 · t+0.0s · tool_call</div><div class="call">search_knowledge({&quot;query&quot;: &quot;data drift features PSI nouvelle population&quot;, &quot;k&quot;: 2, &quot;doc_type&quot;: &quot;runbook&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 5 · t+0.0s · observation</div><div class="ok">documents : RB-DRIFT-01, RB-DRIFT-02 <span class="sub">(2.6 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;results&quot;: [
+  {
+   &quot;doc_id&quot;: &quot;RB-DRIFT-01&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Data drift sur les features d&#x27;entrée d&#x27;un modèle&quot;,
+   &quot;section&quot;: &quot;Symptômes&quot;,
+   &quot;categories&quot;: [
+    &quot;DRIFT&quot;,
+    &quot;DATA&quot;
+   ],
+   &quot;passage&quot;: &quot;Le PSI d&#x27;une ou plusieurs features dépasse 0,2 (ou Wasserstein normalisé &gt; 0,25) : la population servie ne\nressemble plus à celle de l&#x27;entraînement (nouveau canal d&#x27;acquisition, nouveau pays, saisonnalité).&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;RB-DRIFT-02&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Drift de corrélation entre variables (invisible au PSI)&quot;,
+   &quot;section&quot;: &quot;Vérifications (lecture seule)&quot;,
+   &quot;categories&quot;: [
+    &quot;DRIFT&quot;,
+    &quot;DATA&quot;
+   ],
+   &quot;passage&quot;: &quot;- Contrôler les jointures et le pipeline de features (une jointure cassée crée de fausses corrélations).\n- Lire l&#x27;importance par permutation pour savoir quelles variables trahissent le changement.\n- Impliquer l&#x27;équipe data et l&#x27;équipe métier (changement de comportement réel ou bug ?).&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;documents : RB-DRIFT-01, RB-DRIFT-02&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 5 · t+0.0s · tool_call</div><div class="call">search_knowledge({&quot;query&quot;: &quot;incidents récurrents revue de stabilité&quot;, &quot;k&quot;: 2, &quot;doc_type&quot;: &quot;runbook&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 5 · t+0.1s · observation</div><div class="ok">documents : RB-REC-01, RB-INF-04 <span class="sub">(7.2 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;results&quot;: [
+  {
+   &quot;doc_id&quot;: &quot;RB-REC-01&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Incidents récurrents du même type — revue de stabilité&quot;,
+   &quot;section&quot;: &quot;Suite&quot;,
+   &quot;categories&quot;: [
+    &quot;RELIABILITY&quot;
+   ],
+   &quot;passage&quot;: &quot;Organiser une revue de stabilité et prioriser une correction durable plutôt que de multiplier les déploiements.&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;RB-INF-04&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Pods tués par OOMKilled (mémoire du conteneur saturée)&quot;,
+   &quot;section&quot;: &quot;Remédiation (à planifier par A4, approbation humaine)&quot;,
+   &quot;categories&quot;: [
+    &quot;INFRA&quot;
+   ],
+   &quot;passage&quot;: &quot;Réduire le batch size, augmenter la limite après revue de capacité, isoler le scoring batch.&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;documents : RB-REC-01, RB-INF-04&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 5 · t+0.1s · tool_call</div><div class="call">search_knowledge({&quot;query&quot;: &quot;panne d&#x27;un service partagé cascade services en aval&quot;, &quot;k&quot;: 2, &quot;doc_type&quot;: &quot;runbook&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 5 · t+0.1s · observation</div><div class="ok">documents : RB-CASC-01, RB-DATA-03 <span class="sub">(9.4 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;results&quot;: [
+  {
+   &quot;doc_id&quot;: &quot;RB-CASC-01&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Panne d&#x27;un service partagé (risque de cascade)&quot;,
+   &quot;section&quot;: &quot;Vérifications (lecture seule)&quot;,
+   &quot;categories&quot;: [
+    &quot;RELIABILITY&quot;
+   ],
+   &quot;passage&quot;: &quot;- Lister les services en aval et leur criticité (graphe de dépendances).\n- Vérifier que les timeouts et disjoncteurs (circuit breakers) sont actifs sur les services critiques.\n- Informer les équipes dépendantes.&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;RB-DATA-03&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Désalignement du schéma de features entre entraînement et service&quot;,
+   &quot;section&quot;: &quot;Remédiation (à planifier par A4, approbation humaine)&quot;,
+   &quot;categories&quot;: [
+    &quot;DATA&quot;
+   ],
+   &quot;passage&quot;: &quot;Schéma de features partagé et versionné entre entraînement et service. Voir PM-INC-050.&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;documents : RB-CASC-01, RB-DATA-03&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 5 · t+0.1s · tool_call</div><div class="call">search_knowledge({&quot;query&quot;: &quot;grille de niveau de risque fiabilité points par signal&quot;, &quot;k&quot;: 1, &quot;doc_type&quot;: &quot;policy&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 5 · t+0.1s · observation</div><div class="ok">documents : POL-RISK-SCORING <span class="sub">(1.2 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;results&quot;: [
+  {
+   &quot;doc_id&quot;: &quot;POL-RISK-SCORING&quot;,
+   &quot;type&quot;: &quot;policy&quot;,
+   &quot;title&quot;: &quot;Grille de niveau de risque fiabilité (A6)&quot;,
+   &quot;section&quot;: &quot;Niveau&quot;,
+   &quot;categories&quot;: [
+    &quot;RELIABILITY&quot;,
+    &quot;GOVERNANCE&quot;
+   ],
+   &quot;passage&quot;: &quot;Niveau = maximum des points : 4 → CRITICAL, 3 → HIGH, 2 → MEDIUM, 0-1 → LOW.\nEscalade : si au moins trois signaux valent 2 points ou plus, le niveau monte d&#x27;un cran (plafond CRITICAL).&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;documents : POL-RISK-SCORING&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 6 · t+0.1s · thought</div><div class="thought">Niveau calculé selon POL-RISK-SCORING : HIGH (A6-S01:prediction-api = 1 pt; A6-S03:prediction-api = 2 pt; A6-S02:prediction-api = 2 pt).</div></div><div class="ev" data-icon="🔧"><div class="h">tour 6 · t+0.1s · tool_call</div><div class="call">submit_assessment({&quot;task_type&quot;: &quot;health_check&quot;, &quot;service&quot;: &quot;prediction-api&quot;, &quot;risk_level&quot;: &quot;HIGH&quot;, &quot;deploy_recommendation&quot;: null, &quot;headline&quot;: &quot;prediction-api : risque HIGH, 5 signal(aux) en alerte (cascade, drift, error_budget, latency, recurrence)&quot;, &quot;findings&quot;: [{&quot;signal_id&quot;: &quot;A6-S03:prediction-api&quot;, &quot;status&quot;: &quot;AT_RISK&quot;, &quot;summary&quot;: &quot;burn rate 1 h 4.0 et 5 min 3.53, budget restant 46.2 %&quot;, &quot;runbook_id&quot;: &quot;RB-BUDGET-01&quot;}, {&quot;signal_id&quot;: &quot;A6-S02:prediction-api&quot;, &quot;status&quot;: &quot;DRIFT_SUSPECTED&quot;, &quot;summary&quot;: &quot;modèle churn-xgb : features en dérive age, basket_amount ; AUC du classifieur référence/production 0.74 ; à confirmer sur labels récents&quot;, &quot;runbook_id&quot;: &quot;RB-DRIFT-01&quot;}, {&quot;signal_id&quot;: &quot;A6-S04:prediction-api&quot;, &quot;status&quot;: &quot;HIGH_RECURRENCE_RISK&quot;, &quot;summary&quot;: &quot;3 incident(s) DEPENDENCY en 30 j, probabilité de récurrence à 7 j 0.503&quot;, &quot;runbook_id&quot;: &quot;RB-REC-01&quot;}, {&quot;signal_id&quot;: &quot;A6-S01:prediction-api&quot;, &quot;status&quot;: &quot;SLO_RISK&quot;, &quot;summary&quot;: &quot;p95 actuelle 264.7 ms, prévue 299.5 ms à +15 min pour un SLO de 300 ms (modèle retenu : LSTM (DL))&quot;, &quot;runbook_id&quot;: &quot;RB-SLO-01&quot;}, {&quot;signal_id&quot;: &quot;A6-S05:prediction-api&quot;, &quot;status&quot;: &quot;BLAST_RADIUS_CRITICAL&quot;, &quot;summary&quot;: &quot;si le service tombait, services exposés : web-checkout (business-critical, risque 0.6), reco-batch (low, risque 0.2)&quot;, &quot;runbook_id&quot;: &quot;RB-CASC-01&quot;}, {&quot;signal_id&quot;: &quot;A6-S06:prediction-api&quot;, &quot;status&quot;: &quot;FRESH&quot;, &quot;summary&quot;: &quot;tous les flux du modèle churn-xgb respectent leur contrat de fraîcheur&quot;, &quot;runbook_id&quot;: null}], &quot;recommended_checks&quot;: [&quot;vérifier que timeouts et disjoncteurs sont actifs sur les services critiques en aval&quot;, &quot;mesurer la performance du modèle sur des labels récents avant toute décision de réentraînement&quot;, &quot;identifier les endpoints en erreur 5xx et rapprocher le début de la consommation d&#x27;un déploiement&quot;, &quot;consulter la courbe mémoire des pods sur la journée et la corréler avec la latence p95&quot;], &quot;audience&quot;: &quot;sre&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 6 · t+0.1s · observation</div><div class="ok">ASSESSMENT_READY <span class="sub">(1.5 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;accepted&quot;: true,
+ &quot;status&quot;: &quot;ASSESSMENT_READY&quot;,
+ &quot;risk_level&quot;: &quot;HIGH&quot;,
+ &quot;deploy_recommendation&quot;: null,
+ &quot;report_id&quot;: &quot;A6_prediction-api_health_check&quot;
+}</pre></details></div><div class="ev" data-icon="🛡"><div class="h">tour 6 · t+0.1s · validation</div><div class="val ok">validateur : ACCEPTÉ</div></div><div class="ev" data-icon="✅"><div class="h">tour 6 · t+0.1s · final</div><div class="val ok">fin de l'épisode : ASSESSMENT_READY</div></div></div>
+<footer>Données SYNTHÉTIQUES · aucun outil n'a modifié la production (lecture seule) · trace JSON à côté de ce fichier.</footer>
+</main></body></html>

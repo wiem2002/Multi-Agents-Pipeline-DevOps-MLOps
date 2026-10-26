@@ -6,13 +6,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type AgentId = "A1" | "A2" | "A3" | "A4" | "A5" | "A6" | "A7";
 
 export const AGENTS: { id: AgentId; name: string; role: string; port?: number; color: string; live?: boolean }[] = [
-  { id: "A1", name: "Observability & Detection", role: "Collecte · normalisation · détection d'anomalies", color: "#2563eb" },
+  { id: "A1", name: "Observability & Detection", role: "Collecte · normalisation · détection d'anomalies", port: 8603, color: "#2563eb", live: true },
   { id: "A2", name: "Diagnosis & RCA", role: "Corrélation · RAG · causes probables", port: 8601, color: "#0d9488", live: true },
   { id: "A3", name: "Code Repair", role: "Patches · YAML · dépendances · tests", color: "#7c3aed" },
   { id: "A4", name: "Action Planning & Risk", role: "Plan d'action · scoring · rollback plan", color: "#ea580c" },
   { id: "A5", name: "Execution & Recovery", role: "Canary · rollback · vérification", color: "#2563eb" },
   { id: "A6", name: "Reliability & Drift", role: "Drift · prédiction · SLO · résilience", port: 8600, color: "#16a34a", live: true },
-  { id: "A7", name: "CI/CD Efficiency & FinOps", role: "Performance · coût · optimisation", color: "#f97316" },
+  { id: "A7", name: "CI/CD Efficiency & FinOps", role: "Performance · coût · optimisation", port: 8602, color: "#f97316", live: true },
 ];
 
 const KEY = "agentdeploy.urls";
@@ -58,11 +58,16 @@ export function urlSource(id: AgentId): "paramètres" | "découverte" | "défaut
 
 export async function discoverPeers() {
   let changed = false;
-  for (const [me, peer] of [["A6", "A2"], ["A2", "A6"]] as [AgentId, AgentId][]) {
+  const pairs: [AgentId, AgentId][] = [
+    ["A6", "A2"], ["A2", "A6"], ["A2", "A7"], ["A6", "A7"], ["A7", "A2"], ["A7", "A6"],
+    ["A1", "A6"], ["A1", "A7"], ["A6", "A1"], ["A7", "A1"], ["A2", "A1"]
+  ];
+  for (const [me, peer] of pairs) {
     if (readSaved()[peer] !== undefined) continue;
     try {
       const l = await api<any>(me, "/api/link", { timeout: 3000 });
-      const url = l?.peer?.reachable && l.peer.url ? normalize(l.peer.url) : null;
+      const peerInfo = l?.peers?.[peer] || (l?.peer?.agent === peer ? l.peer : null) || (l?.peer_a7?.agent === peer ? l.peer_a7 : null) || (l?.peer_a1?.agent === peer ? l.peer_a1 : null);
+      const url = peerInfo?.reachable && peerInfo.url ? normalize(peerInfo.url) : null;
       if (url && url !== agentUrl(peer)) {
         try { await fetch(url + "/health", { signal: AbortSignal.timeout(2500) }); } catch { continue; }   // joignable depuis CE navigateur ?
         discovered[peer] = url;

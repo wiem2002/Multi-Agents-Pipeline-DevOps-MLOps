@@ -1,0 +1,195 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-232",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T22:01:05Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-232",
+    "service_id": "reco-batch",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "L'incident INC-232 sur le service reco-batch est très probablement dû à un conflit de dépendances causé par la mise à jour de pandas de la version 2.0.3 à 2.2.3, entraînant une ImportError sur 'is_categorical' (DEP-678, LOG-154, LOG-164). Cette hypothèse est soutenue par la différence des versions de paquets dans l'image en service par rapport à l'environnement d'entraînement (PKG-668) et par l'échec de tous les workers dès l'import au démarrage (EVT-851). Des vérifications complémentaires sur la configuration batch_size et la mémoire restent possibles, mais moins probables.",
+    "timeline": [
+      {
+        "ts": "2026-10-16T08:27:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-798",
+        "text": "Deployment D-230 config change: batch_size 256 -> 1024"
+      },
+      {
+        "ts": "2026-10-16T08:29:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-678",
+        "text": "Deployment D-344 commit dbb0ce: requirements.txt pandas==2.0.3 -> pandas==2.2.3"
+      },
+      {
+        "ts": "2026-10-16T08:39:00Z",
+        "source": "metric",
+        "evidence_id": "MET-320",
+        "text": "container memory usage 98% of limit"
+      },
+      {
+        "ts": "2026-10-16T08:40:00Z",
+        "source": "log",
+        "evidence_id": "LOG-191",
+        "text": "ERROR worker 4 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-16T08:42:00Z",
+        "source": "log",
+        "evidence_id": "LOG-154",
+        "text": "ERROR ImportError: cannot import name 'is_categorical' from 'pandas.api.types'"
+      },
+      {
+        "ts": "2026-10-16T08:44:00Z",
+        "source": "ci",
+        "evidence_id": "PKG-668",
+        "text": "image reco-batch pip freeze: library versions differ from the training environment logged in MLflow (pip resolved a newer major version)"
+      },
+      {
+        "ts": "2026-10-16T08:44:00Z",
+        "source": "log",
+        "evidence_id": "EVT-851",
+        "text": "ERROR boot split: all workers fail at import time (cannot import name / ModuleNotFoundError) before serving"
+      },
+      {
+        "ts": "2026-10-16T08:45:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-164",
+        "text": "ERROR ImportError: cannot import name 'is_categorical' from 'pandas.api.types'"
+      },
+      {
+        "ts": "2026-10-16T08:45:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-215",
+        "text": "ERROR worker 4 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-16T08:45:00Z",
+        "source": "A1",
+        "evidence_id": "INC-232-DETECT",
+        "text": "A1 AnomalyEvent: pod_restarts=16 (baseline 0)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "DEPENDENCY_CONFLICT",
+        "statement": "Conflit de dépendances suite à la mise à jour de pandas 2.0.3 vers 2.2.3, causant l'ImportError sur 'is_categorical' (suspecté)",
+        "support_share": 0.59,
+        "evidence_ids": [
+          "DEP-678",
+          "LOG-154",
+          "LOG-164",
+          "PKG-668",
+          "EVT-851"
+        ],
+        "next_checks": [
+          "config_diff"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "CONFIG_ERROR",
+        "statement": "Changement de configuration batch_size de 256 à 1024 pouvant causer une surcharge mémoire (suspecté)",
+        "support_share": 0.25,
+        "evidence_ids": [
+          "DEP-798",
+          "LOG-191",
+          "MET-320"
+        ],
+        "next_checks": [
+          "config_diff"
+        ]
+      },
+      {
+        "rank": 3,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Épuisement mémoire du conteneur provoquant des OOMKilled et redémarrages de pods (suspecté)",
+        "support_share": 0.16,
+        "evidence_ids": [
+          "LOG-191",
+          "LOG-215",
+          "MET-320"
+        ],
+        "next_checks": []
+      }
+    ],
+    "similar_incidents": [
+      "INC-031"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-DEP-03",
+      "RB-DEP-01"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-232",
+    "evidence_collected": [
+      "image_packages",
+      "worker_error_split"
+    ],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "DEPENDENCY_CONFLICT",
+          "path": [
+            "PKG-668",
+            "H1",
+            "EVT-851",
+            "INC-232-ALERT"
+          ],
+          "strength": 0.45,
+          "unproven_links": [],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H3",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "H3",
+            "LOG-191",
+            "INC-232-ALERT"
+          ],
+          "strength": 0.14,
+          "unproven_links": [],
+          "has_cause_node": false
+        },
+        {
+          "hypothesis": "H2",
+          "type": "CONFIG_ERROR",
+          "path": [
+            "DEP-798",
+            "H2",
+            "LOG-191",
+            "INC-232-ALERT"
+          ],
+          "strength": 0.09,
+          "unproven_links": [
+            "DEP-798→H2",
+            "H2→LOG-191"
+          ],
+          "has_cause_node": true
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": false,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

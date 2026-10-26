@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-S01",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-042",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "temporal-correlation + signature-catalog (repli sans LLM) + deterministic evidence validator",
+  "computed_at": "2026-10-22T21:41:52Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "DEPENDENCY_CONFLICT",
+        "statement": "conflit sklearn",
+        "support_share": 1.0,
+        "evidence_ids": [
+          "DEP-311",
+          "LOG-122"
+        ],
+        "evidence_sources": [
+          "deploy",
+          "log"
+        ],
+        "next_checks": [],
+        "confidence_label": "SUSPECTED"
+      }
+    ],
+    "rejected": [
+      {
+        "type": "NETWORK_PARTITION",
+        "reason": "preuve inexistante (hallucination)",
+        "unknown_ids": [
+          "LOG-999"
+        ]
+      }
+    ],
+    "memory_refs": [],
+    "abstention_reason": null,
+    "generation": {
+      "generator": "signature-catalog"
+    },
+    "evidence_window_min": 60,
+    "note": "support_share = part de soutien observable, PAS une probabilité calibrée"
+  }
+}

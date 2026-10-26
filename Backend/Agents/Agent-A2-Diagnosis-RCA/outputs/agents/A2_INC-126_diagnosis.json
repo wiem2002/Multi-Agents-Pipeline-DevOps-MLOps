@@ -1,0 +1,180 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-126",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T22:03:33Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-126",
+    "service_id": "reco-batch",
+    "severity": "SEV3",
+    "status": "UNCONFIRMED",
+    "summary": "L'incident INC-126 sur le service reco-batch est très probablement dû à une saturation mémoire du container suite à l'augmentation du batch_size lors du déploiement DEP-124. Cette hypothèse est soutenue par les erreurs OOMKilled sur les workers (LOG-138, LOG-189), la mémoire container proche de sa limite (MET-414) et les erreurs 503 upstream worker unavailable (LOG-086, LOG-163). Une erreur de configuration liée au batch_size est aussi suspectée mais moins soutenue. Une incompatibilité de dépendances est peu probable compte tenu des métriques normales du nœud (MET-700). Prochaines vérifications recommandées : comparer la configuration mémoire avant/après déploiement, analyser la consommation mémoire des workers en détail.",
+    "timeline": [
+      {
+        "ts": "2026-10-15T11:41:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-124",
+        "text": "Deployment D-948 config change: batch_size 256 -> 1024"
+      },
+      {
+        "ts": "2026-10-15T11:51:00Z",
+        "source": "log",
+        "evidence_id": "LOG-138",
+        "text": "ERROR worker 3 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-15T11:52:00Z",
+        "source": "log",
+        "evidence_id": "LOG-086",
+        "text": "ERROR request_id=23598 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-15T11:57:00Z",
+        "source": "metric",
+        "evidence_id": "MET-414",
+        "text": "container memory usage 97% of limit"
+      },
+      {
+        "ts": "2026-10-15T12:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-163",
+        "text": "ERROR request_id=23598 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-15T12:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-189",
+        "text": "ERROR worker 3 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-15T12:00:00Z",
+        "source": "A1",
+        "evidence_id": "INC-126-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.08 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Saturation mémoire container causée par l'augmentation du batch_size lors du déploiement (suspecté)",
+        "support_share": 0.71,
+        "evidence_ids": [
+          "DEP-124",
+          "LOG-086",
+          "LOG-138",
+          "LOG-163",
+          "LOG-189",
+          "MET-414"
+        ],
+        "next_checks": [
+          "memory_history",
+          "config_diff"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "CONFIG_ERROR",
+        "statement": "Erreur de configuration liée au changement batch_size trop élevé (suspecté)",
+        "support_share": 0.25,
+        "evidence_ids": [
+          "DEP-124",
+          "LOG-138",
+          "LOG-189"
+        ],
+        "next_checks": [
+          "config_diff"
+        ]
+      },
+      {
+        "rank": 3,
+        "type": "DEPENDENCY_CONFLICT",
+        "statement": "Conflit de dépendances ou incompatibilité de version provoquant l'indisponibilité des workers (suspecté)",
+        "support_share": 0.04,
+        "evidence_ids": [
+          "LOG-086",
+          "LOG-163"
+        ],
+        "next_checks": [
+          "image_packages"
+        ]
+      }
+    ],
+    "similar_incidents": [
+      "INC-019"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-INF-04",
+      "RB-DEP-02",
+      "RB-INF-02"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-126",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "DEP-124",
+            "H1",
+            "LOG-138",
+            "INC-126-ALERT"
+          ],
+          "strength": 0.38,
+          "unproven_links": [],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H2",
+          "type": "CONFIG_ERROR",
+          "path": [
+            "DEP-124",
+            "H2",
+            "LOG-138",
+            "INC-126-ALERT"
+          ],
+          "strength": 0.07,
+          "unproven_links": [
+            "DEP-124→H2",
+            "H2→LOG-138"
+          ],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H3",
+          "type": "DEPENDENCY_CONFLICT",
+          "path": [
+            "H3",
+            "LOG-086",
+            "INC-126-ALERT"
+          ],
+          "strength": 0.01,
+          "unproven_links": [
+            "H3→LOG-086"
+          ],
+          "has_cause_node": false
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

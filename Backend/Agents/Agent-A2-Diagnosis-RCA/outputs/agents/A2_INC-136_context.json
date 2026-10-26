@@ -1,0 +1,120 @@
+{
+  "context_id": "CTX-INC-136",
+  "incident_id": "INC-136",
+  "question": "Pourquoi fraud-api présente-t-il pod_restarts=17 (normal 0) ?",
+  "service": "fraud-api",
+  "window": {
+    "lookback_min": 60,
+    "detected_at": "2026-10-07T17:45:00Z",
+    "severity": "SEV2",
+    "environment": "staging"
+  },
+  "facts": [
+    {
+      "evidence_id": "MLF-501",
+      "ts": "2026-10-05T17:45:00Z",
+      "minutes_before_detection": 2880.0,
+      "source": "mlflow",
+      "role": "lignée",
+      "text": "MLflow run 24 model fraud-lgbm trained with scikit-learn==1.2.2"
+    },
+    {
+      "evidence_id": "CI-105",
+      "ts": "2026-10-07T17:13:00Z",
+      "minutes_before_detection": 32.0,
+      "source": "ci",
+      "role": "changement",
+      "text": "RUN-432 docker build: Successfully installed scikit-learn-1.4.2 numpy-2.1.1"
+    },
+    {
+      "evidence_id": "DEP-293",
+      "ts": "2026-10-07T17:33:00Z",
+      "minutes_before_detection": 12.0,
+      "source": "deploy",
+      "role": "changement",
+      "text": "Deployment D-435 commit bfef43: requirements.txt scikit-learn==1.2.2 -> scikit-learn>=1.3"
+    },
+    {
+      "evidence_id": "LOG-139",
+      "ts": "2026-10-07T17:34:00Z",
+      "minutes_before_detection": 11.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+    },
+    {
+      "evidence_id": "LOG-118",
+      "ts": "2026-10-07T17:37:00Z",
+      "minutes_before_detection": 8.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR request_id=97620 POST /predict status=503 upstream worker unavailable"
+    },
+    {
+      "evidence_id": "LOG-117",
+      "ts": "2026-10-07T17:40:00Z",
+      "minutes_before_detection": 5.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.4.2"
+    },
+    {
+      "evidence_id": "MET-649",
+      "ts": "2026-10-07T17:40:00Z",
+      "minutes_before_detection": 5.0,
+      "source": "metric",
+      "role": "métrique",
+      "text": "node memory usage 65% (normal range 55-70%)"
+    },
+    {
+      "evidence_id": "LOG-150",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+    },
+    {
+      "evidence_id": "LOG-166",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR request_id=97620 POST /predict status=503 upstream worker unavailable"
+    },
+    {
+      "evidence_id": "LOG-248",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+    }
+  ],
+  "attachments": {
+    "log_window_lines": 308,
+    "rare_log_lines": 6,
+    "sources": [
+      "ci",
+      "deploy",
+      "log",
+      "metric",
+      "mlflow"
+    ]
+  },
+  "missing_data": [],
+  "contradictions": [
+    "MET-649 : métrique dans sa plage normale — contre-indice pour une saturation",
+    "plusieurs changements concurrents dans la fenêtre (CI-105, DEP-293) : risque de causes multiples",
+    "preuves hors fenêtre écartées (postérieures ou trop anciennes) : DEP-437"
+  ],
+  "coherence": {
+    "ok": true,
+    "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+    }
+  }
+}

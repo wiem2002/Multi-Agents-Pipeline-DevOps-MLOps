@@ -1,0 +1,123 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-709",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T22:03:50Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-709",
+    "service_id": "prediction-api",
+    "severity": "SEV3",
+    "status": "UNCONFIRMED",
+    "summary": "Une régression de code est suspectée suite au déploiement DEP-764 qui a modifié la fonction build_features, causant des erreurs AttributeError 'NoneType' object has no attribute 'predict_proba' (LOG-113, LOG-189, LOG-221). Le diff du déploiement montre un changement de signature non mis à jour (GIT-330) et les erreurs sont concentrées sur le chemin de requête sans affecter le démarrage des workers (EVT-186). Les hypothèses de problème de données ou de conflit de dépendances sont moins soutenues.",
+    "timeline": [
+      {
+        "ts": "2026-10-09T11:15:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-764",
+        "text": "Deployment D-548 commit 943dcd: lazy model loading in build_features"
+      },
+      {
+        "ts": "2026-10-09T11:22:00Z",
+        "source": "log",
+        "evidence_id": "LOG-113",
+        "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in build_features()"
+      },
+      {
+        "ts": "2026-10-09T11:29:00Z",
+        "source": "log",
+        "evidence_id": "EVT-186",
+        "text": "ERROR TypeError / AttributeError only on the request path, all workers boot normally"
+      },
+      {
+        "ts": "2026-10-09T11:29:00Z",
+        "source": "deploy",
+        "evidence_id": "GIT-330",
+        "text": "git show of the last deployment: refactor changed a function signature; callers not updated"
+      },
+      {
+        "ts": "2026-10-09T11:30:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-189",
+        "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in build_features()"
+      },
+      {
+        "ts": "2026-10-09T11:30:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-221",
+        "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in build_features()"
+      },
+      {
+        "ts": "2026-10-09T11:30:00Z",
+        "source": "A1",
+        "evidence_id": "INC-709-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.25 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "CODE_REGRESSION",
+        "statement": "Régression de code suspectée suite au déploiement DEP-764 modifiant build_features (suspecté)",
+        "support_share": 0.84,
+        "evidence_ids": [
+          "DEP-764",
+          "LOG-113",
+          "LOG-189",
+          "LOG-221",
+          "EVT-186",
+          "GIT-330"
+        ],
+        "next_checks": [
+          "memory_history",
+          "feature_schema_diff"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "DATA_ISSUE",
+        "statement": "Problème de données ou désalignement du schéma de features suspecté (suspecté)",
+        "support_share": 0.08,
+        "evidence_ids": [
+          "LOG-113",
+          "LOG-189",
+          "LOG-221"
+        ],
+        "next_checks": [
+          "memory_history",
+          "feature_schema_diff"
+        ]
+      },
+      {
+        "rank": 3,
+        "type": "DEPENDENCY_CONFLICT",
+        "statement": "Conflit de dépendances pip possible lors du build (suspecté)",
+        "support_share": 0.08,
+        "evidence_ids": [
+          "DEP-764"
+        ],
+        "next_checks": []
+      }
+    ],
+    "similar_incidents": [],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [],
+    "audience": "sre",
+    "incident_context": "CTX-INC-709",
+    "evidence_collected": [
+      "worker_error_split",
+      "code_diff"
+    ],
+    "causal_graph": null
+  }
+}

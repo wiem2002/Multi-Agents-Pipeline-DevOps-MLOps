@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-630",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T22:02:36Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-630",
+    "service_id": "prediction-api",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "Le service prediction-api en staging présente des redémarrages de pods liés à une erreur de configuration suspectée : la clé REDIS_URL a été renommée en REDIS_DSN dans un secret (CFG-361), causant une ValidationError Pydantic indiquant que REDIS_URL est requis (LOG-164, LOG-169). Cette erreur de configuration est la cause la plus probable des erreurs 503 et des redémarrages. Les hypothèses alternatives de conflit de dépendance ou de saturation Redis sont moins soutenues par les preuves. Prochaine vérification recommandée : comparer la configuration attendue par le service avec le secret actuel.",
+    "timeline": [
+      {
+        "ts": "2026-10-01T15:31:00Z",
+        "source": "config",
+        "evidence_id": "CFG-361",
+        "text": "Secret prediction-api-env r98 rotated: REDIS_URL key renamed to REDIS_DSN"
+      },
+      {
+        "ts": "2026-10-01T15:36:00Z",
+        "source": "log",
+        "evidence_id": "LOG-164",
+        "text": "ERROR pydantic_core.ValidationError: 1 validation error for Settings REDIS_URL Field required"
+      },
+      {
+        "ts": "2026-10-01T15:40:00Z",
+        "source": "log",
+        "evidence_id": "LOG-096",
+        "text": "ERROR request_id=52443 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-01T15:45:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-169",
+        "text": "ERROR pydantic_core.ValidationError: 1 validation error for Settings REDIS_URL Field required"
+      },
+      {
+        "ts": "2026-10-01T15:45:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-213",
+        "text": "ERROR request_id=52443 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-01T15:45:00Z",
+        "source": "A1",
+        "evidence_id": "INC-630-DETECT",
+        "text": "A1 AnomalyEvent: pod_restarts=11 (baseline 0)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "CONFIG_ERROR",
+        "statement": "Renommage de la clé REDIS_URL en REDIS_DSN dans le secret, causant une ValidationError sur le champ REDIS_URL requis (suspecté)",
+        "support_share": 0.81,
+        "evidence_ids": [
+          "CFG-361",
+          "LOG-164",
+          "LOG-169"
+        ],
+        "next_checks": [
+          "config_diff"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "DEPENDENCY_CONFLICT",
+        "statement": "Conflit de dépendance ou version causant l'erreur de démarrage et les erreurs 503 (suspecté)",
+        "support_share": 0.09,
+        "evidence_ids": [
+          "LOG-096",
+          "LOG-213"
+        ],
+        "next_checks": [
+          "code_diff"
+        ]
+      },
+      {
+        "rank": 3,
+        "type": "INFRA_OUTAGE",
+        "statement": "Saturation ou problème d'accès à Redis causant les erreurs 503 upstream worker unavailable (suspecté)",
+        "support_share": 0.09,
+        "evidence_ids": [
+          "LOG-096",
+          "LOG-213"
+        ],
+        "next_checks": [
+          "pod_events"
+        ]
+      }
+    ],
+    "similar_incidents": [],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-CFG-01"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-630",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "CONFIG_ERROR",
+          "path": [
+            "CFG-361",
+            "H1",
+            "LOG-164",
+            "INC-630-ALERT"
+          ],
+          "strength": 0.51,
+          "unproven_links": [],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H2",
+          "type": "DEPENDENCY_CONFLICT",
+          "path": [
+            "H2",
+            "LOG-096",
+            "INC-630-ALERT"
+          ],
+          "strength": 0.03,
+          "unproven_links": [
+            "H2→LOG-096"
+          ],
+          "has_cause_node": false
+        },
+        {
+          "hypothesis": "H3",
+          "type": "INFRA_OUTAGE",
+          "path": [
+            "H3",
+            "LOG-096",
+            "INC-630-ALERT"
+          ],
+          "strength": 0.03,
+          "unproven_links": [
+            "H3→LOG-096"
+          ],
+          "has_cause_node": false
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

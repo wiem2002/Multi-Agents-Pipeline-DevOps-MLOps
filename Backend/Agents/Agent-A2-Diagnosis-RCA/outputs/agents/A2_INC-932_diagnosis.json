@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-932",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T21:57:36Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-932",
+    "service_id": "reco-batch",
+    "severity": "SEV3",
+    "status": "UNCONFIRMED",
+    "summary": "La cause racine probable est un conflit de dépendance suite à la montée de version de pydantic 1.10.13 vers >=2.0, entraînant un ImportError sur BaseSettings (preuves DEP-448, LOG-142, LOG-188, LOG-245). Une erreur de configuration est suspectée en second lieu, mais affaiblie par la métrique mémoire normale (preuves DEP-448, LOG-155, LOG-189, MET-293). La saturation des ressources est peu probable. Prochaines vérifications en lecture seule : comparer les packages installés dans l'image et l'environnement d'exécution, vérifier les variables d'environnement et chemins de configuration.",
+    "timeline": [
+      {
+        "ts": "2026-10-02T10:30:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-448",
+        "text": "Deployment D-901 commit c0c40e: requirements.txt pydantic==1.10.13 -> pydantic>=2.0"
+      },
+      {
+        "ts": "2026-10-02T10:34:00Z",
+        "source": "log",
+        "evidence_id": "LOG-142",
+        "text": "ERROR Worker failed to boot: ImportError: cannot import name 'BaseSettings' from 'pydantic'"
+      },
+      {
+        "ts": "2026-10-02T10:40:00Z",
+        "source": "log",
+        "evidence_id": "LOG-155",
+        "text": "ERROR request_id=74794 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-02T10:45:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-188",
+        "text": "ERROR Worker failed to boot: ImportError: cannot import name 'BaseSettings' from 'pydantic'"
+      },
+      {
+        "ts": "2026-10-02T10:45:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-245",
+        "text": "ERROR Worker failed to boot: ImportError: cannot import name 'BaseSettings' from 'pydantic'"
+      },
+      {
+        "ts": "2026-10-02T10:45:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-189",
+        "text": "ERROR request_id=74794 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-02T10:45:00Z",
+        "source": "A1",
+        "evidence_id": "INC-932-DETECT",
+        "text": "A1 AnomalyEvent: pod_restarts=17 (baseline 0)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "DEPENDENCY_CONFLICT",
+        "statement": "Montée de version de pydantic 1.10.13 vers >=2.0 causant un ImportError sur BaseSettings (suspecté)",
+        "support_share": 0.77,
+        "evidence_ids": [
+          "DEP-448",
+          "LOG-142",
+          "LOG-188",
+          "LOG-245"
+        ],
+        "next_checks": [
+          "image_packages",
+          "code_diff"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "CONFIG_ERROR",
+        "statement": "Erreur de configuration possible liée à une variable d'environnement ou chemin manquant après déploiement (suspecté)",
+        "support_share": 0.21,
+        "evidence_ids": [
+          "DEP-448",
+          "LOG-155",
+          "LOG-189"
+        ],
+        "next_checks": [
+          "config_diff"
+        ]
+      }
+    ],
+    "similar_incidents": [],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-DEP-03",
+      "RB-CFG-01"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-932",
+    "evidence_collected": [],
+    "causal_graph": null
+  }
+}

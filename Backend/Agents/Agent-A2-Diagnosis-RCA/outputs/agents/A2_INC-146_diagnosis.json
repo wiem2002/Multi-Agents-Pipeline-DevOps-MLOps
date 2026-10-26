@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-146",
+  "status": "INSUFFICIENT_EVIDENCE",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T22:01:20Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-146",
+    "service_id": "fraud-api",
+    "severity": "SEV2",
+    "status": "NEEDS_HUMAN_REVIEW",
+    "summary": "L'incident INC-146 sur fraud-api en staging présente un taux d'erreur 5xx élevé sans aucune preuve collectée (logs, métriques, déploiements). Le dossier d'enquête montre plusieurs manques critiques empêchant toute hypothèse fiable. Il est recommandé de collecter les logs applicatifs, les métriques de ressources et l'historique des déploiements pour poursuivre l'investigation.",
+    "timeline": [
+      {
+        "ts": "2026-10-08T18:30:00Z",
+        "source": "A1",
+        "evidence_id": "INC-146-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.29 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [],
+    "similar_incidents": [],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "INSUFFICIENT_EVIDENCE",
+    "runbooks": [],
+    "audience": "sre",
+    "incident_context": "CTX-INC-146",
+    "evidence_collected": [],
+    "causal_graph": null
+  }
+}

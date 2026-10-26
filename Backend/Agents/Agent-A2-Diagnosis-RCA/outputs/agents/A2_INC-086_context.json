@@ -1,0 +1,74 @@
+{
+  "context_id": "CTX-INC-086",
+  "incident_id": "INC-086",
+  "question": "Pourquoi training-pipeline présente-t-il job_failure_rate=1.0 (normal 0.02) ?",
+  "service": "training-pipeline",
+  "window": {
+    "lookback_min": 60,
+    "detected_at": "2026-10-15T15:00:00Z",
+    "severity": "SEV3",
+    "environment": "staging"
+  },
+  "facts": [
+    {
+      "evidence_id": "CFG-861",
+      "ts": "2026-10-15T14:41:00Z",
+      "minutes_before_detection": 19.0,
+      "source": "config",
+      "role": "changement",
+      "text": "Training config train.yaml r12: image_size 224 -> 448, batch_size 64 unchanged"
+    },
+    {
+      "evidence_id": "LOG-201",
+      "ts": "2026-10-15T14:52:00Z",
+      "minutes_before_detection": 8.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 2048 MiB"
+    },
+    {
+      "evidence_id": "LOG-203",
+      "ts": "2026-10-15T14:53:00Z",
+      "minutes_before_detection": 7.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR worker 3 Killed: container exceeded memory limit (OOMKilled)"
+    },
+    {
+      "evidence_id": "MET-86",
+      "ts": "2026-10-15T14:54:00Z",
+      "minutes_before_detection": 6.0,
+      "source": "metric",
+      "role": "métrique",
+      "text": "gpu memory usage 99% of 16GB on runner gpu-02"
+    },
+    {
+      "evidence_id": "LOG-202",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 1024 MiB"
+    }
+  ],
+  "attachments": {
+    "log_window_lines": 303,
+    "rare_log_lines": 3,
+    "sources": [
+      "config",
+      "log",
+      "metric"
+    ]
+  },
+  "missing_data": [],
+  "contradictions": [],
+  "coherence": {
+    "ok": true,
+    "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+    }
+  }
+}

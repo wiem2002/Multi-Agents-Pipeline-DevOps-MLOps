@@ -1,0 +1,135 @@
+{
+  "context_id": "CTX-INC-853",
+  "incident_id": "INC-853",
+  "question": "Pourquoi reco-batch présente-t-il error_rate_5xx=0.24 (normal 0.002) ?",
+  "service": "reco-batch",
+  "window": {
+    "lookback_min": 60,
+    "detected_at": "2026-10-18T19:00:00Z",
+    "severity": "SEV3",
+    "environment": "prod"
+  },
+  "facts": [
+    {
+      "evidence_id": "MLF-883",
+      "ts": "2026-10-16T19:00:00Z",
+      "minutes_before_detection": 2880.0,
+      "source": "mlflow",
+      "role": "lignée",
+      "text": "MLflow run 30 model reco-als trained with scikit-learn==1.1.3"
+    },
+    {
+      "evidence_id": "CI-584",
+      "ts": "2026-10-18T18:28:00Z",
+      "minutes_before_detection": 32.0,
+      "source": "ci",
+      "role": "changement",
+      "text": "RUN-440 docker build: Successfully installed scikit-learn-1.4.2 numpy-2.1.1"
+    },
+    {
+      "evidence_id": "DEP-118",
+      "ts": "2026-10-18T18:42:00Z",
+      "minutes_before_detection": 18.0,
+      "source": "deploy",
+      "role": "changement",
+      "text": "Deployment D-838 config change: model reco-als v17 size 180MB -> 1.4GB loaded per worker"
+    },
+    {
+      "evidence_id": "DEP-842",
+      "ts": "2026-10-18T18:44:00Z",
+      "minutes_before_detection": 16.0,
+      "source": "deploy",
+      "role": "changement",
+      "text": "Deployment D-443 commit 525b9e: requirements.txt scikit-learn==1.1.3 -> scikit-learn>=1.3"
+    },
+    {
+      "evidence_id": "LOG-143",
+      "ts": "2026-10-18T18:52:00Z",
+      "minutes_before_detection": 8.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._hist_gradient_boosting.loss'"
+    },
+    {
+      "evidence_id": "LOG-146",
+      "ts": "2026-10-18T18:53:00Z",
+      "minutes_before_detection": 7.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.1.3 when using version 1.4.2"
+    },
+    {
+      "evidence_id": "MET-474",
+      "ts": "2026-10-18T18:54:00Z",
+      "minutes_before_detection": 6.0,
+      "source": "metric",
+      "role": "métrique",
+      "text": "container memory usage 98% of limit"
+    },
+    {
+      "evidence_id": "LOG-125",
+      "ts": "2026-10-18T18:55:00Z",
+      "minutes_before_detection": 5.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR request_id=69011 POST /predict status=503 upstream worker unavailable"
+    },
+    {
+      "evidence_id": "LOG-082",
+      "ts": "2026-10-18T18:57:00Z",
+      "minutes_before_detection": 3.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR worker 3 Killed: container exceeded memory limit (OOMKilled)"
+    },
+    {
+      "evidence_id": "LOG-086",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR worker 3 Killed: container exceeded memory limit (OOMKilled)"
+    },
+    {
+      "evidence_id": "LOG-101",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR worker 3 Killed: container exceeded memory limit (OOMKilled)"
+    },
+    {
+      "evidence_id": "LOG-139",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR request_id=69011 POST /predict status=503 upstream worker unavailable"
+    }
+  ],
+  "attachments": {
+    "log_window_lines": 310,
+    "rare_log_lines": 6,
+    "sources": [
+      "ci",
+      "deploy",
+      "log",
+      "metric",
+      "mlflow"
+    ]
+  },
+  "missing_data": [],
+  "contradictions": [
+    "plusieurs changements concurrents dans la fenêtre (CI-584, DEP-118, DEP-842) : risque de causes multiples",
+    "symptômes de familles différentes (DEPENDENCY_CONFLICT, RESOURCE_EXHAUSTION) : enquête multi-causes"
+  ],
+  "coherence": {
+    "ok": true,
+    "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+    }
+  }
+}

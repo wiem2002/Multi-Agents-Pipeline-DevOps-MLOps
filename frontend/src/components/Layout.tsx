@@ -1,5 +1,5 @@
 import {
-  Activity, Bell, Bot, ChevronDown, ChevronLeft, ClipboardCheck, Cpu, FileSearch, GitBranch, Gauge, History, LayoutDashboard,
+  Activity, Bell, Bot, ChevronDown, ChevronLeft, ClipboardCheck, Cpu, FileSearch, GitBranch, Gauge, History, Layers, LayoutDashboard,
   LogOut, Menu, Moon, Network, Palette, Plus, Search, Settings, ShieldCheck, Siren, Sun, Waypoints, X, Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -8,19 +8,23 @@ import { useAgentsHealth, useApi } from "../lib/api";
 import { ROLES, usePrefs, type Role } from "../lib/prefs";
 import { cx, Dot } from "./ui";
 
-type Item = { to: string; label: string; icon: any; badge?: number | null; agent?: "A2" | "A6" };
+type Item = { to: string; label: string; icon: any; badge?: number | null; agent?: "A1" | "A2" | "A6" | "A7" };
 
 function useCounts() {
+  const ov1 = useApi("A1", "/api/overview", { interval: 15000 });
   const ov = useApi("A6", "/api/overview", { interval: 30000 });
   const rv = useApi("A2", "/api/review", { interval: 15000 });
   const inc = useApi<any[]>("A2", "/api/incidents", { interval: 30000 });
+  const ov7 = useApi("A7", "/api/overview", { interval: 15000 });
   return {
+    a1Anomalies: ov1.data?.anomalies_count ?? null,
     critical: ov.data?.counts?.critical ?? null,
     services: ov.data?.services ?? [],
     pending: rv.data?.pending?.length ?? null,
     openIncidents: inc.data ? inc.data.filter((i) => i.review !== "validated").length : null,
     incidents: inc.data ?? [],
     pendingRows: rv.data?.pending ?? [],
+    proposalsCount: ov7.data?.pending_hitl ?? null,
   };
 }
 
@@ -36,7 +40,12 @@ export default function Layout({ children }: { children: ReactNode }) {
     { title: "Overview", items: [
       { to: "/", label: "Tableau de bord", icon: LayoutDashboard },
       { to: "/agents", label: "Agents", icon: Bot },
-      { to: "/collab", label: "Collaboration A2 ⇄ A6", icon: Waypoints },
+      { to: "/collab", label: "Collaboration Multi-Agents", icon: Waypoints },
+    ] },
+    { title: "Observabilité · A1", items: [
+      { to: "/a1/observability", label: "Métriques & OTel", icon: Activity, agent: "A1" },
+      { to: "/a1/anomalies", label: "Anomalies & Alertes", icon: Siren, badge: counts.a1Anomalies, agent: "A1" },
+      { to: "/a1/sources", label: "Sources Brutes (8)", icon: Layers, agent: "A1" },
     ] },
     { title: "Fiabilité · A6", items: [
       { to: "/a6/services", label: "Services & SLO", icon: Gauge, badge: counts.critical, agent: "A6" },
@@ -47,6 +56,11 @@ export default function Layout({ children }: { children: ReactNode }) {
     { title: "Diagnostic · A2", items: [
       { to: "/a2/incidents", label: "Incidents", icon: Siren, badge: counts.openIncidents, agent: "A2" },
       { to: "/a2/review", label: "Revue humaine", icon: ClipboardCheck, badge: counts.pending, agent: "A2" },
+    ] },
+    { title: "CI/CD & FinOps · A7", items: [
+      { to: "/a7/optimizer", label: "Analyseur & M1-M7", icon: Cpu, agent: "A7" },
+      { to: "/a7/proposals", label: "Propositions & HITL", icon: Zap, badge: counts.proposalsCount, agent: "A7" },
+      { to: "/a7/finops", label: "Modules FinOps", icon: Gauge, agent: "A7" },
     ] },
     { title: "Gouvernance", items: [
       { to: "/traces", label: "Traces & audit", icon: FileSearch },

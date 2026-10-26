@@ -1,0 +1,772 @@
+{
+ "agent": "A2 · Diagnostic & Root Cause Analysis",
+ "task": "A1 vient d'ouvrir l'incident INC-042. Diagnostique-le : cause racine probable, preuves, vérifications.",
+ "brain": "LLM openai:gpt-4.1-mini (function calling natif)",
+ "meta": {
+  "status": "DIAGNOSIS_PROPOSED",
+  "accepted": true,
+  "agent_id": "A2",
+  "ideas": {
+   "get_incident": "S01",
+   "get_timeline": "S01",
+   "scan_logs": "S01",
+   "build_incident_context": "S03",
+   "classify_error": "S01",
+   "scout_unknown_cause": "B03",
+   "search_incident_memory": "S02",
+   "search_knowledge": "S02",
+   "ask_reliability_agent": "S01",
+   "rank_hypotheses": "S01",
+   "recommend_next_evidence": "B02",
+   "collect_evidence": "B02",
+   "build_causal_graph": "B01",
+   "submit_diagnosis": "S01"
+  }
+ },
+ "events": [
+  {
+   "t": 1.38,
+   "kind": "thought",
+   "step": 1,
+   "text": "Je commence par lire l'alerte INC-042 pour comprendre le contexte initial.",
+   "model": "openai:gpt-4.1-mini",
+   "latency_s": 1.37
+  },
+  {
+   "t": 1.389,
+   "kind": "tool_call",
+   "step": 1,
+   "name": "get_incident",
+   "args": {
+    "incident_id": "INC-042"
+   },
+   "id": "call_cuK8OdHZEDKezYikQFTug3tX"
+  },
+  {
+   "t": 1.421,
+   "kind": "observation",
+   "step": 1,
+   "name": "get_incident",
+   "ok": true,
+   "latency_ms": 0.0,
+   "summary": "prediction-api : error_rate_5xx=0.31 (normal 0.002), SEV2 staging · 7 preuves, 309 lignes de logs",
+   "result": {
+    "incident": {
+     "incident_id": "INC-042",
+     "service_id": "prediction-api",
+     "detected_at": "2026-10-15T11:00:00Z",
+     "signal": "error_rate_5xx",
+     "value": 0.31,
+     "baseline": 0.002,
+     "severity": "SEV2",
+     "environment": "staging"
+    },
+    "available_sources": {
+     "deploy": 1,
+     "ci": 1,
+     "mlflow": 1,
+     "log": 3,
+     "metric": 1
+    },
+    "log_window_lines": 309,
+    "headline": "prediction-api : error_rate_5xx=0.31 (normal 0.002), SEV2 staging · 7 preuves, 309 lignes de logs"
+   }
+  },
+  {
+   "t": 3.434,
+   "kind": "thought",
+   "step": 2,
+   "text": "L'incident INC-042 concerne le service \"prediction-api\" en environnement staging, avec une hausse importante du taux d'erreur 5xx (0.31 vs 0.002 normal), détectée à 11:00 UTC. Plusieurs sources de preuves sont disponibles : déploiement, CI, mlflow, logs, métriques. Je vais maintenant collecter la chronologie des événements et analyser les logs rares et séquences anormales pour rassembler les faits.",
+   "model": "openai:gpt-4.1-mini",
+   "latency_s": 2.01
+  },
+  {
+   "t": 3.434,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_timeline",
+   "args": {
+    "incident_id": "INC-042",
+    "lookback_min": 60
+   },
+   "id": "call_U1gZUnkP1CRZlBFxthWeXoGN"
+  },
+  {
+   "t": 3.462,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_timeline",
+   "ok": true,
+   "latency_ms": 2.0,
+   "summary": "7 preuve(s) dans la fenêtre de 60 min, 0 exclue(s)",
+   "result": {
+    "window_min": 60,
+    "n_events": 7,
+    "events": [
+     {
+      "id": "MLF-12",
+      "source": "mlflow",
+      "minutes_before_detection": 2880.0,
+      "text": "MLflow run 12 model churn-xgb v14 trained with scikit-learn==1.2.2"
+     },
+     {
+      "id": "CI-084",
+      "source": "ci",
+      "minutes_before_detection": 22.0,
+      "text": "RUN-084 docker build: Successfully installed scikit-learn-1.5.2 numpy-2.1.1"
+     },
+     {
+      "id": "DEP-311",
+      "source": "deploy",
+      "minutes_before_detection": 14.0,
+      "text": "Deployment D-311 commit abc123: requirements.txt scikit-learn==1.2.2 -> scikit-learn>=1.3"
+     },
+     {
+      "id": "LOG-122",
+      "source": "log",
+      "minutes_before_detection": 11.0,
+      "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+     },
+     {
+      "id": "LOG-125",
+      "source": "log",
+      "minutes_before_detection": 10.0,
+      "text": "ERROR request_id=55120 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "id": "LOG-181",
+      "source": "log",
+      "minutes_before_detection": 9.0,
+      "text": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2"
+     },
+     {
+      "id": "MET-07",
+      "source": "metric",
+      "minutes_before_detection": 8.0,
+      "text": "node memory usage 62% (normal range 55-70%)"
+     }
+    ],
+    "excluded": [],
+    "headline": "7 preuve(s) dans la fenêtre de 60 min, 0 exclue(s)"
+   }
+  },
+  {
+   "t": 3.462,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "scan_logs",
+   "args": {
+    "incident_id": "INC-042",
+    "method": "both"
+   },
+   "id": "call_b47QGbSofW48yZ33yiTuTVmq"
+  },
+  {
+   "t": 17.786,
+   "kind": "observation",
+   "step": 2,
+   "name": "scan_logs",
+   "ok": true,
+   "latency_ms": 14297.5,
+   "summary": "309 lignes → 5 rares (Drain3), 10 anomalies d'ordre (LSTM)",
+   "result": {
+    "lines_in_window": 309,
+    "rare_templates": {
+     "status": "SUSPICIOUS_LINES_FOUND",
+     "lines_to_inspect": 5,
+     "volume_reduction_pct": 98.4,
+     "suspect_lines": [
+      {
+       "evidence_id": "LOG-122",
+       "seen_before": 0,
+       "raw": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+      },
+      {
+       "evidence_id": "LOG-124",
+       "seen_before": 0,
+       "raw": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+      },
+      {
+       "evidence_id": "LOG-125",
+       "seen_before": 0,
+       "raw": "ERROR request_id=55120 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-127",
+       "seen_before": 0,
+       "raw": "ERROR request_id=55121 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-181",
+       "seen_before": 0,
+       "raw": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2"
+      }
+     ]
+    },
+    "sequence_lstm": {
+     "status": "SEQUENCE_ANOMALIES_FOUND",
+     "anomalies": [
+      {
+       "evidence_id": "LOG-122",
+       "reason": "template jamais vu",
+       "raw": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+      },
+      {
+       "evidence_id": "LOG-123",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO Starting gunicorn worker pid=4412"
+      },
+      {
+       "evidence_id": "LOG-124",
+       "reason": "template jamais vu",
+       "raw": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+      },
+      {
+       "evidence_id": "LOG-125",
+       "reason": "template jamais vu",
+       "raw": "ERROR request_id=55120 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-126",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO request_id=81939 POST /predict received"
+      },
+      {
+       "evidence_id": "LOG-127",
+       "reason": "template jamais vu",
+       "raw": "ERROR request_id=55121 POST /predict status=503 upstream worker unavailable"
+      }
+     ],
+     "n_anomalies": 10
+    },
+    "headline": "309 lignes → 5 rares (Drain3), 10 anomalies d'ordre (LSTM)"
+   }
+  },
+  {
+   "t": 20.212,
+   "kind": "thought",
+   "step": 3,
+   "text": "J'ai collecté la chronologie et les logs rares/anormaux pour INC-042. On note un déploiement récent (DEP-311) 14 minutes avant la détection, avec un changement de scikit-learn 1.2.2 vers >=1.3. Des erreurs rares et séquences anormales montrent des échecs de démarrage de worker avec \"ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'\" (LOG-122, LOG-124), des requêtes 503 upstream worker unavailable (LOG-125, LOG-127), et un avertissement de version incohérente d'un estimateur picklé entre 1.2.2 et 1.5.2 (LOG-181). La mémoire node est normale (MET-07). Je vais construire le contexte d'incident avant de classifier l'erreur principale.",
+   "model": "openai:gpt-4.1-mini",
+   "latency_s": 2.43
+  },
+  {
+   "t": 20.213,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "build_incident_context",
+   "args": {
+    "incident_id": "INC-042",
+    "lookback_min": 60
+   },
+   "id": "call_yHKykmt2nNvyO8355bu8IJ7O"
+  },
+  {
+   "t": 20.254,
+   "kind": "observation",
+   "step": 3,
+   "name": "build_incident_context",
+   "ok": true,
+   "latency_ms": 14.0,
+   "summary": "dossier CTX-INC-042 : 9 faits (2 changement(s), 5 symptôme(s), 1 métrique(s)) · 0 manque(s) · 2 point(s) de vigilance · cohérence OK",
+   "result": {
+    "context_id": "CTX-INC-042",
+    "question": "Pourquoi prediction-api présente-t-il error_rate_5xx=0.31 (normal 0.002) ?",
+    "facts": [
+     {
+      "evidence_id": "MLF-12",
+      "minutes_before_detection": 2880.0,
+      "source": "mlflow",
+      "role": "lignée",
+      "text": "MLflow run 12 model churn-xgb v14 trained with scikit-learn==1.2.2"
+     },
+     {
+      "evidence_id": "CI-084",
+      "minutes_before_detection": 22.0,
+      "source": "ci",
+      "role": "changement",
+      "text": "RUN-084 docker build: Successfully installed scikit-learn-1.5.2 numpy-2.1.1"
+     },
+     {
+      "evidence_id": "DEP-311",
+      "minutes_before_detection": 14.0,
+      "source": "deploy",
+      "role": "changement",
+      "text": "Deployment D-311 commit abc123: requirements.txt scikit-learn==1.2.2 -> scikit-learn>=1.3"
+     },
+     {
+      "evidence_id": "LOG-122",
+      "minutes_before_detection": 11.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+     },
+     {
+      "evidence_id": "LOG-125",
+      "minutes_before_detection": 10.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR request_id=55120 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "evidence_id": "LOG-181",
+      "minutes_before_detection": 9.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2"
+     },
+     {
+      "evidence_id": "MET-07",
+      "minutes_before_detection": 8.0,
+      "source": "metric",
+      "role": "métrique",
+      "text": "node memory usage 62% (normal range 55-70%)"
+     },
+     {
+      "evidence_id": "LOG-124",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+     },
+     {
+      "evidence_id": "LOG-127",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR request_id=55121 POST /predict status=503 upstream worker unavailable"
+     }
+    ],
+    "counts": {
+     "changes": 2,
+     "symptoms": 5,
+     "metrics": 1
+    },
+    "missing_data": [],
+    "contradictions": [
+     "MET-07 : métrique dans sa plage normale — contre-indice pour une saturation",
+     "plusieurs changements concurrents dans la fenêtre (CI-084, DEP-311) : risque de causes multiples"
+    ],
+    "coherence": {
+     "ok": true,
+     "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+     }
+    },
+    "headline": "dossier CTX-INC-042 : 9 faits (2 changement(s), 5 symptôme(s), 1 métrique(s)) · 0 manque(s) · 2 point(s) de vigilance · cohérence OK"
+   }
+  },
+  {
+   "t": 22.127,
+   "kind": "thought",
+   "step": 4,
+   "text": "Le dossier d'incident CTX-INC-042 rassemble 9 faits : deux changements récents (CI-084 installation scikit-learn 1.5.2, DEP-311 déploiement avec scikit-learn>=1.3), cinq symptômes (erreurs ModuleNotFoundError sur sklearn.ensemble._gb_losses, erreurs 503 upstream worker unavailable, avertissement de version incohérente d'estimateur picklé), et une métrique mémoire normale (62%). Il y a deux points de vigilance : la métrique mémoire normale contredit une saturation, et la présence de plusieurs changements concurrents (CI-084, DEP-311) suggère des causes multiples possibles. Je vais classifier l'erreur principale \"ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'\" pour orienter la cause.",
+   "model": "openai:gpt-4.1-mini",
+   "latency_s": 1.87
+  },
+  {
+   "t": 22.128,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "classify_error",
+   "args": {
+    "text": "ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+   },
+   "id": "call_sm4G0CF26mHW3zotEmAHqzTO"
+  },
+  {
+   "t": 29.478,
+   "kind": "observation",
+   "step": 4,
+   "name": "classify_error",
+   "ok": true,
+   "latency_ms": 7322.8,
+   "summary": "DEPENDENCY (CLASSIFIED, score 0.961)",
+   "result": {
+    "status": "CLASSIFIED",
+    "label": "DEPENDENCY",
+    "score": 0.961,
+    "scores": {
+     "CODE": 0.016,
+     "DATA": 0.013,
+     "DEPENDENCY": 0.961,
+     "INFRA": 0.011
+    },
+    "top_terms": [
+     "named",
+     "module named",
+     "modulenotfounderror",
+     "modulenotfounderror module"
+    ],
+    "reason": null,
+    "headline": "DEPENDENCY (CLASSIFIED, score 0.961)"
+   }
+  },
+  {
+   "t": 31.518,
+   "kind": "thought",
+   "step": 5,
+   "text": "L'erreur principale \"ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'\" est classifiée comme une erreur de type DEPENDENCY avec un score élevé (0.961). Cela suggère un conflit ou une incompatibilité de dépendances, probablement liée au changement de version de scikit-learn. Je vais rechercher dans la mémoire d'incidents passés et la base de connaissances pour voir si des cas similaires ont été documentés.",
+   "model": "openai:gpt-4.1-mini",
+   "latency_s": 2.04
+  },
+  {
+   "t": 31.519,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "search_incident_memory",
+   "args": {
+    "query": "ModuleNotFoundError sklearn.ensemble._gb_losses scikit-learn version conflict",
+    "k": 3
+   },
+   "id": "call_ZlVyyTGHifHythNKJKpbtw3g"
+  },
+  {
+   "t": 31.57,
+   "kind": "observation",
+   "step": 5,
+   "name": "search_incident_memory",
+   "ok": true,
+   "latency_ms": 26.0,
+   "summary": "similaires : CI-087 (0.577)",
+   "result": {
+    "status": "CONTEXT_FOUND",
+    "incidents": [
+     {
+      "incident_id": "CI-087",
+      "category": "DEPENDENCY",
+      "service": "prediction-api",
+      "distance": 0.577,
+      "summary_and_fix": "Model fails to load after image rebuild: ModuleNotFoundError sklearn private module when unpickling. Model pickled with scikit-learn 1.0 loaded with 1.3. Fix: pin scikit-learn to the training version from MLflow, or retrain/re-export the model. Runbook RB-DEP-02."
+     }
+    ],
+    "headline": "similaires : CI-087 (0.577)"
+   }
+  },
+  {
+   "t": 31.571,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "search_knowledge",
+   "args": {
+    "query": "ModuleNotFoundError sklearn.ensemble._gb_losses scikit-learn version conflict",
+    "k": 3,
+    "doc_type": "runbook"
+   },
+   "id": "call_ZSXUhggrPlpmkAMXqOTXCK5b"
+  },
+  {
+   "t": 31.607,
+   "kind": "observation",
+   "step": 5,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 10.0,
+   "summary": "documents : RB-DEP-02, RB-DEP-03, RB-CODE-03",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-DEP-02",
+      "type": "runbook",
+      "title": "Modèle illisible après reconstruction d'image (version de scikit-learn différente de l'entraînement)",
+      "section": "Symptômes",
+      "categories": [
+       "DEPENDENCY"
+      ],
+      "passage": "Les workers ne démarrent plus : `ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'`\n(module privé renommé), `InconsistentVersionWarning: Trying to unpickle estimator from version X when using\nversion Y`, puis des 503 « upstream worker unavailable ». Apparaît juste après un déploieme…"
+     },
+     {
+      "doc_id": "RB-DEP-03",
+      "type": "runbook",
+      "title": "ImportError après montée de version d'une librairie (API supprimée)",
+      "section": "Diagnostic (lecture seule)",
+      "categories": [
+       "DEPENDENCY"
+      ],
+      "passage": "- Identifier dans le diff du déploiement la librairie dont la version majeure/mineure a changé.\n- Chercher dans les notes de version la suppression ou le renommage de l'API citée par l'erreur.\n- Vérifier si l'erreur apparaît sur tous les pods (déterministe) ou seulement certains."
+     },
+     {
+      "doc_id": "RB-CODE-03",
+      "type": "runbook",
+      "title": "Régression de code introduite par un déploiement",
+      "section": "Remédiation (à planifier par A4 / A3, approbation humaine)",
+      "categories": [
+       "CODE"
+      ],
+      "passage": "Correctif guidé par les tests (A3) ou retour à la version précédente décidé par A4."
+     }
+    ],
+    "headline": "documents : RB-DEP-02, RB-DEP-03, RB-CODE-03"
+   }
+  },
+  {
+   "t": 34.387,
+   "kind": "thought",
+   "step": 6,
+   "text": "Un incident similaire CI-087 a été trouvé dans la mémoire, lié à un échec de chargement de modèle avec ModuleNotFoundError sur un module privé sklearn après changement de version scikit-learn, avec une solution de pinning ou retrain (CI-087). Deux runbooks pertinents RB-DEP-02 et RB-DEP-03 décrivent ce type d'erreur liée à un renommage ou suppression d'API dans une montée de version de librairie, avec symptômes identiques (LOG-122, LOG-181, LOG-125). Un runbook RB-CODE-03 mentionne aussi une régression de code possible. Je vais formuler des hypothèses basées sur ces éléments.",
+   "model": "openai:gpt-4.1-mini",
+   "latency_s": 2.78
+  },
+  {
+   "t": 34.388,
+   "kind": "tool_call",
+   "step": 6,
+   "name": "rank_hypotheses",
+   "args": {
+    "incident_id": "INC-042",
+    "hypotheses": [
+     {
+      "type": "DEPENDENCY_CONFLICT",
+      "statement": "Conflit de version scikit-learn suite au déploiement DEP-311, causant l'erreur ModuleNotFoundError et l'échec des workers (suspecté)",
+      "evidence_ids": [
+       "DEP-311",
+       "LOG-122",
+       "LOG-124",
+       "LOG-125",
+       "LOG-181"
+      ]
+     },
+     {
+      "type": "CODE_REGRESSION",
+      "statement": "Régression de code introduite par le déploiement, provoquant l'erreur de démarrage des workers (suspecté)",
+      "evidence_ids": [
+       "DEP-311",
+       "LOG-122",
+       "LOG-125"
+      ],
+      "counter_evidence_ids": [
+       "LOG-181"
+      ]
+     },
+     {
+      "type": "RESOURCE_EXHAUSTION",
+      "statement": "Saturation mémoire ou CPU causant indisponibilité des workers et erreurs 503 (suspecté)",
+      "evidence_ids": [
+       "LOG-125",
+       "LOG-127"
+      ],
+      "counter_evidence_ids": [
+       "MET-07"
+      ]
+     }
+    ]
+   },
+   "id": "call_tvwdu4HHPavcyGIrnEz4wySE"
+  },
+  {
+   "t": 34.418,
+   "kind": "observation",
+   "step": 6,
+   "name": "rank_hypotheses",
+   "ok": true,
+   "latency_ms": 1.0,
+   "summary": "CLEAR_LEADER · DEPENDENCY_CONFLICT 0.75 > CODE_REGRESSION 0.19 > RESOURCE_EXHAUSTION 0.05",
+   "result": {
+    "verdict": "CLEAR_LEADER",
+    "margin": 0.56,
+    "ranked": [
+     {
+      "rank": 1,
+      "type": "DEPENDENCY_CONFLICT",
+      "statement": "Conflit de version scikit-learn suite au déploiement DEP-311, causant l'erreur ModuleNotFoundError et l'échec des workers (suspecté)",
+      "support_share": 0.75,
+      "evidence_ids": [
+       "DEP-311",
+       "LOG-122",
+       "LOG-124",
+       "LOG-125",
+       "LOG-181"
+      ],
+      "evidence_sources": [
+       "deploy",
+       "log"
+      ]
+     },
+     {
+      "rank": 2,
+      "type": "CODE_REGRESSION",
+      "statement": "Régression de code introduite par le déploiement, provoquant l'erreur de démarrage des workers (suspecté)",
+      "support_share": 0.19,
+      "evidence_ids": [
+       "DEP-311",
+       "LOG-122",
+       "LOG-125"
+      ],
+      "evidence_sources": [
+       "deploy",
+       "log"
+      ],
+      "counter_evidence_ids": [
+       "LOG-181"
+      ],
+      "penalty": "soutien ÷ 2"
+     },
+     {
+      "rank": 3,
+      "type": "RESOURCE_EXHAUSTION",
+      "statement": "Saturation mémoire ou CPU causant indisponibilité des workers et erreurs 503 (suspecté)",
+      "support_share": 0.05,
+      "evidence_ids": [
+       "LOG-125",
+       "LOG-127"
+      ],
+      "evidence_sources": [
+       "log"
+      ],
+      "counter_evidence_ids": [
+       "MET-07"
+      ],
+      "penalty": "soutien ÷ 2"
+     }
+    ],
+    "rejected": [],
+    "unexplained_error_evidence": [],
+    "note": "support_share = part de soutien observable, PAS une probabilité calibrée",
+    "headline": "CLEAR_LEADER · DEPENDENCY_CONFLICT 0.75 > CODE_REGRESSION 0.19 > RESOURCE_EXHAUSTION 0.05"
+   }
+  },
+  {
+   "t": 35.071,
+   "kind": "thought",
+   "step": 7,
+   "text": "",
+   "model": "openai:gpt-4.1-mini",
+   "latency_s": 0.65
+  },
+  {
+   "t": 35.071,
+   "kind": "tool_call",
+   "step": 7,
+   "name": "build_causal_graph",
+   "args": {
+    "incident_id": "INC-042"
+   },
+   "id": "call_avoiGv1MqeOvykPGW8qF5VfM"
+  },
+  {
+   "t": 35.72,
+   "kind": "observation",
+   "step": 7,
+   "name": "build_causal_graph",
+   "ok": false,
+   "latency_ms": 620.9,
+   "summary": "erreur : KeyError: 'INC-042-ALERT'",
+   "result": {
+    "error": "KeyError: 'INC-042-ALERT'"
+   }
+  },
+  {
+   "t": 39.669,
+   "kind": "thought",
+   "step": 8,
+   "text": "Le graphe causal n'a pas pu être construit à cause d'une erreur interne. Je vais malgré tout soumettre le diagnostic basé sur le classement clair des hypothèses.",
+   "model": "openai:gpt-4.1-mini",
+   "latency_s": 3.95
+  },
+  {
+   "t": 39.669,
+   "kind": "tool_call",
+   "step": 8,
+   "name": "submit_diagnosis",
+   "args": {
+    "incident_id": "INC-042",
+    "status": "DIAGNOSIS_PROPOSED",
+    "root_cause_type": "DEPENDENCY_CONFLICT",
+    "summary": "L'incident INC-042 sur prediction-api est très probablement dû à un conflit de version de la bibliothèque scikit-learn suite au déploiement DEP-311 (suspecté). Ce déploiement a changé scikit-learn de 1.2.2 à >=1.3, causant des erreurs ModuleNotFoundError sur un module privé sklearn.ensemble._gb_losses (LOG-122, LOG-124) et un avertissement d'incohérence de version lors du dépickle d'un estimateur (LOG-181). Ces erreurs ont empêché le démarrage des workers, générant des erreurs 503 upstream (LOG-125, LOG-127). La mémoire node est normale (MET-07), ce qui affaiblit l'hypothèse de saturation. Un incident similaire CI-087 et les runbooks RB-DEP-02 et RB-DEP-03 confirment ce scénario. Prochaines vérifications recommandées : comparer les versions scikit-learn dans l'image déployée et celle utilisée pour entraîner le modèle MLflow.",
+    "hypotheses": [
+     {
+      "type": "DEPENDENCY_CONFLICT",
+      "statement": "Conflit de version scikit-learn suite au déploiement DEP-311, causant l'erreur ModuleNotFoundError et l'échec des workers (suspecté)",
+      "evidence_ids": [
+       "DEP-311",
+       "LOG-122",
+       "LOG-124",
+       "LOG-125",
+       "LOG-181"
+      ],
+      "next_checks": [
+       "image_packages",
+       "code_diff"
+      ]
+     },
+     {
+      "type": "CODE_REGRESSION",
+      "statement": "Régression de code introduite par le déploiement, provoquant l'erreur de démarrage des workers (suspecté)",
+      "evidence_ids": [
+       "DEP-311",
+       "LOG-122",
+       "LOG-125"
+      ],
+      "counter_evidence_ids": [
+       "LOG-181"
+      ],
+      "next_checks": [
+       "code_diff"
+      ]
+     },
+     {
+      "type": "RESOURCE_EXHAUSTION",
+      "statement": "Saturation mémoire ou CPU causant indisponibilité des workers et erreurs 503 (suspecté)",
+      "evidence_ids": [
+       "LOG-125",
+       "LOG-127"
+      ],
+      "counter_evidence_ids": [
+       "MET-07"
+      ],
+      "next_checks": [
+       "memory_history"
+      ]
+     }
+    ],
+    "similar_incidents": [
+     "CI-087"
+    ],
+    "runbooks": [
+     "RB-DEP-02",
+     "RB-DEP-03"
+    ],
+    "audience": "sre"
+   },
+   "id": "call_s4zl1bCEiNWOmRx65CKsQKmA"
+  },
+  {
+   "t": 39.723,
+   "kind": "observation",
+   "step": 8,
+   "name": "submit_diagnosis",
+   "ok": true,
+   "latency_ms": 25.0,
+   "summary": "DIAGNOSIS_PROPOSED",
+   "result": {
+    "accepted": true,
+    "status": "DIAGNOSIS_PROPOSED",
+    "report_id": "A2_INC-042",
+    "published_to": "orchestrateur"
+   }
+  },
+  {
+   "t": 39.724,
+   "kind": "validation",
+   "step": 8,
+   "accepted": true
+  },
+  {
+   "t": 39.724,
+   "kind": "final",
+   "step": 8,
+   "status": "DIAGNOSIS_PROPOSED"
+  }
+ ],
+ "artifacts": [
+  {
+   "title": "Idée S03 · Dossier d'incident (IncidentContext)",
+   "md": "**CTX-INC-042** · Pourquoi prediction-api présente-t-il error_rate_5xx=0.31 (normal 0.002) ?\n\n**Faits (du plus ancien au plus récent)**\n- `MLF-12` [lignée, mlflow, -2880 min] MLflow run 12 model churn-xgb v14 trained with scikit-learn==1.2.2\n- `CI-084` [changement, ci, -22 min] RUN-084 docker build: Successfully installed scikit-learn-1.5.2 numpy-2.1.1\n- `DEP-311` [changement, deploy, -14 min] Deployment D-311 commit abc123: requirements.txt scikit-learn==1.2.2 -> scikit-learn>=1.3\n- `LOG-122` [symptôme, log, -11 min] ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'\n- `LOG-125` [symptôme, log, -10 min] ERROR request_id=55120 POST /predict status=503 upstream worker unavailable\n- `LOG-181` [symptôme, log, -9 min] WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2\n- `MET-07` [métrique, metric, -8 min] node memory usage 62% (normal range 55-70%)\n- `LOG-124` [symptôme (ligne rare), log] ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'\n- `LOG-127` [symptôme (ligne rare), log] ERROR request_id=55121 POST /predict status=503 upstream worker unavailable\n\n**Données manquantes**\n- aucune\n\n**Points de vigilance / contradictions**\n- MET-07 : métrique dans sa plage normale — contre-indice pour une saturation\n- plusieurs changements concurrents dans la fenêtre (CI-084, DEP-311) : risque de causes multiples\n\n**Test de cohérence :** OK — identifiants existants ✓, aucune preuve postérieure à la détection ✓, fenêtre respectée ✓, aucun doublon ✓"
+  }
+ ],
+ "duration_s": 39.73,
+ "report_md": "# Rapport d'incident INC-042 — prediction-api\n**Sévérité :** SEV2 · **Statut :** ⚠️ UNCONFIRMED (à confirmer par un humain)\n\n**Résumé.** L'incident INC-042 sur prediction-api est très probablement dû à un conflit de version de la bibliothèque scikit-learn suite au déploiement DEP-311 (suspecté). Ce déploiement a changé scikit-learn de 1.2.2 à >=1.3, causant des erreurs ModuleNotFoundError sur un module privé sklearn.ensemble._gb_losses (LOG-122, LOG-124) et un avertissement d'incohérence de version lors du dépickle d'un estimateur (LOG-181). Ces erreurs ont empêché le démarrage des workers, générant des erreurs 503 upstream (LOG-125, LOG-127). La mémoire node est normale (MET-07), ce qui affaiblit l'hypothèse de saturation. Un incident similaire CI-087 et les runbooks RB-DEP-02 et RB-DEP-03 confirment ce scénario. Prochaines vérifications recommandées : comparer les versions scikit-learn dans l'image déployée et celle utilisée pour entraîner le modèle MLflow.\n\n## Chronologie\n- `2026-10-15T10:46:00Z` [deploy] **DEP-311** — Deployment D-311 commit abc123: requirements.txt scikit-learn==1.2.2 -> scikit-learn>=1.3\n- `2026-10-15T10:49:00Z` [log] **LOG-122** — ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'\n- `2026-10-15T10:50:00Z` [log] **LOG-125** — ERROR request_id=55120 POST /predict status=503 upstream worker unavailable\n- `2026-10-15T10:51:00Z` [log] **LOG-181** — WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2\n- `2026-10-15T11:00:00Z` [log (fenêtre)] **LOG-124** — ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'\n- `2026-10-15T11:00:00Z` [log (fenêtre)] **LOG-127** — ERROR request_id=55121 POST /predict status=503 upstream worker unavailable\n- `2026-10-15T11:00:00Z` [A1] **INC-042-DETECT** — A1 AnomalyEvent: error_rate_5xx=0.31 (baseline 0.002)\n\n## Hypothèses classées\n1. **DEPENDENCY_CONFLICT** (soutien 0.75) — Conflit de version scikit-learn suite au déploiement DEP-311, causant l'erreur ModuleNotFoundError et l'échec des workers (suspecté)\n   - Preuves : DEP-311, LOG-122, LOG-124, LOG-125, LOG-181\n   - Vérifications suivantes : image_packages; code_diff\n2. **CODE_REGRESSION** (soutien 0.19) — Régression de code introduite par le déploiement, provoquant l'erreur de démarrage des workers (suspecté)\n   - Preuves : DEP-311, LOG-122, LOG-125\n   - Vérifications suivantes : code_diff\n3. **RESOURCE_EXHAUSTION** (soutien 0.05) — Saturation mémoire ou CPU causant indisponibilité des workers et erreurs 503 (suspecté)\n   - Preuves : LOG-125, LOG-127\n   - Vérifications suivantes : memory_history\n\n**Incidents similaires (mémoire) :** CI-087\n\n## Limites\n- Corrélation temporelle ≠ causalité prouvée\n- support_share n'est pas une probabilité calibrée\n- Données de démonstration synthétiques\n\n**Dossier d'enquête (S03) :** CTX-INC-042 — 9 faits, 0 donnée(s) manquante(s), 2 point(s) de vigilance, cohérence OK\n**Procédures à suivre (RAG) :** RB-DEP-02, RB-DEP-03\n**Statut agent :** DIAGNOSIS_PROPOSED · **audience :** sre · **prochain destinataire :** orchestrateur → A3/A4 (aucune action exécutée par A2)"
+}

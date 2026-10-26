@@ -1,0 +1,30 @@
+{
+  "jobs": 3000,
+  "share_delayed": 0.5743333333333334,
+  "mean_delay_h_when_delayed": 8.580480779637188,
+  "co2_baseline_g": 485.05282386973454,
+  "co2_scheduled_g": 388.10860676394344,
+  "co2_saving_pct": 19.98632155821164,
+  "oracle_saving_pct": 23.32119793128964,
+  "delays_that_really_saved_pct": 82.12420197330238,
+  "forecast_MAE_gco2_per_kwh": 10.62704309063893,
+  "by_urgency": {
+    "critical": {
+      "n": 627,
+      "delayed_share": 0.0,
+      "saving_pct": 1.9029222642075183e-11
+    },
+    "low": {
+      "n": 900,
+      "delayed_share": 0.8788888888888889,
+      "saving_pct": 40.92586205374775
+    },
+    "normal": {
+      "n": 1473,
+      "delayed_share": 0.6327223353699932,
+      "saving_pct": 15.709565619744426
+    }
+  },
+  "data": "NESO Carbon Intensity (GB)",
+  "assumptions": "2 coeurs, 3.0 W/coeur, PUE 1.2, urgences simul\u00e9es {'critical': 0.2, 'normal': 0.5, 'low': 0.3}"
+}

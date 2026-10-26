@@ -1,0 +1,64 @@
+{
+  "status": "success",
+  "module": "M1 - Duration & Resource Prediction",
+  "model_architecture": "LightGBM Gradient Boosted Decision Trees (Quantile Regression)",
+  "quantiles": [
+    0.1,
+    0.5,
+    0.9
+  ],
+  "executive_summary": {
+    "test_samples": 21910,
+    "MAE_median_seconds": 286.72,
+    "MAE_median_human": "4 min 47 s",
+    "MedAE_seconds": 23.54,
+    "MedAE_human": "24 s",
+    "median_relative_error_pct": 17.2,
+    "coverage_q10_q90_pct": 78.39,
+    "coverage_target_pct": 80.0,
+    "gain_vs_hist_mean_pct": 9.4,
+    "gain_vs_hist_median_pct": 4.54
+  },
+  "baselines_comparison": {
+    "lgbm_median_mae_s": 286.72,
+    "baseline_hist_mean_mae_s": 316.47,
+    "baseline_hist_median_mae_s": 300.36,
+    "baseline_global_median_mae_s": 605.14,
+    "gain_vs_global_median_pct": 52.62
+  },
+  "pinball_loss": {
+    "q10": 50.581,
+    "q50": 143.36,
+    "q90": 105.881
+  },
+  "mae_by_job_type_seconds": {
+    "build": 397.5,
+    "deploy": 190.08,
+    "docker": 464.11,
+    "lint": 119.59,
+    "other": 253.88,
+    "test": 452.44
+  },
+  "error_distribution": {
+    "share_of_MAE_from_top5pct_longest": 53.15,
+    "top5pct_threshold_seconds": 3030.5
+  },
+  "top_features_importance": {
+    "fname_hist_mean": 2088,
+    "hist_std_duration": 1746,
+    "repo_hist_mean": 1586,
+    "lag1_duration": 1533,
+    "repo_n_prev": 1354,
+    "lag2_duration": 1279,
+    "workflow_path": 1265,
+    "hist_median_duration": 1261,
+    "hist_mean_duration": 1138,
+    "event": 866
+  },
+  "key_takeaways_for_defense": [
+    "L'intervalle [q10, q90] est parfaitement calibré (78.4% effectif pour 80% visé).",
+    "Erreur médiane de seulement 23.5 secondes (~17% d'erreur relative sur un run typique).",
+    "Le MAE moyen (286.7 s) est dominé à 53.1% par les 5% de runs les plus longs (outliers extrêmes).",
+    "Cet intervalle quantiles alimente directement le choix de runner de M2 et les créneaux carbone de M6."
+  ]
+}

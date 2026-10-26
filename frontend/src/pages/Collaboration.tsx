@@ -1,127 +1,282 @@
-import { ArrowLeftRight, ArrowRight, Send } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowRight, Bot, Cpu, Network, RefreshCw, Send, Zap, Eye, AlertTriangle } from "lucide-react";
 import { useState } from "react";
-import { AgentTag, Card, Chip, Dot, Empty, ErrorBox, Offline, PageHeader, Pill, Spinner } from "../components/ui";
+import { AgentTag, Badge, Card, Chip, Dot, Empty, ErrorBox, Offline, PageHeader, Pill, Spinner } from "../components/ui";
 import { agentUrl, api, useApi, type AgentId } from "../lib/api";
 
 const SERVICES = ["prediction-api", "fraud-api", "ranking-api", "reco-batch", "web-checkout", "feature-store"];
 
-/** La liaison À DISTANCE entre les deux agents : chacun connaît l'URL de l'autre (A6_URL chez A2, A2_URL chez A6). */
 export default function Collaboration() {
+  const l1 = useApi("A1", "/api/link", { interval: 5000 });
   const l2 = useApi("A2", "/api/link", { interval: 5000 });
   const l6 = useApi("A6", "/api/link", { interval: 5000 });
+  const l7 = useApi("A7", "/api/link", { interval: 5000 });
+
   return (
     <>
-      <PageHeader title="Collaboration A2 ⇄ A6" sub="Deux agents, deux ordinateurs : A2 interroge A6 (drift, latence, budget…) pendant ses diagnostics et lui transmet les incidents ; A6 interroge A2 (incidents ouverts d'un service). Tout passe par HTTP." />
-      <FlowDiagram l2={l2.data} l6={l6.data} />
-      <div className="mt-5 grid gap-5 xl:grid-cols-2">
-        <LinkCard me="A2" peer="A6" link={l2} />
-        <LinkCard me="A6" peer="A2" link={l6} />
+      <PageHeader
+        title="Collaboration Multi-Agents (A1 ⇄ A6 ⇄ A2 ⇄ A7 ⇄ Orchestrateur)"
+        sub="Architecture distribuée AgentDeploy v2.0 : A1 collecte les signaux et émet AnomalyEvent & EarlyWarning, A6 surveille les dérives et SLO, A2 diagnostique les pannes, A7 optimise les pipelines et coûts FinOps, et l'Orchestrateur coordonne les flux avec contrat A2A."
+      />
+
+      <FlowDiagram l1={l1.data} l2={l2.data} l6={l6.data} l7={l7.data} />
+
+      {/* Link Cards */}
+      <div className="mt-5 grid gap-5 xl:grid-cols-4">
+        <LinkCardGeneric id="A1" title="Liaison A1 · Observability" link={l1} />
+        <LinkCardGeneric id="A6" title="Liaison A6 · Reliability" link={l6} />
+        <LinkCardGeneric id="A2" title="Liaison A2 · Diagnosis" link={l2} />
+        <LinkCardGeneric id="A7" title="Liaison A7 · FinOps" link={l7} />
       </div>
-      <div className="mt-5 grid gap-5 xl:grid-cols-2">
-        <Probe from="A2" />
-        <Probe from="A6" />
+
+      {/* Interactive Probes */}
+      <div className="mt-5 grid gap-5 xl:grid-cols-3">
+        <ProbeA1ToA6 />
+        <ProbeA1ToOrch />
+        <Probe from="A2" toTarget="A6" />
       </div>
     </>
   );
 }
 
-function FlowDiagram({ l2, l6 }: { l2: any; l6: any }) {
-  const up26 = l2?.peer?.reachable, up62 = l6?.peer?.reachable;
-  const box = (id: string, name: string, ok?: boolean, ip?: string) => (
-    <div className="flex-1 rounded-xl border border-line bg-soft/50 p-4 text-center">
-      <div className="mb-1 flex items-center justify-center gap-2"><AgentTag id={id} /><Dot t={ok === undefined ? "neutral" : ok ? "ok" : "bad"} pulse={ok} /></div>
-      <div className="text-[14px] font-semibold">{name}</div>
-      <div className="mt-1 font-mono text-[11px] text-muted">{ip ?? "…"}</div>
+function FlowDiagram({ l1, l2, l6, l7 }: { l1: any; l2: any; l6: any; l7: any }) {
+  const box = (id: string, name: string, ok?: boolean, ip?: string, roleDesc?: string) => (
+    <div className="flex-1 rounded-xl border border-line bg-card p-4 text-center transition hover:border-accent/40 shadow-sm">
+      <div className="mb-1 flex items-center justify-center gap-2">
+        <AgentTag id={id} />
+        <Dot t={ok === undefined ? "neutral" : ok ? "ok" : "bad"} pulse={ok} />
+      </div>
+      <div className="text-[13px] font-bold text-ink">{name}</div>
+      <div className="mt-1 font-mono text-[11px] text-muted">{ip ?? "860x"}</div>
+      {roleDesc && <div className="mt-1 text-[10px] text-muted line-clamp-1">{roleDesc}</div>}
     </div>
   );
+
   return (
-    <Card>
-      <div className="flex flex-col items-stretch gap-4 md:flex-row md:items-center">
-        {box("A2", "Diagnosis & RCA · ordinateur de Wissal", !!l2, l2 ? `${l2.self.lan_ip}:${l2.self.port ?? 8601}` : undefined)}
-        <div className="flex flex-col items-center gap-2 px-2 text-[12px]">
-          <span className={up26 ? "text-ok" : "text-muted"}>ask_reliability_agent · /request · /incidents <ArrowRight className="inline h-3.5 w-3.5" /></span>
-          <ArrowLeftRight className={up26 && up62 ? "h-6 w-6 text-accent" : "h-6 w-6 text-muted"} />
-          <span className={up62 ? "text-ok" : "text-muted"}><ArrowRight className="inline h-3.5 w-3.5 rotate-180" /> service_status · /request</span>
+    <Card title="Topologie Multi-Agents & Protocoles A2A">
+      {/* Top Orchestrateur */}
+      <div className="mb-4 flex justify-center">
+        <div className="w-full max-w-xl rounded-xl border border-accent/40 bg-accent/10 p-3 text-center shadow-md">
+          <div className="flex items-center justify-center gap-2">
+            <Cpu className="h-5 w-5 text-accent-hi" />
+            <span className="font-bold text-[14px] text-ink">Orchestrateur Central (Bus Multi-Agents A2A)</span>
+          </div>
+          <div className="mt-1 text-[11px] text-muted">
+            Gestion du workflow · Routage intelligent · Suivi des états · Mémoire de contexte · Coordination
+          </div>
         </div>
-        {box("A6", "Reliability & Drift · ordinateur de Wissem", !!l6, l6 ? `${l6.self.lan_ip}:${l6.self.port ?? 8600}` : undefined)}
       </div>
-      <p className="mt-4 text-[12px] text-muted">Flux principal de l'architecture : A1 → <b>A2</b> → A3 → A4 → Policy (HITL) → A5 ; en parallèle <b>A6</b> (fiabilité) et A7 (optimisation) enrichissent l'analyse. Chaque requête inter-agents est journalisée (Gouvernance & Audit).</p>
+
+      {/* 4 agents grid */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {box("A1", "A1 · Observability & Detection", !!l1, l1 ? `${l1.self.lan_ip}:${l1.self.port ?? 8603}` : "127.0.0.1:8603", "OpenTelemetry · Règles & Seuils · Détection")}
+        {box("A6", "A6 · Reliability & Drift", !!l6, l6 ? `${l6.self.lan_ip}:${l6.self.port ?? 8600}` : "127.0.0.1:8600", "Drift PSI · Prévision SLO · Error Budget")}
+        {box("A2", "A2 · Diagnosis & RCA", !!l2, l2 ? `${l2.self.lan_ip}:${l2.self.port ?? 8601}` : "127.0.0.1:8601", "Corrélation · RAG · Diagnostic Causal")}
+        {box("A7", "A7 · CI/CD Efficiency & FinOps", !!l7, l7 ? `${l7.self.lan_ip}:${l7.self.port ?? 8602}` : "127.0.0.1:8602", "Optimisation M1-M7 · FinOps · Carbone")}
+      </div>
+
+      {/* Interactions summary */}
+      <div className="mt-4 rounded-lg border border-line/60 bg-soft/20 p-3 text-[12px] text-muted space-y-2">
+        <div className="flex items-start gap-2">
+          <span className="rounded bg-accent/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-accent">A1 ──► Orchestrateur</span>
+          <span><b>AnomalyEvent (contexte enrichi) :</b> Alerte critique normalisée W3C TraceContext + diff git + RAG mémoire d'incidents.</span>
+        </div>
+        <div className="flex items-start gap-2">
+          <span className="rounded bg-ok/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-ok">A1 ──► A6</span>
+          <span><b>EarlyWarning (tendances, dérive) :</b> Dérive statistique PSI modérée, latence creep, saturation mémoire progressive.</span>
+        </div>
+        <div className="flex items-start gap-2">
+          <span className="rounded bg-teal-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-teal-600">A2 ⇄ A6 & Orch</span>
+          <span><b>DiagnosisReport & Causes Racines :</b> Corrélation RAG incidents passés + consultation dérive auprès d'A6.</span>
+        </div>
+        <div className="flex items-start gap-2">
+          <span className="rounded bg-orange-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-orange-600">A7 ⇄ Orchestrateur</span>
+          <span><b>OptimizationProposal & Gate HITL :</b> Prédiction durée M1, arbitrage FinOps, redimensionnement runners et cache.</span>
+        </div>
+      </div>
     </Card>
   );
 }
 
-function LinkCard({ me, peer, link }: { me: AgentId; peer: AgentId; link: any }) {
-  const [url, setUrl] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+function LinkCardGeneric({ id, title, link }: { id: AgentId; title: string; link: any }) {
   const d = link.data;
-  const save = async () => {
-    setBusy(true); setErr(null);
-    try { link.setData(await api(me, "/api/link", { json: { url, persist: true } })); setUrl(""); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
-  };
   return (
-    <Card title={<span className="flex items-center gap-2">Vue de <AgentTag id={me} /> → <AgentTag id={peer} /></span>}
-      sub={`Variable ${peer}_URL dans le .env de l'agent ${me} (enregistrée par ce formulaire)`}
-      right={d && <Pill t={d.peer.reachable ? "ok" : d.peer.configured ? "bad" : "neutral"} mono={false}>{d.peer.reachable ? `joignable · ${d.peer.latency_ms} ms` : d.peer.configured ? "injoignable" : "non configuré"}</Pill>}>
-      {link.error ? <Offline agent={me} error={link.error} onRetry={link.reload} /> : !d ? <Spinner /> : (
-        <>
-          <div className="mb-3 text-[13px]">Adresse actuelle de {peer} : <span className="font-mono">{d.peer.url ?? "—"}</span></div>
-          <div className="flex gap-2">
-            <input className="input font-mono" placeholder={`http://192.168.1.xx:${peer === "A6" ? 8600 : 8601}`} value={url} onChange={(e) => setUrl(e.target.value)} />
-            <button className="btn-primary" onClick={save} disabled={busy || !url}>Enregistrer</button>
+    <Card
+      title={<span className="flex items-center gap-2"><AgentTag id={id} /> {title}</span>}
+      sub={d ? `Port ${d.self?.port} · ${d.self?.lan_ip}` : "En attente"}
+    >
+      {link.error ? <Offline agent={id} error={link.error} onRetry={link.reload} /> : !d ? <Spinner /> : (
+        <div className="space-y-3 text-[12px]">
+          <div className="space-y-1.5">
+            {Object.entries(d.peers || {}).map(([pname, pinfo]: [string, any]) => (
+              <div key={pname} className="flex items-center justify-between rounded-lg border border-line/60 bg-soft/30 px-2 py-1">
+                <span className="font-semibold text-ink text-[11px]">Vers {pname.toUpperCase()}</span>
+                <span className="flex items-center gap-1.5">
+                  <Dot t={pinfo.reachable ? "ok" : pinfo.configured ? "bad" : "neutral"} />
+                  <span className="font-mono text-[10px] text-muted">{pinfo.url ? pinfo.url.replace("http://", "") : "non configuré"}</span>
+                </span>
+              </div>
+            ))}
           </div>
-          {err && <div className="mt-2"><ErrorBox>{err}</ErrorBox></div>}
-          <p className="mt-2 text-[12px] text-muted">Cet agent est joignable par l'autre à : <span className="font-mono text-ink">http://{d.self.lan_ip}:{d.self.port ?? (me === "A6" ? 8600 : 8601)}</span> (page servie depuis {agentUrl(me)})</p>
-          <h4 className="mb-2 mt-5 text-[13px] font-semibold">Journal des échanges ({d.messages.length})</h4>
-          {d.messages.length === 0 ? <Empty>Aucun échange pour l'instant.</Empty> : (
-            <div className="scroll-thin max-h-72 space-y-1.5 overflow-y-auto">
-              {d.messages.map((m: any, i: number) => (
-                <div key={i} className="flex items-center gap-2 rounded-md border border-line px-2.5 py-1.5 text-[12px]">
-                  <span className="font-mono text-muted">{m.ts.slice(11)}</span>
-                  <span className={m.direction === "in" ? "text-info" : "text-accent"}>{m.direction === "in" ? "reçu" : "envoyé"}</span>
-                  <span className="font-mono">{m.src}→{m.dst}</span><Chip>{m.intent}</Chip><Pill status={m.status} />
-                  <span className="truncate text-muted" title={m.detail}>{m.detail}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </>
+
+          <h4 className="mb-1 mt-3 text-[11px] font-semibold text-muted uppercase tracking-wider">Échanges ({d.messages?.length || 0})</h4>
+          <div className="scroll-thin max-h-36 space-y-1 overflow-y-auto">
+            {d.messages?.length === 0 ? <Empty>Aucun échange.</Empty> : d.messages?.slice(0, 8).map((m: any, i: number) => (
+              <div key={i} className="flex items-center gap-1.5 rounded border border-line px-1.5 py-1 text-[10px]">
+                <span className="font-mono text-muted">{m.ts?.slice(11, 19)}</span>
+                <span className={m.direction === "in" ? "text-info font-bold" : "text-accent font-bold"}>{m.direction === "in" ? "↓ in" : "↑ out"}</span>
+                <span className="font-mono truncate">{m.src}→{m.dst}</span>
+                <Chip>{m.intent}</Chip>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
     </Card>
   );
 }
 
-function Probe({ from }: { from: AgentId }) {
-  const [service, setService] = useState("prediction-api");
-  const [check, setCheck] = useState(from === "A2" ? "drift" : "service_status");
+function ProbeA1ToA6() {
+  const [metric, setMetric] = useState(0.18);
   const [res, setRes] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
   const send = async () => {
-    setErr(null); setRes(null);
+    setErr(null); setRes(null); setBusy(true);
     try {
-      setRes(from === "A2"
-        ? await api("A2", "/api/ask-a6", { json: { service, check } })
-        : await api("A6", "/api/ask-a2", { json: { intent: check, payload: { service } } }));
+      setRes(await api("A1", "/api/send-early-warning", {
+        json: {
+          service: "feature-store",
+          trend_category: "drift_trend",
+          risk_level: "HIGH",
+          leading_indicator: `Tendance dérive PSI=${metric} détectée par A1`,
+          observed_metric: metric,
+          threshold_limit: 0.20,
+          recommended_action: "Recalibration automatique des bornes de features (A6)."
+        }
+      }));
     } catch (e: any) { setErr(e.message); }
+    finally { setBusy(false); }
   };
-  const to = from === "A2" ? "A6" : "A2";
+
   return (
-    <Card title={<span className="flex items-center gap-2">Tester <AgentTag id={from} /> → <AgentTag id={to} /></span>}
-      sub={from === "A2" ? "Même chemin que l'outil ask_reliability_agent utilisé pendant un diagnostic" : "A6 demande à A2 l'état des incidents d'un service (avant un feu vert de déploiement)"}>
-      <div className="flex flex-wrap gap-2">
-        <select className="input w-auto font-mono" value={service} onChange={(e) => setService(e.target.value)}>{SERVICES.map((s) => <option key={s}>{s}</option>)}</select>
-        <select className="input w-auto font-mono" value={check} onChange={(e) => setCheck(e.target.value)}>
-          {(from === "A2" ? ["drift", "freshness", "latency", "error_budget", "recent_incidents", "recovery"] : ["service_status", "pending"]).map((c) => <option key={c}>{c}</option>)}
-        </select>
-        <button className="btn-primary" onClick={send}><Send className="h-4 w-4" />Envoyer</button>
-      </div>
-      {err && <div className="mt-3"><ErrorBox>{err}</ErrorBox></div>}
-      {res && (
-        <div className="mt-4">
-          <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px]"><Pill status={res.status ?? (res.error ? "error" : "OK")} />{res.headline ?? res.error}</div>
-          <pre className="scroll-thin max-h-64 overflow-auto rounded-lg border border-line bg-soft p-3 font-mono text-[11px]">{JSON.stringify(res, null, 2)}</pre>
+    <Card
+      title={<span className="flex items-center gap-2"><AgentTag id="A1" /> ──► <AgentTag id="A6" /> (EarlyWarning)</span>}
+      sub="A2A direct : Alerte précoce de dérive transmise à A6"
+    >
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <label className="text-[12px] text-muted whitespace-nowrap">PSI dérivé :</label>
+          <input
+            type="number"
+            step="0.02"
+            min="0.05"
+            max="0.40"
+            className="input font-mono text-[12px] flex-1"
+            value={metric}
+            onChange={(e) => setMetric(parseFloat(e.target.value) || 0.18)}
+          />
+          <button className="btn-primary text-[12px]" onClick={send} disabled={busy}>
+            {busy ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+          </button>
         </div>
-      )}
+        {err && <ErrorBox>{err}</ErrorBox>}
+        {res && (
+          <pre className="scroll-thin max-h-36 overflow-y-auto rounded-lg border border-line bg-soft/40 p-2 font-mono text-[11px] text-ink">
+            {JSON.stringify(res, null, 2)}
+          </pre>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function ProbeA1ToOrch() {
+  const [res, setRes] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const send = async () => {
+    setErr(null); setRes(null); setBusy(true);
+    try {
+      setRes(await api("A1", "/api/send-anomaly-event", {
+        json: {
+          anomaly_id: "ANO-TEST-" + Math.floor(Math.random() * 1000),
+          service: "prediction-api",
+          rule: "RULE_LATENCY_P95",
+          severity: "ERROR",
+          message: "Alerte p95 > 0.45ms observée par A1 OpenTelemetry",
+          observed_value: 0.46,
+          threshold_value: 0.30,
+        }
+      }));
+    } catch (e: any) { setErr(e.message); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <Card
+      title={<span className="flex items-center gap-2"><AgentTag id="A1" /> ──► Orchestrateur (AnomalyEvent)</span>}
+      sub="A2A direct : Notification d'anomalie critique enrichie"
+    >
+      <div className="space-y-3">
+        <div className="flex justify-between items-center">
+          <span className="text-[12px] text-muted">Émettre un AnomalyEvent critique</span>
+          <button className="btn-primary text-[12px]" onClick={send} disabled={busy}>
+            {busy ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+            Tester A2A
+          </button>
+        </div>
+        {err && <ErrorBox>{err}</ErrorBox>}
+        {res && (
+          <pre className="scroll-thin max-h-36 overflow-y-auto rounded-lg border border-line bg-soft/40 p-2 font-mono text-[11px] text-ink">
+            {JSON.stringify(res, null, 2)}
+          </pre>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function Probe({ from, toTarget }: { from: AgentId; toTarget: AgentId }) {
+  const [service, setService] = useState("prediction-api");
+  const [intent, setIntent] = useState("drift");
+  const [res, setRes] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const send = async () => {
+    setErr(null); setRes(null); setBusy(true);
+    try {
+      setRes(await api(from, "/api/ask-a6", { json: { service, check: intent } }));
+    } catch (e: any) { setErr(e.message); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <Card
+      title={<span className="flex items-center gap-2"><AgentTag id={from} /> ⇄ <AgentTag id={toTarget} /></span>}
+      sub="Requête directe via le bus inter-agents"
+    >
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2">
+          <select className="input flex-1 font-mono text-[12px]" value={service} onChange={(e) => setService(e.target.value)}>
+            {SERVICES.map((s) => <option key={s}>{s}</option>)}
+          </select>
+          <select className="input flex-1 font-mono text-[12px]" value={intent} onChange={(e) => setIntent(e.target.value)}>
+            {["drift", "latency", "error_budget", "freshness"].map((c) => <option key={c}>{c}</option>)}
+          </select>
+          <button className="btn-primary text-[12px]" onClick={send} disabled={busy}>
+            {busy ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+        {err && <ErrorBox>{err}</ErrorBox>}
+        {res && (
+          <pre className="scroll-thin max-h-36 overflow-y-auto rounded-lg border border-line bg-soft/40 p-2 font-mono text-[11px] text-ink">
+            {JSON.stringify(res, null, 2)}
+          </pre>
+        )}
+      </div>
     </Card>
   );
 }

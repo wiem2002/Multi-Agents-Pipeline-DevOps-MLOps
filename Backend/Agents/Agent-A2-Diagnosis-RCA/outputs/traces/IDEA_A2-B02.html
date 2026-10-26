@@ -1,0 +1,655 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Trace A2 · Diagnostic &amp; Root Cause Analysis</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1d2433;--muted:#5d6b82;--line:#e3e7ef;--accent:#4f46e5;
+--ok:#0f9d58;--bad:#d93025;--warn:#c77700;--tool:#a15c00;--think:#0b7285;--code:#f1f3f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1320;--card:#171c2c;--ink:#e6e9f2;
+--muted:#9aa5bd;--line:#2a3147;--accent:#8b85ff;--ok:#3ddc84;--bad:#ff6b5e;--warn:#ffb74d;--tool:#ffb74d;
+--think:#5fd3e6;--code:#10162a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,
+"Segoe UI",Roboto,sans-serif}main{max-width:1040px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 12px}.sub{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font-size:20px}.kpi.wide{grid-column:span 2}.kpi span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;font-size:13px;border:1px solid currentColor}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{font:12px ui-monospace,Menlo,monospace;padding:3px 8px;
+border-radius:8px;background:var(--code);border:1px solid var(--line)}
+.tl{position:relative;margin-left:14px;border-left:2px solid var(--line);padding-left:18px}
+.ev{position:relative;margin:10px 0}.ev:before{content:attr(data-icon);position:absolute;left:-31px;top:2px;
+width:24px;height:24px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;
+place-items:center;font-size:13px}.ev .h{font-size:12px;color:var(--muted)}
+.thought{color:var(--think);font-style:italic}.call{font:13px ui-monospace,Menlo,monospace;color:var(--tool);
+word-break:break-word}details{margin-top:4px}summary{cursor:pointer;color:var(--muted);font-size:13px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;
+font:12px/1.45 ui-monospace,Menlo,monospace;max-height:420px;white-space:pre-wrap;word-break:break-word}
+.val{font-weight:600}.report h1{font-size:20px}.report h2{font-size:16px}.report code{background:var(--code);
+padding:1px 5px;border-radius:5px;font-size:13px}.report li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+a{color:var(--accent)}footer{margin-top:40px;color:var(--muted);font-size:12px}
+</style></head><body><main>
+<div class="sub">AgentDeploy · trace d'exécution d'agent</div>
+<h1>A2 · Diagnostic &amp; Root Cause Analysis</h1>
+<div class="sub">Cerveau : <b>expert A2 (procédure v3 + catalogue de signatures)</b></div>
+<div class="kpis"><div class="kpi wide"><span>statut</span><b><span class="pill ok">DIAGNOSIS_PROPOSED</span></b></div><div class="kpi"><span>appels d&#x27;outils</span><b>15</b></div><div class="kpi"><span>tours</span><b>12</b></div><div class="kpi"><span>auto-corrections</span><b>0</b></div><div class="kpi"><span>durée</span><b>1.22 s</b></div><div class="kpi"><span>replis</span><b>0</b></div></div>
+<div class="card"><div class="sub">Tâche reçue</div><div>A1 vient d&#x27;ouvrir l&#x27;incident INC-087. Diagnostique-le : cause racine probable, preuves, vérifications.</div>
+<div class="chips"><span class="chip">1. get_incident <b>· S01</b></span><span class="chip">2. get_timeline <b>· S01</b></span><span class="chip">3. build_incident_context <b>· S03</b></span><span class="chip">4. classify_error <b>· S01</b></span><span class="chip">5. search_incident_memory <b>· S02</b></span><span class="chip">6. search_knowledge <b>· S02</b></span><span class="chip">7. rank_hypotheses <b>· S01</b></span><span class="chip">8. recommend_next_evidence <b>· B02</b></span><span class="chip">9. collect_evidence <b>· B02</b></span><span class="chip">10. collect_evidence <b>· B02</b></span><span class="chip">11. collect_evidence <b>· B02</b></span><span class="chip">12. rank_hypotheses <b>· S01</b></span><span class="chip">13. build_causal_graph <b>· B01</b></span><span class="chip">14. search_knowledge <b>· S02</b></span><span class="chip">15. submit_diagnosis <b>· S01</b></span></div><div class="sub" style="margin-top:8px">Idées mobilisées dans cet épisode : <b>B01, B02, S01, S02, S03</b></div></div>
+<h2>Rapport produit</h2><div class="card report"><h2>Rapport d&#x27;incident INC-087 — fraud-api</h2>
+<p><b>Sévérité :</b> SEV2 · <b>Statut :</b> ⚠️ UNCONFIRMED (à confirmer par un humain)</p>
+<p><b>Résumé.</b> fraud-api : error_rate_5xx à 0.12 (normal 0.003). Hypothèse principale, à confirmer : Conflit de version entre l&#x27;environnement d&#x27;entraînement et l&#x27;image de service (suspecté) (DEP-402, EVT-874, LOG-305). RESOURCE_EXHAUSTION affaibli par EVT-873, MET-871. Prochaine vérification : comparer <code>pip freeze</code> de l&#x27;image avec les versions loggées dans MLflow.</p>
+<h3>Chronologie</h3>
+<ul>
+<li><code>2026-10-15T12:45:00Z</code> [deploy] <b>DEP-402</b> — Deployment D-402 commit f00d42: requirements.txt pandas==2.0.3 -&gt; pandas==2.2.3</li>
+<li><code>2026-10-15T12:50:00Z</code> [log] <b>LOG-301</b> — ERROR worker 2 Killed: container exceeded memory limit (OOMKilled)</li>
+<li><code>2026-10-15T12:52:00Z</code> [metric] <b>MET-31</b> — container memory usage 98% of limit</li>
+<li><code>2026-10-15T12:54:00Z</code> [log] <b>LOG-305</b> — ERROR ImportError: cannot import name &#x27;is_categorical&#x27; from &#x27;pandas.api.types&#x27;</li>
+<li><code>2026-10-15T12:59:00Z</code> [log] <b>EVT-874</b> — ERROR boot split: 6/6 workers raise ImportError: cannot import name &#x27;is_categorical&#x27; from &#x27;pandas.api.types&#x27; at startup since 12:47</li>
+<li><code>2026-10-15T13:00:00Z</code> [A1] <b>INC-087-DETECT</b> — A1 AnomalyEvent: error_rate_5xx=0.12 (baseline 0.003)</li>
+</ul>
+<h3>Hypothèses classées</h3>
+<ul>
+<li><b>DEPENDENCY_CONFLICT</b> (soutien 0.73) — Conflit de version entre l&#x27;environnement d&#x27;entraînement et l&#x27;image de service (suspecté)</li>
+<li>Preuves : DEP-402, EVT-874, LOG-305</li>
+<li>Vérifications suivantes : comparer <code>pip freeze</code> de l&#x27;image avec les versions loggées dans MLflow; rejouer le chargement du modèle avec la version d&#x27;entraînement épinglée (hors prod)</li>
+<li><b>CODE_REGRESSION</b> (soutien 0.15) — Régression de code introduite par le dernier déploiement (suspectée)</li>
+<li>Preuves : DEP-402</li>
+<li>Vérifications suivantes : examiner le diff du commit; lancer les tests de contrat sur la version précédente</li>
+<li><b>RESOURCE_EXHAUSTION</b> (soutien 0.12) — Saturation mémoire du conteneur / GPU (suspectée)</li>
+<li>Preuves : LOG-301, MET-31</li>
+<li>Vérifications suivantes : consulter la courbe mémoire du pod sur 1 h; comparer batch size / limites avant-après</li>
+</ul>
+<h3>Limites</h3>
+<ul>
+<li>Corrélation temporelle ≠ causalité prouvée</li>
+<li>support_share n&#x27;est pas une probabilité calibrée</li>
+<li>Données de démonstration synthétiques</li>
+</ul>
+<p><b>Dossier d&#x27;enquête (S03) :</b> CTX-INC-087 — 4 faits, 2 donnée(s) manquante(s), 1 point(s) de vigilance, cohérence OK</p>
+<p><b>Preuves ciblées collectées (B02) :</b> worker_error_split, pod_events, memory_history · verdict TOO_CLOSE (marge 0.02) → CLEAR_LEADER (marge 0.58)</p>
+<p><b>Graphe causal candidat (B01) :</b> branche la plus forte DEP-402 → H1 → EVT-874 → INC-087-ALERT (force 0.45) · fichier outputs/agents/A2_INC-087_causal_graph.svg</p>
+<p><b>Procédures à suivre (RAG) :</b> RB-DEP-02</p>
+<p><b>Statut agent :</b> DIAGNOSIS_PROPOSED · <b>audience :</b> sre · <b>prochain destinataire :</b> orchestrateur → A3/A4 (aucune action exécutée par A2)</p></div>
+<h2>Idée S03 · Dossier d&#x27;incident (IncidentContext)</h2><div class="card report" style="overflow:auto"><p><b>CTX-INC-087</b> · Pourquoi fraud-api présente-t-il error_rate_5xx=0.12 (normal 0.003) ?</p>
+<p><b>Faits (du plus ancien au plus récent)</b></p>
+<ul>
+<li><code>DEP-402</code> [changement, deploy, -15 min] Deployment D-402 commit f00d42: requirements.txt pandas==2.0.3 -&gt; pandas==2.2.3</li>
+<li><code>LOG-301</code> [symptôme, log, -10 min] ERROR worker 2 Killed: container exceeded memory limit (OOMKilled)</li>
+<li><code>MET-31</code> [métrique, metric, -8 min] container memory usage 98% of limit</li>
+<li><code>LOG-305</code> [symptôme, log, -6 min] ERROR ImportError: cannot import name &#x27;is_categorical&#x27; from &#x27;pandas.api.types&#x27;</li>
+</ul>
+<p><b>Données manquantes</b></p>
+<ul>
+<li>aucune fenêtre de logs collectée : demander les logs applicatifs à A1</li>
+<li>lignée du modèle (MLflow) absente : version d&#x27;entraînement inconnue</li>
+</ul>
+<p><b>Points de vigilance / contradictions</b></p>
+<ul>
+<li>symptômes de familles différentes (DEPENDENCY_CONFLICT, RESOURCE_EXHAUSTION) : enquête multi-causes</li>
+</ul>
+<p><b>Test de cohérence :</b> OK — identifiants existants ✓, aucune preuve postérieure à la détection ✓, fenêtre respectée ✓, aucun doublon ✓</p></div><h2>Idée B01 · Graphe causal candidat</h2><div class="card report" style="overflow:auto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 474" width="100%" style="font-family:system-ui,sans-serif;max-width:1000px"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#5f6368"/></marker></defs><text x="15" y="22" font-size="15" font-weight="700" fill="#202124">Graphe causal candidat · INC-087</text><text x="15" y="46" font-size="12" fill="#5f6368">Changements</text><text x="265" y="46" font-size="12" fill="#5f6368">Hypothèses (score)</text><text x="515" y="46" font-size="12" fill="#5f6368">Symptômes / métriques</text><text x="765" y="46" font-size="12" fill="#5f6368">Alerte</text><path d="M485,194.0 C525,194.0 475,162.0 515,162.0" fill="none" stroke="#1a73e8" stroke-width="3.2" marker-end="url(#ar)"><title>expliquerait · SOUTENU · motif « ImportError » attendu pour DEPENDENCY_CONFLICT</title></path><path d="M485,194.0 C525,194.0 475,290.0 515,290.0" fill="none" stroke="#1a73e8" stroke-width="1.6" marker-end="url(#ar)"><title>expliquerait · SOUTENU · motif « ImportError » attendu pour DEPENDENCY_CONFLICT</title></path><path d="M235,258.0 C275,258.0 225,194.0 265,194.0" fill="none" stroke="#1a73e8" stroke-width="3.2" marker-end="url(#ar)"><title>pourrait contribuer à · SOUTENU · motif « requirements\.txt » compatible avec DEPENDENCY_CONFLICT ; 15 min avant l&#x27;alerte</title></path><path d="M235,258.0 C275,258.0 225,258.0 265,258.0" fill="none" stroke="#1a73e8" stroke-width="1.6" marker-end="url(#ar)"><title>pourrait contribuer à · SOUTENU · motif « Deployment D-\d+ commit » compatible avec CODE_REGRESSION ; 15 min avant l&#x27;alerte</title></path><path d="M735,162.0 C775,162.0 725,258.0 765,258.0" fill="none" stroke="#c5221f" stroke-width="3.2" marker-end="url(#ar)"><title>précède · CORRÉLATION · observé avant la détection</title></path><path d="M735,290.0 C775,290.0 725,258.0 765,258.0" fill="none" stroke="#c5221f" stroke-width="1.6" marker-end="url(#ar)"><title>précède · CORRÉLATION · observé avant la détection</title></path><path d="M485,322.0 C525,322.0 475,226.0 515,226.0" fill="none" stroke="#1a73e8" stroke-width="1.6" marker-end="url(#ar)"><title>expliquerait · SOUTENU · motif « OOMKilled » attendu pour RESOURCE_EXHAUSTION</title></path><path d="M485,322.0 C525,322.0 475,354.0 515,354.0" fill="none" stroke="#1a73e8" stroke-width="1.6" marker-end="url(#ar)"><title>expliquerait · SOUTENU · motif « memory usage 9\d% » attendu pour RESOURCE_EXHAUSTION</title></path><path d="M735,226.0 C775,226.0 725,258.0 765,258.0" fill="none" stroke="#c5221f" stroke-width="1.6" marker-end="url(#ar)"><title>précède · CORRÉLATION · observé avant la détection</title></path><path d="M735,354.0 C775,354.0 725,258.0 765,258.0" fill="none" stroke="#c5221f" stroke-width="1.6" marker-end="url(#ar)"><title>précède · CORRÉLATION · observé avant la détection</title></path><path d="M515,98.0 C475,98.0 525,330.0 485,330.0" fill="none" stroke="#e37400" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ar)"><title>affaiblit · CONTRE-PREUVE · observation qui réduit le soutien de cette hypothèse (soutien ÷ 2)</title></path><path d="M515,418.0 C475,418.0 525,330.0 485,330.0" fill="none" stroke="#e37400" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ar)"><title>affaiblit · CONTRE-PREUVE · observation qui réduit le soutien de cette hypothèse (soutien ÷ 2)</title></path><g><rect x="765" y="235.0" width="220" height="46" rx="9" fill="#ede7f6" stroke="#5f6368" stroke-width="0.8"/><text x="773" y="254.0" font-size="11.5" fill="#202124">Alerte A1 · error_rate_5xx=0.12</text><text x="773" y="270.0" font-size="11.5" fill="#3c4043"></text><title>Alerte A1 · error_rate_5xx=0.12</title></g><g><rect x="265" y="171.0" width="220" height="46" rx="9" fill="#fef3e2" stroke="#5f6368" stroke-width="0.8"/><text x="273" y="190.0" font-size="11.5" fill="#202124">H1 DEPENDENCY_CONFLICT (0.73)</text><text x="273" y="206.0" font-size="11.5" fill="#3c4043"></text><title>H1 DEPENDENCY_CONFLICT (0.73)</title></g><g><rect x="15" y="235.0" width="220" height="46" rx="9" fill="#e8f0fe" stroke="#5f6368" stroke-width="0.8"/><text x="23" y="254.0" font-size="11.5" fill="#202124">DEP-402 · Deployment D-402 commit</text><text x="23" y="270.0" font-size="11.5" fill="#3c4043">f00d42: requirements.txt …</text><title>DEP-402 · Deployment D-402 commit f00d42: requirements.txt pandas==2</title></g><g><rect x="515" y="139.0" width="220" height="46" rx="9" fill="#fde8e8" stroke="#5f6368" stroke-width="0.8"/><text x="523" y="158.0" font-size="11.5" fill="#202124">EVT-874 · ERROR boot split: 6/6</text><text x="523" y="174.0" font-size="11.5" fill="#3c4043">workers raise ImportError: …</text><title>EVT-874 · ERROR boot split: 6/6 workers raise ImportError: cannot im</title></g><g><rect x="515" y="267.0" width="220" height="46" rx="9" fill="#fde8e8" stroke="#5f6368" stroke-width="0.8"/><text x="523" y="286.0" font-size="11.5" fill="#202124">LOG-305 · ERROR ImportError:</text><text x="523" y="302.0" font-size="11.5" fill="#3c4043">cannot import name …</text><title>LOG-305 · ERROR ImportError: cannot import name &#x27;is_categorical&#x27; fro</title></g><g><rect x="265" y="235.0" width="220" height="46" rx="9" fill="#fef3e2" stroke="#5f6368" stroke-width="0.8"/><text x="273" y="254.0" font-size="11.5" fill="#202124">H2 CODE_REGRESSION (0.15)</text><text x="273" y="270.0" font-size="11.5" fill="#3c4043"></text><title>H2 CODE_REGRESSION (0.15)</title></g><g><rect x="265" y="299.0" width="220" height="46" rx="9" fill="#fef3e2" stroke="#5f6368" stroke-width="0.8"/><text x="273" y="318.0" font-size="11.5" fill="#202124">H3 RESOURCE_EXHAUSTION (0.12)</text><text x="273" y="334.0" font-size="11.5" fill="#3c4043"></text><title>H3 RESOURCE_EXHAUSTION (0.12)</title></g><g><rect x="515" y="203.0" width="220" height="46" rx="9" fill="#fde8e8" stroke="#5f6368" stroke-width="0.8"/><text x="523" y="222.0" font-size="11.5" fill="#202124">LOG-301 · ERROR worker 2 Killed:</text><text x="523" y="238.0" font-size="11.5" fill="#3c4043">container exceeded memory limit …</text><title>LOG-301 · ERROR worker 2 Killed: container exceeded memory limit (OO</title></g><g><rect x="515" y="331.0" width="220" height="46" rx="9" fill="#eef7ee" stroke="#5f6368" stroke-width="0.8"/><text x="523" y="350.0" font-size="11.5" fill="#202124">MET-31 · container memory usage</text><text x="523" y="366.0" font-size="11.5" fill="#3c4043">98% of limit</text><title>MET-31 · container memory usage 98% of limit</title></g><g><rect x="515" y="75.0" width="220" height="46" rx="9" fill="#eef7ee" stroke="#5f6368" stroke-width="0.8"/><text x="523" y="94.0" font-size="11.5" fill="#202124">EVT-873 · Pod events fraud-api:</text><text x="523" y="110.0" font-size="11.5" fill="#3c4043">worker 2 OOMKilled once at …</text><title>EVT-873 · Pod events fraud-api: worker 2 OOMKilled once at 12:50, sa</title></g><g><rect x="515" y="395.0" width="220" height="46" rx="9" fill="#eef7ee" stroke="#5f6368" stroke-width="0.8"/><text x="523" y="414.0" font-size="11.5" fill="#202124">MET-871 · fraud-api container</text><text x="523" y="430.0" font-size="11.5" fill="#3c4043">memory usage 97% of limit every …</text><title>MET-871 · fraud-api container memory usage 97% of limit every day si</title></g><line x1="15" y1="456" x2="45" y2="456" stroke="#1a73e8" stroke-width="2.5"/><text x="52" y="460" font-size="11.5" fill="#3c4043">SOUTENU</text><line x1="205" y1="456" x2="235" y2="456" stroke="#9aa0a6" stroke-width="2.5" stroke-dasharray="6 4"/><text x="242" y="460" font-size="11.5" fill="#3c4043">NON PROUVÉ</text><line x1="395" y1="456" x2="425" y2="456" stroke="#c5221f" stroke-width="2.5"/><text x="432" y="460" font-size="11.5" fill="#3c4043">CORRÉLATION</text><line x1="585" y1="456" x2="615" y2="456" stroke="#e37400" stroke-width="2.5" stroke-dasharray="6 4"/><text x="622" y="460" font-size="11.5" fill="#3c4043">CONTRE-PREUVE</text><text x="775" y="460" font-size="11.5" fill="#3c4043">trait épais = branche la plus forte</text></svg></div>
+<h2>Raisonnement pas à pas</h2><div class="tl"><div class="ev" data-icon="🧠"><div class="h">tour 1 · t+0.0s · thought</div><div class="thought">Je lis d&#x27;abord l&#x27;alerte A1 : service touché, signal, sévérité et sources de preuves disponibles.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 1 · t+0.0s · tool_call</div><div class="call">get_incident({&quot;incident_id&quot;: &quot;INC-087&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 1 · t+0.1s · observation</div><div class="ok">fraud-api : error_rate_5xx=0.12 (normal 0.003), SEV2 prod · 4 preuves, 0 lignes de logs <span class="sub">(1.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;incident&quot;: {
+  &quot;incident_id&quot;: &quot;INC-087&quot;,
+  &quot;service_id&quot;: &quot;fraud-api&quot;,
+  &quot;detected_at&quot;: &quot;2026-10-15T13:00:00Z&quot;,
+  &quot;signal&quot;: &quot;error_rate_5xx&quot;,
+  &quot;value&quot;: 0.12,
+  &quot;baseline&quot;: 0.003,
+  &quot;severity&quot;: &quot;SEV2&quot;,
+  &quot;environment&quot;: &quot;prod&quot;
+ },
+ &quot;available_sources&quot;: {
+  &quot;log&quot;: 2,
+  &quot;metric&quot;: 1,
+  &quot;deploy&quot;: 1
+ },
+ &quot;log_window_lines&quot;: 0,
+ &quot;headline&quot;: &quot;fraud-api : error_rate_5xx=0.12 (normal 0.003), SEV2 prod · 4 preuves, 0 lignes de logs&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 2 · t+0.1s · thought</div><div class="thought">Pas de fenêtre de logs pour INC-087 : je récupère la chronologie des preuves horodatées.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+0.1s · tool_call</div><div class="call">get_timeline({&quot;incident_id&quot;: &quot;INC-087&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+0.1s · observation</div><div class="ok">4 preuve(s) dans la fenêtre de 60 min, 0 exclue(s) <span class="sub">(1.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;window_min&quot;: 60,
+ &quot;n_events&quot;: 4,
+ &quot;events&quot;: [
+  {
+   &quot;id&quot;: &quot;DEP-402&quot;,
+   &quot;source&quot;: &quot;deploy&quot;,
+   &quot;minutes_before_detection&quot;: 15.0,
+   &quot;text&quot;: &quot;Deployment D-402 commit f00d42: requirements.txt pandas==2.0.3 -&gt; pandas==2.2.3&quot;
+  },
+  {
+   &quot;id&quot;: &quot;LOG-301&quot;,
+   &quot;source&quot;: &quot;log&quot;,
+   &quot;minutes_before_detection&quot;: 10.0,
+   &quot;text&quot;: &quot;ERROR worker 2 Killed: container exceeded memory limit (OOMKilled)&quot;
+  },
+  {
+   &quot;id&quot;: &quot;MET-31&quot;,
+   &quot;source&quot;: &quot;metric&quot;,
+   &quot;minutes_before_detection&quot;: 8.0,
+   &quot;text&quot;: &quot;container memory usage 98% of limit&quot;
+  },
+  {
+   &quot;id&quot;: &quot;LOG-305&quot;,
+   &quot;source&quot;: &quot;log&quot;,
+   &quot;minutes_before_detection&quot;: 6.0,
+   &quot;text&quot;: &quot;ERROR ImportError: cannot import name &#x27;is_categorical&#x27; from &#x27;pandas.api.types&#x27;&quot;
+  }
+ ],
+ &quot;excluded&quot;: [],
+ &quot;headline&quot;: &quot;4 preuve(s) dans la fenêtre de 60 min, 0 exclue(s)&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 3 · t+0.1s · thought</div><div class="thought">Avant de chercher une cause, j&#x27;assemble le dossier d&#x27;enquête : faits classés, données manquantes et contradictions.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 3 · t+0.1s · tool_call</div><div class="call">build_incident_context({&quot;incident_id&quot;: &quot;INC-087&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 3 · t+0.2s · observation</div><div class="ok">dossier CTX-INC-087 : 4 faits (1 changement(s), 2 symptôme(s), 1 métrique(s)) · 2 manque(s) · 1 point(s) de vigilance · cohérence OK <span class="sub">(53.5 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;context_id&quot;: &quot;CTX-INC-087&quot;,
+ &quot;question&quot;: &quot;Pourquoi fraud-api présente-t-il error_rate_5xx=0.12 (normal 0.003) ?&quot;,
+ &quot;facts&quot;: [
+  {
+   &quot;evidence_id&quot;: &quot;DEP-402&quot;,
+   &quot;minutes_before_detection&quot;: 15.0,
+   &quot;source&quot;: &quot;deploy&quot;,
+   &quot;role&quot;: &quot;changement&quot;,
+   &quot;text&quot;: &quot;Deployment D-402 commit f00d42: requirements.txt pandas==2.0.3 -&gt; pandas==2.2.3&quot;
+  },
+  {
+   &quot;evidence_id&quot;: &quot;LOG-301&quot;,
+   &quot;minutes_before_detection&quot;: 10.0,
+   &quot;source&quot;: &quot;log&quot;,
+   &quot;role&quot;: &quot;symptôme&quot;,
+   &quot;text&quot;: &quot;ERROR worker 2 Killed: container exceeded memory limit (OOMKilled)&quot;
+  },
+  {
+   &quot;evidence_id&quot;: &quot;MET-31&quot;,
+   &quot;minutes_before_detection&quot;: 8.0,
+   &quot;source&quot;: &quot;metric&quot;,
+   &quot;role&quot;: &quot;métrique&quot;,
+   &quot;text&quot;: &quot;container memory usage 98% of limit&quot;
+  },
+  {
+   &quot;evidence_id&quot;: &quot;LOG-305&quot;,
+   &quot;minutes_before_detection&quot;: 6.0,
+   &quot;source&quot;: &quot;log&quot;,
+   &quot;role&quot;: &quot;symptôme&quot;,
+   &quot;text&quot;: &quot;ERROR ImportError: cannot import name &#x27;is_categorical&#x27; from &#x27;pandas.api.types&#x27;&quot;
+  }
+ ],
+ &quot;counts&quot;: {
+  &quot;changes&quot;: 1,
+  &quot;symptoms&quot;: 2,
+  &quot;metrics&quot;: 1
+ },
+ &quot;missing_data&quot;: [
+  &quot;aucune fenêtre de logs collectée : demander les logs applicatifs à A1&quot;,
+  &quot;lignée du modèle (MLflow) absente : version d&#x27;entraînement inconnue&quot;
+ ],
+ &quot;contradictions&quot;: [
+  &quot;symptômes de familles différentes (DEPENDENCY_CONFLICT, RESOURCE_EXHAUSTION) : enquête multi-causes&quot;
+ ],
+ &quot;coherence&quot;: {
+  &quot;ok&quot;: true,
+  &quot;checks&quot;: {
+   &quot;identifiants existants&quot;: true,
+   &quot;aucune preuve postérieure à la détection&quot;: true,
+   &quot;fenêtre respectée&quot;: true,
+   &quot;aucun doublon&quot;: true
+  }
+ },
+ &quot;headline&quot;: &quot;dossier CTX-INC-087 : 4 faits (1 changement(s), 2 symptôme(s), 1 métrique(s)) · 2 manque(s) · 1 point(s) de vigilance · cohérence OK&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 4 · t+0.2s · thought</div><div class="thought">Je qualifie la famille de l&#x27;erreur la plus suspecte avec le classifieur ML.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 4 · t+0.2s · tool_call</div><div class="call">classify_error({&quot;text&quot;: &quot;ERROR worker 2 Killed: container exceeded memory limit (OOMKilled)&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 4 · t+0.3s · observation</div><div class="ok">INFRA (CLASSIFIED, score 0.958) <span class="sub">(15.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;status&quot;: &quot;CLASSIFIED&quot;,
+ &quot;label&quot;: &quot;INFRA&quot;,
+ &quot;score&quot;: 0.958,
+ &quot;scores&quot;: {
+  &quot;CODE&quot;: 0.013,
+  &quot;DATA&quot;: 0.01,
+  &quot;DEPENDENCY&quot;: 0.02,
+  &quot;INFRA&quot;: 0.958
+ },
+ &quot;top_terms&quot;: [
+  &quot;container exceeded&quot;,
+  &quot;limit oomkilled&quot;,
+  &quot;killed container&quot;,
+  &quot;memory&quot;
+ ],
+ &quot;reason&quot;: null,
+ &quot;headline&quot;: &quot;INFRA (CLASSIFIED, score 0.958)&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 5 · t+0.3s · thought</div><div class="thought">Erreur classée INFRA. Je cherche des incidents similaires déjà résolus et les procédures associées.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 5 · t+0.3s · tool_call</div><div class="call">search_incident_memory({&quot;query&quot;: &quot;fraud-api ERROR worker 2 Killed: container exceeded memory limit (OOMKilled) INFRA&quot;, &quot;k&quot;: 3})</div></div><div class="ev" data-icon="📦"><div class="h">tour 5 · t+0.5s · observation</div><div class="ok">similaires : INC-019 (0.639) <span class="sub">(4.5 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;status&quot;: &quot;CONTEXT_FOUND&quot;,
+ &quot;incidents&quot;: [
+  {
+   &quot;incident_id&quot;: &quot;INC-019&quot;,
+   &quot;category&quot;: &quot;INFRA&quot;,
+   &quot;service&quot;: &quot;fraud-api&quot;,
+   &quot;distance&quot;: 0.639,
+   &quot;summary_and_fix&quot;: &quot;Pods restarting with OOMKilled during batch scoring. Batch size too large for memory limit. Fix: lower batch size, raise limit after capacity review. Runbook RB-INF-04.&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;similaires : INC-019 (0.639)&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 5 · t+0.5s · tool_call</div><div class="call">search_knowledge({&quot;query&quot;: &quot;fraud-api ERROR worker 2 Killed: container exceeded memory limit (OOMKilled) INFRA&quot;, &quot;k&quot;: 3})</div></div><div class="ev" data-icon="📦"><div class="h">tour 5 · t+0.6s · observation</div><div class="ok">documents : RB-INF-04, PM-INC-040, RB-INF-02 <span class="sub">(10.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;results&quot;: [
+  {
+   &quot;doc_id&quot;: &quot;RB-INF-04&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Pods tués par OOMKilled (mémoire du conteneur saturée)&quot;,
+   &quot;section&quot;: &quot;Symptômes&quot;,
+   &quot;categories&quot;: [
+    &quot;INFRA&quot;
+   ],
+   &quot;passage&quot;: &quot;`Killed: container exceeded memory limit (OOMKilled)`, redémarrages de pods en boucle, métrique\n« container memory usage » proche de 100 % de la limite, erreurs 5xx pendant les redémarrages.&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;PM-INC-040&quot;,
+   &quot;type&quot;: &quot;postmortem&quot;,
+   &quot;title&quot;: &quot;Postmortem INC-040 — cascade Redis → feature-store → API d&#x27;inférence&quot;,
+   &quot;section&quot;: &quot;Résumé&quot;,
+   &quot;categories&quot;: [
+    &quot;INFRA&quot;
+   ],
+   &quot;passage&quot;: &quot;Redis a atteint maxclients ; le feature store a renvoyé des timeouts ; prediction-api et fraud-api ont\nproduit des 5xx, puis web-checkout a été dégradé.&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;RB-INF-02&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;CUDA out of memory sur un runner GPU&quot;,
+   &quot;section&quot;: &quot;Symptômes&quot;,
+   &quot;categories&quot;: [
+    &quot;INFRA&quot;
+   ],
+   &quot;passage&quot;: &quot;`torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate N MiB` pendant l&#x27;entraînement,\nsouvent après un changement de configuration (taille d&#x27;image, batch size, modèle plus gros).&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;documents : RB-INF-04, PM-INC-040, RB-INF-02&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 6 · t+0.6s · thought</div><div class="thought">Le catalogue de signatures propose 3 hypothèse(s) : DEPENDENCY_CONFLICT, RESOURCE_EXHAUSTION, CODE_REGRESSION. Je les fais valider et scorer.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 6 · t+0.6s · tool_call</div><div class="call">rank_hypotheses({&quot;incident_id&quot;: &quot;INC-087&quot;, &quot;hypotheses&quot;: [{&quot;type&quot;: &quot;DEPENDENCY_CONFLICT&quot;, &quot;statement&quot;: &quot;Conflit de version entre l&#x27;environnement d&#x27;entraînement et l&#x27;image de service (suspecté)&quot;, &quot;evidence_ids&quot;: [&quot;DEP-402&quot;, &quot;LOG-305&quot;]}, {&quot;type&quot;: &quot;RESOURCE_EXHAUSTION&quot;, &quot;statement&quot;: &quot;Saturation mémoire du conteneur / GPU (suspectée)&quot;, &quot;evidence_ids&quot;: [&quot;LOG-301&quot;, &quot;MET-31&quot;]}, {&quot;type&quot;: &quot;CODE_REGRESSION&quot;, &quot;statement&quot;: &quot;Régression de code introduite par le dernier déploiement (suspectée)&quot;, &quot;evidence_ids&quot;: [&quot;DEP-402&quot;]}]})</div></div><div class="ev" data-icon="📦"><div class="h">tour 6 · t+0.6s · observation</div><div class="ok">TOO_CLOSE · DEPENDENCY_CONFLICT 0.44 &gt; RESOURCE_EXHAUSTION 0.42 &gt; CODE_REGRESSION 0.14 <span class="sub">(1.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;verdict&quot;: &quot;TOO_CLOSE&quot;,
+ &quot;margin&quot;: 0.02,
+ &quot;ranked&quot;: [
+  {
+   &quot;rank&quot;: 1,
+   &quot;type&quot;: &quot;DEPENDENCY_CONFLICT&quot;,
+   &quot;statement&quot;: &quot;Conflit de version entre l&#x27;environnement d&#x27;entraînement et l&#x27;image de service (suspecté)&quot;,
+   &quot;support_share&quot;: 0.44,
+   &quot;evidence_ids&quot;: [
+    &quot;DEP-402&quot;,
+    &quot;LOG-305&quot;
+   ],
+   &quot;evidence_sources&quot;: [
+    &quot;deploy&quot;,
+    &quot;log&quot;
+   ]
+  },
+  {
+   &quot;rank&quot;: 2,
+   &quot;type&quot;: &quot;RESOURCE_EXHAUSTION&quot;,
+   &quot;statement&quot;: &quot;Saturation mémoire du conteneur / GPU (suspectée)&quot;,
+   &quot;support_share&quot;: 0.42,
+   &quot;evidence_ids&quot;: [
+    &quot;LOG-301&quot;,
+    &quot;MET-31&quot;
+   ],
+   &quot;evidence_sources&quot;: [
+    &quot;log&quot;,
+    &quot;metric&quot;
+   ]
+  },
+  {
+   &quot;rank&quot;: 3,
+   &quot;type&quot;: &quot;CODE_REGRESSION&quot;,
+   &quot;statement&quot;: &quot;Régression de code introduite par le dernier déploiement (suspectée)&quot;,
+   &quot;support_share&quot;: 0.14,
+   &quot;evidence_ids&quot;: [
+    &quot;DEP-402&quot;
+   ],
+   &quot;evidence_sources&quot;: [
+    &quot;deploy&quot;
+   ]
+  }
+ ],
+ &quot;rejected&quot;: [],
+ &quot;unexplained_error_evidence&quot;: [],
+ &quot;note&quot;: &quot;support_share = part de soutien observable, PAS une probabilité calibrée&quot;,
+ &quot;headline&quot;: &quot;TOO_CLOSE · DEPENDENCY_CONFLICT 0.44 &gt; RESOURCE_EXHAUSTION 0.42 &gt; CODE_REGRESSION 0.14&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 7 · t+0.6s · thought</div><div class="thought">Les deux meilleures hypothèses sont trop proches : je demande quelle preuve, en lecture seule, les départagerait.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 7 · t+0.6s · tool_call</div><div class="call">recommend_next_evidence({&quot;incident_id&quot;: &quot;INC-087&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 7 · t+0.7s · observation</div><div class="ok">pour départager DEPENDENCY_CONFLICT vs RESOURCE_EXHAUSTION : worker_error_split, pod_events, memory_history <span class="sub">(1.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;competing&quot;: [
+  &quot;DEPENDENCY_CONFLICT&quot;,
+  &quot;RESOURCE_EXHAUSTION&quot;
+ ],
+ &quot;verdict_before&quot;: &quot;TOO_CLOSE&quot;,
+ &quot;margin_before&quot;: 0.02,
+ &quot;recommended&quot;: [
+  {
+   &quot;check&quot;: &quot;worker_error_split&quot;,
+   &quot;action&quot;: &quot;répartir les erreurs par worker et par phase (démarrage vs requêtes)&quot;,
+   &quot;discriminating_value&quot;: 1.0,
+   &quot;if_DEPENDENCY_CONFLICT&quot;: &quot;TOUS les workers échouent dès l&#x27;import, au démarrage&quot;,
+   &quot;if_RESOURCE_EXHAUSTION&quot;: &quot;échecs isolés sous charge, workers qui démarrent bien&quot;,
+   &quot;data_available&quot;: true,
+   &quot;already_collected&quot;: false
+  },
+  {
+   &quot;check&quot;: &quot;pod_events&quot;,
+   &quot;action&quot;: &quot;lire les événements Kubernetes des pods (describe / get events, lecture seule)&quot;,
+   &quot;discriminating_value&quot;: 0.7,
+   &quot;if_RESOURCE_EXHAUSTION&quot;: &quot;OOMKilled répétés, limite mémoire atteinte&quot;,
+   &quot;data_available&quot;: true,
+   &quot;already_collected&quot;: false
+  },
+  {
+   &quot;check&quot;: &quot;memory_history&quot;,
+   &quot;action&quot;: &quot;comparer l&#x27;usage mémoire sur 7 jours avant / après le dernier changement&quot;,
+   &quot;discriminating_value&quot;: 0.7,
+   &quot;if_RESOURCE_EXHAUSTION&quot;: &quot;saut de consommation APRÈS le changement (sinon : saturation chronique, pas la nouveauté de l&#x27;incident)&quot;,
+   &quot;data_available&quot;: true,
+   &quot;already_collected&quot;: false
+  },
+  {
+   &quot;check&quot;: &quot;image_packages&quot;,
+   &quot;action&quot;: &quot;lire la liste des paquets de l&#x27;image en service (pip freeze / SBOM)&quot;,
+   &quot;discriminating_value&quot;: 0.7,
+   &quot;if_DEPENDENCY_CONFLICT&quot;: &quot;version installée ≠ version d&#x27;entraînement, API retirée&quot;,
+   &quot;data_available&quot;: true,
+   &quot;already_collected&quot;: false
+  }
+ ],
+ &quot;next&quot;: [
+  &quot;worker_error_split&quot;,
+  &quot;pod_events&quot;,
+  &quot;memory_history&quot;
+ ],
+ &quot;headline&quot;: &quot;pour départager DEPENDENCY_CONFLICT vs RESOURCE_EXHAUSTION : worker_error_split, pod_events, memory_history&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 8 · t+0.7s · thought</div><div class="thought">Je collecte les preuves les plus discriminantes : worker_error_split, pod_events, memory_history.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 8 · t+0.7s · tool_call</div><div class="call">collect_evidence({&quot;incident_id&quot;: &quot;INC-087&quot;, &quot;check&quot;: &quot;worker_error_split&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 8 · t+0.8s · observation</div><div class="ok">worker_error_split : 1 preuve(s) — EVT-874 soutient DEPENDENCY_CONFLICT <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;status&quot;: &quot;COLLECTED&quot;,
+ &quot;check&quot;: &quot;worker_error_split&quot;,
+ &quot;new_evidence&quot;: [
+  {
+   &quot;id&quot;: &quot;EVT-874&quot;,
+   &quot;source&quot;: &quot;log&quot;,
+   &quot;text&quot;: &quot;ERROR boot split: 6/6 workers raise ImportError: cannot import name &#x27;is_categorical&#x27; from &#x27;pandas.api.types&#x27; at startup since 12:47&quot;,
+   &quot;bearing&quot;: {
+    &quot;supports&quot;: [
+     &quot;DEPENDENCY_CONFLICT&quot;
+    ],
+    &quot;weakens&quot;: []
+   }
+  }
+ ],
+ &quot;note&quot;: &quot;portée indicative calculée par règles ; c&#x27;est à toi de l&#x27;intégrer puis de rescorer&quot;,
+ &quot;headline&quot;: &quot;worker_error_split : 1 preuve(s) — EVT-874 soutient DEPENDENCY_CONFLICT&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 8 · t+0.8s · tool_call</div><div class="call">collect_evidence({&quot;incident_id&quot;: &quot;INC-087&quot;, &quot;check&quot;: &quot;pod_events&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 8 · t+0.8s · observation</div><div class="ok">pod_events : 1 preuve(s) — EVT-873 affaiblit RESOURCE_EXHAUSTION <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;status&quot;: &quot;COLLECTED&quot;,
+ &quot;check&quot;: &quot;pod_events&quot;,
+ &quot;new_evidence&quot;: [
+  {
+   &quot;id&quot;: &quot;EVT-873&quot;,
+   &quot;source&quot;: &quot;metric&quot;,
+   &quot;text&quot;: &quot;Pod events fraud-api: worker 2 OOMKilled once at 12:50, same as before D-402 (pre-existing, 1 event per day on average)&quot;,
+   &quot;bearing&quot;: {
+    &quot;supports&quot;: [],
+    &quot;weakens&quot;: [
+     &quot;RESOURCE_EXHAUSTION&quot;
+    ]
+   }
+  }
+ ],
+ &quot;note&quot;: &quot;portée indicative calculée par règles ; c&#x27;est à toi de l&#x27;intégrer puis de rescorer&quot;,
+ &quot;headline&quot;: &quot;pod_events : 1 preuve(s) — EVT-873 affaiblit RESOURCE_EXHAUSTION&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 8 · t+0.8s · tool_call</div><div class="call">collect_evidence({&quot;incident_id&quot;: &quot;INC-087&quot;, &quot;check&quot;: &quot;memory_history&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 8 · t+0.9s · observation</div><div class="ok">memory_history : 1 preuve(s) — MET-871 affaiblit RESOURCE_EXHAUSTION <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;status&quot;: &quot;COLLECTED&quot;,
+ &quot;check&quot;: &quot;memory_history&quot;,
+ &quot;new_evidence&quot;: [
+  {
+   &quot;id&quot;: &quot;MET-871&quot;,
+   &quot;source&quot;: &quot;metric&quot;,
+   &quot;text&quot;: &quot;fraud-api container memory usage 97% of limit every day since 2026-10-08, unchanged after D-402 (pre-existing saturation)&quot;,
+   &quot;bearing&quot;: {
+    &quot;supports&quot;: [],
+    &quot;weakens&quot;: [
+     &quot;RESOURCE_EXHAUSTION&quot;
+    ]
+   }
+  }
+ ],
+ &quot;note&quot;: &quot;portée indicative calculée par règles ; c&#x27;est à toi de l&#x27;intégrer puis de rescorer&quot;,
+ &quot;headline&quot;: &quot;memory_history : 1 preuve(s) — MET-871 affaiblit RESOURCE_EXHAUSTION&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 9 · t+0.9s · thought</div><div class="thought">J&#x27;intègre les nouvelles preuves (EVT-874 soutient DEPENDENCY_CONFLICT; EVT-873 affaiblit RESOURCE_EXHAUSTION; MET-871 affaiblit RESOURCE_EXHAUSTION) et je fais rescorer les hypothèses.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 9 · t+0.9s · tool_call</div><div class="call">rank_hypotheses({&quot;incident_id&quot;: &quot;INC-087&quot;, &quot;hypotheses&quot;: [{&quot;type&quot;: &quot;DEPENDENCY_CONFLICT&quot;, &quot;statement&quot;: &quot;Conflit de version entre l&#x27;environnement d&#x27;entraînement et l&#x27;image de service (suspecté)&quot;, &quot;evidence_ids&quot;: [&quot;DEP-402&quot;, &quot;LOG-305&quot;, &quot;EVT-874&quot;], &quot;counter_evidence_ids&quot;: []}, {&quot;type&quot;: &quot;RESOURCE_EXHAUSTION&quot;, &quot;statement&quot;: &quot;Saturation mémoire du conteneur / GPU (suspectée)&quot;, &quot;evidence_ids&quot;: [&quot;LOG-301&quot;, &quot;MET-31&quot;], &quot;counter_evidence_ids&quot;: [&quot;EVT-873&quot;, &quot;MET-871&quot;]}, {&quot;type&quot;: &quot;CODE_REGRESSION&quot;, &quot;statement&quot;: &quot;Régression de code introduite par le dernier déploiement (suspectée)&quot;, &quot;evidence_ids&quot;: [&quot;DEP-402&quot;], &quot;counter_evidence_ids&quot;: []}]})</div></div><div class="ev" data-icon="📦"><div class="h">tour 9 · t+0.9s · observation</div><div class="ok">CLEAR_LEADER · DEPENDENCY_CONFLICT 0.73 &gt; CODE_REGRESSION 0.15 &gt; RESOURCE_EXHAUSTION 0.12 <span class="sub">(0.8 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;verdict&quot;: &quot;CLEAR_LEADER&quot;,
+ &quot;margin&quot;: 0.58,
+ &quot;ranked&quot;: [
+  {
+   &quot;rank&quot;: 1,
+   &quot;type&quot;: &quot;DEPENDENCY_CONFLICT&quot;,
+   &quot;statement&quot;: &quot;Conflit de version entre l&#x27;environnement d&#x27;entraînement et l&#x27;image de service (suspecté)&quot;,
+   &quot;support_share&quot;: 0.73,
+   &quot;evidence_ids&quot;: [
+    &quot;DEP-402&quot;,
+    &quot;EVT-874&quot;,
+    &quot;LOG-305&quot;
+   ],
+   &quot;evidence_sources&quot;: [
+    &quot;deploy&quot;,
+    &quot;log&quot;
+   ]
+  },
+  {
+   &quot;rank&quot;: 2,
+   &quot;type&quot;: &quot;CODE_REGRESSION&quot;,
+   &quot;statement&quot;: &quot;Régression de code introduite par le dernier déploiement (suspectée)&quot;,
+   &quot;support_share&quot;: 0.15,
+   &quot;evidence_ids&quot;: [
+    &quot;DEP-402&quot;
+   ],
+   &quot;evidence_sources&quot;: [
+    &quot;deploy&quot;
+   ]
+  },
+  {
+   &quot;rank&quot;: 3,
+   &quot;type&quot;: &quot;RESOURCE_EXHAUSTION&quot;,
+   &quot;statement&quot;: &quot;Saturation mémoire du conteneur / GPU (suspectée)&quot;,
+   &quot;support_share&quot;: 0.12,
+   &quot;evidence_ids&quot;: [
+    &quot;LOG-301&quot;,
+    &quot;MET-31&quot;
+   ],
+   &quot;evidence_sources&quot;: [
+    &quot;log&quot;,
+    &quot;metric&quot;
+   ],
+   &quot;counter_evidence_ids&quot;: [
+    &quot;EVT-873&quot;,
+    &quot;MET-871&quot;
+   ],
+   &quot;penalty&quot;: &quot;soutien ÷ 4&quot;
+  }
+ ],
+ &quot;rejected&quot;: [],
+ &quot;unexplained_error_evidence&quot;: [],
+ &quot;note&quot;: &quot;support_share = part de soutien observable, PAS une probabilité calibrée&quot;,
+ &quot;headline&quot;: &quot;CLEAR_LEADER · DEPENDENCY_CONFLICT 0.73 &gt; CODE_REGRESSION 0.15 &gt; RESOURCE_EXHAUSTION 0.12&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 10 · t+0.9s · thought</div><div class="thought">Je construis le graphe causal candidat pour expliciter les chaînes changement → cause → symptôme et comparer les branches.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 10 · t+0.9s · tool_call</div><div class="call">build_causal_graph({&quot;incident_id&quot;: &quot;INC-087&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 10 · t+1.0s · observation</div><div class="ok">graphe 11 nœuds / 12 arêtes · branche la plus forte DEPENDENCY_CONFLICT (0.45) : DEP-402 → H1 → EVT-874 → INC-087-ALERT · validateur OK <span class="sub">(7.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;nodes&quot;: 11,
+ &quot;edges&quot;: [
+  {
+   &quot;from&quot;: &quot;H1&quot;,
+   &quot;to&quot;: &quot;EVT-874&quot;,
+   &quot;relation&quot;: &quot;expliquerait&quot;,
+   &quot;status&quot;: &quot;SOUTENU&quot;,
+   &quot;support&quot;: 0.97,
+   &quot;why&quot;: &quot;motif « ImportError » attendu pour DEPENDENCY_CONFLICT&quot;
+  },
+  {
+   &quot;from&quot;: &quot;H1&quot;,
+   &quot;to&quot;: &quot;LOG-305&quot;,
+   &quot;relation&quot;: &quot;expliquerait&quot;,
+   &quot;status&quot;: &quot;SOUTENU&quot;,
+   &quot;support&quot;: 0.82,
+   &quot;why&quot;: &quot;motif « ImportError » attendu pour DEPENDENCY_CONFLICT&quot;
+  },
+  {
+   &quot;from&quot;: &quot;DEP-402&quot;,
+   &quot;to&quot;: &quot;H1&quot;,
+   &quot;relation&quot;: &quot;pourrait contribuer à&quot;,
+   &quot;status&quot;: &quot;SOUTENU&quot;,
+   &quot;support&quot;: 0.61,
+   &quot;why&quot;: &quot;motif « requirements\\.txt » compatible avec DEPENDENCY_CONFLICT ; 15 min avant l&#x27;alerte&quot;
+  },
+  {
+   &quot;from&quot;: &quot;DEP-402&quot;,
+   &quot;to&quot;: &quot;H2&quot;,
+   &quot;relation&quot;: &quot;pourrait contribuer à&quot;,
+   &quot;status&quot;: &quot;SOUTENU&quot;,
+   &quot;support&quot;: 0.61,
+   &quot;why&quot;: &quot;motif « Deployment D-\\d+ commit » compatible avec CODE_REGRESSION ; 15 min avant l&#x27;alerte&quot;
+  },
+  {
+   &quot;from&quot;: &quot;EVT-874&quot;,
+   &quot;to&quot;: &quot;INC-087-ALERT&quot;,
+   &quot;relation&quot;: &quot;précède&quot;,
+   &quot;status&quot;: &quot;CORRÉLATION&quot;,
+   &quot;support&quot;: 1.0,
+   &quot;why&quot;: &quot;observé avant la détection&quot;
+  },
+  {
+   &quot;from&quot;: &quot;LOG-305&quot;,
+   &quot;to&quot;: &quot;INC-087-ALERT&quot;,
+   &quot;relation&quot;: &quot;précède&quot;,
+   &quot;status&quot;: &quot;CORRÉLATION&quot;,
+   &quot;support&quot;: 1.0,
+   &quot;why&quot;: &quot;observé avant la détection&quot;
+  },
+  {
+   &quot;from&quot;: &quot;H3&quot;,
+   &quot;to&quot;: &quot;LOG-301&quot;,
+   &quot;relation&quot;: &quot;expliquerait&quot;,
+   &quot;status&quot;: &quot;SOUTENU&quot;,
+   &quot;support&quot;: 0.72,
+   &quot;why&quot;: &quot;motif « OOMKilled » attendu pour RESOURCE_EXHAUSTION&quot;
+  },
+  {
+   &quot;from&quot;: &quot;H3&quot;,
+   &quot;to&quot;: &quot;MET-31&quot;,
+   &quot;relation&quot;: &quot;expliquerait&quot;,
+   &quot;status&quot;: &quot;SOUTENU&quot;,
+   &quot;support&quot;: 0.61,
+   &quot;why&quot;: &quot;motif « memory usage 9\\d% » attendu pour RESOURCE_EXHAUSTION&quot;
+  },
+  {
+   &quot;from&quot;: &quot;LOG-301&quot;,
+   &quot;to&quot;: &quot;INC-087-ALERT&quot;,
+   &quot;relation&quot;: &quot;précède&quot;,
+   &quot;status&quot;: &quot;CORRÉLATION&quot;,
+   &quot;support&quot;: 1.0,
+   &quot;why&quot;: &quot;observé avant la détection&quot;
+  },
+  {
+   &quot;from&quot;: &quot;MET-31&quot;,
+   &quot;to&quot;: &quot;INC-087-ALERT&quot;,
+   &quot;relation&quot;: &quot;précède&quot;,
+   &quot;status&quot;: &quot;CORRÉLATION&quot;,
+   &quot;support&quot;: 1.0,
+   &quot;why&quot;: &quot;observé avant la détection&quot;
+  },
+  {
+   &quot;from&quot;: &quot;EVT-873&quot;,
+   &quot;to&quot;: &quot;H3&quot;,
+   &quot;relation&quot;: &quot;affaiblit&quot;,
+   &quot;status&quot;: &quot;CONTRE-PREUVE&quot;,
+   &quot;support&quot;: 0.5,
+   &quot;why&quot;: &quot;observation qui réduit le soutien de cette hypothèse (soutien ÷ 2)&quot;
+  },
+  {
+   &quot;from&quot;: &quot;MET-871&quot;,
+   &quot;to&quot;: &quot;H3&quot;,
+   &quot;relation&quot;: &quot;affaiblit&quot;,
+   &quot;status&quot;: &quot;CONTRE-PREUVE&quot;,
+   &quot;support&quot;: 0.5,
+   &quot;why&quot;: &quot;observation qui réduit le soutien de cette hypothèse (soutien ÷ 2)&quot;
+  }
+ ],
+ &quot;chains&quot;: [
+  {
+   &quot;hypothesis&quot;: &quot;H1&quot;,
+   &quot;type&quot;: &quot;DEPENDENCY_CONFLICT&quot;,
+   &quot;path&quot;: [
+    &quot;DEP-402&quot;,
+    &quot;H1&quot;,
+    &quot;EVT-874&quot;,
+    &quot;INC-087-ALERT&quot;
+   ],
+   &quot;strength&quot;: 0.45,
+   &quot;unproven_links&quot;: [],
+   &quot;has_cause_node&quot;: true
+  },
+  {
+   &quot;hypothesis&quot;: &quot;H2&quot;,
+   &quot;type&quot;: &quot;CODE_REGRESSION&quot;,
+   &quot;path&quot;: [
+    &quot;DEP-402&quot;,
+    &quot;H2&quot;
+   ],
+   &quot;strength&quot;: 0.09,
+   &quot;unproven_links&quot;: [],
+   &quot;has_cause_node&quot;: true
+  },
+  {
+   &quot;hypothesis&quot;: &quot;H3&quot;,
+   &quot;type&quot;: &quot;RESOURCE_EXHAUSTION&quot;,
+   &quot;path&quot;: [
+    &quot;H3&quot;,
+    &quot;LOG-301&quot;,
+    &quot;INC-087-ALERT&quot;
+   ],
+   &quot;strength&quot;: 0.09,
+   &quot;unproven_links&quot;: [],
+   &quot;has_cause_node&quot;: false
+  }
+ ],
+ &quot;validator&quot;: {
+  &quot;acyclique (DAG)&quot;: true,
+  &quot;chaque arête cite une preuve existante&quot;: true,
+  &quot;ordre temporel cause → symptôme&quot;: true,
+  &quot;aucune arête présentée comme prouvée&quot;: true
+ },
+ &quot;temporal_violations&quot;: [],
+ &quot;svg_file&quot;: &quot;outputs/agents/A2_INC-087_causal_graph.svg&quot;,
+ &quot;note&quot;: &quot;graphe de CANDIDATS : une arête SOUTENUE reste une hypothèse, pas une causalité démontrée&quot;,
+ &quot;headline&quot;: &quot;graphe 11 nœuds / 12 arêtes · branche la plus forte DEPENDENCY_CONFLICT (0.45) : DEP-402 → H1 → EVT-874 → INC-087-ALERT · validateur OK&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 11 · t+1.0s · thought</div><div class="thought">La cause la mieux soutenue (DEPENDENCY_CONFLICT) n&#x27;est pas celle de ma première recherche : je récupère les runbooks adaptés.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 11 · t+1.0s · tool_call</div><div class="call">search_knowledge({&quot;query&quot;: &quot;fraud-api Conflit de version entre l&#x27;environnement d&#x27;entraînement et l&#x27;image de service (suspecté)&quot;, &quot;k&quot;: 3, &quot;doc_type&quot;: &quot;runbook&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 11 · t+1.0s · observation</div><div class="ok">documents : RB-CFG-01, RB-DATA-03, RB-DEP-02 <span class="sub">(9.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;results&quot;: [
+  {
+   &quot;doc_id&quot;: &quot;RB-CFG-01&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Erreur de configuration (variable d&#x27;environnement ou chemin manquant)&quot;,
+   &quot;section&quot;: &quot;Diagnostic (lecture seule)&quot;,
+   &quot;categories&quot;: [
+    &quot;CONFIG&quot;
+   ],
+   &quot;passage&quot;: &quot;- Comparer les valeurs Helm / ConfigMap entre la révision actuelle et la précédente.\n- Lister les variables d&#x27;environnement attendues par le service (settings) et celles présentes dans le pod.\n- Vérifier que l&#x27;URI du modèle pointe vers une version existante du registre.&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;RB-DATA-03&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Désalignement du schéma de features entre entraînement et service&quot;,
+   &quot;section&quot;: &quot;Remédiation (à planifier par A4, approbation humaine)&quot;,
+   &quot;categories&quot;: [
+    &quot;DATA&quot;
+   ],
+   &quot;passage&quot;: &quot;Schéma de features partagé et versionné entre entraînement et service. Voir PM-INC-050.&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;RB-DEP-02&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Modèle illisible après reconstruction d&#x27;image (version de scikit-learn différente de l&#x27;entraînement)&quot;,
+   &quot;section&quot;: &quot;Diagnostic (lecture seule)&quot;,
+   &quot;categories&quot;: [
+    &quot;DEPENDENCY&quot;
+   ],
+   &quot;passage&quot;: &quot;- Lire dans MLflow la version de scikit-learn utilisée à l&#x27;entraînement du modèle servi.\n- Comparer avec `pip freeze` de l&#x27;image déployée (journal du build CI : « Successfully installed … »).\n- Rejouer le chargement du modèle hors production avec la version d&#x27;entraînement épinglée.&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;documents : RB-CFG-01, RB-DATA-03, RB-DEP-02&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 12 · t+1.0s · thought</div><div class="thought">Verdict CLEAR_LEADER (DEPENDENCY_CONFLICT 0.73) : je propose ce diagnostic, sans le présenter comme confirmé.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 12 · t+1.0s · tool_call</div><div class="call">submit_diagnosis({&quot;incident_id&quot;: &quot;INC-087&quot;, &quot;status&quot;: &quot;DIAGNOSIS_PROPOSED&quot;, &quot;root_cause_type&quot;: &quot;DEPENDENCY_CONFLICT&quot;, &quot;summary&quot;: &quot;fraud-api : error_rate_5xx à 0.12 (normal 0.003). Hypothèse principale, à confirmer : Conflit de version entre l&#x27;environnement d&#x27;entraînement et l&#x27;image de service (suspecté) (DEP-402, EVT-874, LOG-305). RESOURCE_EXHAUSTION affaibli par EVT-873, MET-871. Prochaine vérification : comparer `pip freeze` de l&#x27;image avec les versions loggées dans MLflow.&quot;, &quot;hypotheses&quot;: [{&quot;type&quot;: &quot;DEPENDENCY_CONFLICT&quot;, &quot;statement&quot;: &quot;Conflit de version entre l&#x27;environnement d&#x27;entraînement et l&#x27;image de service (suspecté)&quot;, &quot;evidence_ids&quot;: [&quot;DEP-402&quot;, &quot;EVT-874&quot;, &quot;LOG-305&quot;], &quot;next_checks&quot;: [&quot;comparer `pip freeze` de l&#x27;image avec les versions loggées dans MLflow&quot;, &quot;rejouer le chargement du modèle avec la version d&#x27;entraînement épinglée (hors prod)&quot;]}, {&quot;type&quot;: &quot;CODE_REGRESSION&quot;, &quot;statement&quot;: &quot;Régression de code introduite par le dernier déploiement (suspectée)&quot;, &quot;evidence_ids&quot;: [&quot;DEP-402&quot;], &quot;next_checks&quot;: [&quot;examiner le diff du commit&quot;, &quot;lancer les tests de contrat sur la version précédente&quot;]}, {&quot;type&quot;: &quot;RESOURCE_EXHAUSTION&quot;, &quot;statement&quot;: &quot;Saturation mémoire du conteneur / GPU (suspectée)&quot;, &quot;evidence_ids&quot;: [&quot;LOG-301&quot;, &quot;MET-31&quot;], &quot;next_checks&quot;: [&quot;consulter la courbe mémoire du pod sur 1 h&quot;, &quot;comparer batch size / limites avant-après&quot;]}], &quot;similar_incidents&quot;: [], &quot;runbooks&quot;: [&quot;RB-DEP-02&quot;], &quot;audience&quot;: &quot;sre&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 12 · t+1.2s · observation</div><div class="ok">DIAGNOSIS_PROPOSED <span class="sub">(161.4 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;accepted&quot;: true,
+ &quot;status&quot;: &quot;DIAGNOSIS_PROPOSED&quot;,
+ &quot;report_id&quot;: &quot;A2_INC-087&quot;,
+ &quot;published_to&quot;: &quot;orchestrateur&quot;
+}</pre></details></div><div class="ev" data-icon="🛡"><div class="h">tour 12 · t+1.2s · validation</div><div class="val ok">validateur : ACCEPTÉ</div></div><div class="ev" data-icon="✅"><div class="h">tour 12 · t+1.2s · final</div><div class="val ok">fin de l'épisode : DIAGNOSIS_PROPOSED</div></div></div>
+<footer>Données SYNTHÉTIQUES · aucun outil n'a modifié la production (lecture seule) · trace JSON à côté de ce fichier.</footer>
+</main></body></html>

@@ -5,9 +5,11 @@ import { AGENTS, useAgentsHealth, useApi } from "../lib/api";
 
 export default function Agents() {
   const health = useAgentsHealth();
+  const c1 = useApi("A1", "/api/card");
   const c2 = useApi("A2", "/api/card");
   const c6 = useApi("A6", "/api/card");
-  const cards: Record<string, any> = { A2: c2.data, A6: c6.data };
+  const c7 = useApi("A7", "/api/card");
+  const cards: Record<string, any> = { A1: c1.data, A2: c2.data, A6: c6.data, A7: c7.data };
   return (
     <>
       <PageHeader title="Agents" sub="Architecture multi-agents AgentDeploy v2.0 : chaque BO est couvert par un agent spécialisé ; l'orchestrateur coordonne avec validation humaine si nécessaire." />
@@ -26,9 +28,16 @@ export default function Agents() {
               {c ? (
                 <div className="mt-4 space-y-2 text-[12px]">
                   <div className="flex flex-wrap gap-1"><Pill t="info" mono={false}>{c.version}</Pill><Pill t="neutral" mono={false}>{c.owner}</Pill></div>
-                  <div className="text-muted">{c.tools.length} outils · intentions : {c.intents.map((x: string) => <Chip key={x} className="mr-1">{x}</Chip>)}</div>
-                  <div className="text-muted">Cerveaux : {c.brains.brains.filter((b: any) => b.available).map((b: any) => b.kind).join(" · ")}</div>
-                  <div className="text-muted">Pair {c.peer.agent} : {c.peer.reachable ? <span className="text-ok">joignable</span> : c.peer.configured ? <span className="text-bad">injoignable</span> : "non configuré"}</div>
+                  <div className="text-muted">{c.tools?.length} outils · intentions : {c.intents?.map((x: string) => <Chip key={x} className="mr-1">{x}</Chip>)}</div>
+                  <div className="text-muted">Cerveaux : {c.brains?.brains?.filter((b: any) => b.available).map((b: any) => b.kind).join(" · ")}</div>
+                  {c.peer && (
+                    <div className="text-muted">Pair {c.peer.agent} : {c.peer.reachable ? <span className="text-ok">joignable</span> : c.peer.configured ? <span className="text-bad">injoignable</span> : "non configuré"}</div>
+                  )}
+                  {c.peers && (
+                    <div className="text-muted">Pairs : {Object.entries(c.peers).map(([pname, pinfo]: [string, any]) => (
+                      <span key={pname} className="mr-2 font-mono text-[11px]">{pname}: {pinfo.reachable ? <span className="text-ok">ok</span> : "off"}</span>
+                    ))}</div>
+                  )}
                 </div>
               ) : !a.live ? (
                 <p className="mt-4 text-[12px] text-muted">À brancher : exposer <span className="font-mono">GET /health</span> et <span className="font-mono">POST /request</span>, puis renseigner l'URL dans <Link className="text-accent" to="/settings">Paramètres</Link>.</p>

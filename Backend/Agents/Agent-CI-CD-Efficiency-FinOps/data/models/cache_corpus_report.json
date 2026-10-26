@@ -1,0 +1,34 @@
+{
+  "workflows_analyzed": 224,
+  "with_cache_related_issue": 44,
+  "with_cache_related_issue_pct": 19.6,
+  "with_cost_related_issue(concurrency/timeout)": 216,
+  "workflows_by_rule": {
+    "timeout_missing": 214,
+    "paths_filter_missing": 124,
+    "concurrency_missing": 110,
+    "python_cache_missing": 22,
+    "node_cache_missing": 10,
+    "java_cache_missing": 6,
+    "docker_cache_missing": 5,
+    "old_cache_action": 2,
+    "static_cache_key": 1
+  },
+  "timeout_hint_available_for": 224,
+  "patch_proposals": 217,
+  "auto_executable(=draft PR)": 192,
+  "mean_risk": 0.279,
+  "proposals_by_applied_fixes": {
+    "concurrency_missing+timeout_missing": 91,
+    "timeout_missing": 85,
+    "python_cache_missing+timeout_missing": 10,
+    "concurrency_missing+python_cache_missing+timeout_missing": 10,
+    "concurrency_missing+node_cache_missing+timeout_missing": 5,
+    "java_cache_missing+timeout_missing": 4,
+    "docker_cache_missing+timeout_missing": 2,
+    "old_cache_action+timeout_missing": 2,
+    "concurrency_missing": 2,
+    "node_cache_missing+timeout_missing": 2
+  },
+  "note": "workflows téléchargés = versions ACTUELLES (biais de survie) ; gain de temps non mesuré"
+}

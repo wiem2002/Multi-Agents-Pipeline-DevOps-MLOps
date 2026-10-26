@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-S02",
+  "message_type": "MemoryContext",
+  "input_id": "INC-099",
+  "status": "NO_RELEVANT_MEMORY",
+  "model": "tfidf-1-2gram (fallback hors-ligne) + chromadb 1.5.9 top-3, where validated=True, DIST_TAU=0.82",
+  "computed_at": "2026-10-22T21:41:44Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "query": "marketing dashboard colours look wrong on the CEO's tablet",
+    "closest_distance": 1.0,
+    "reason": "aucun incident validé assez proche"
+  }
+}
