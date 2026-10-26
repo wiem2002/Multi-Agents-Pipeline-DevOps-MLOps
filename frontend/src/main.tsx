@@ -18,6 +18,9 @@ import Cascade from "./pages/a6/Cascade";
 import History from "./pages/a6/History";
 import ServiceDetail from "./pages/a6/ServiceDetail";
 import Services from "./pages/a6/Services";
+import FinOpsModules from "./pages/a7/FinOpsModules";
+import Optimizer from "./pages/a7/Optimizer";
+import Proposals from "./pages/a7/Proposals";
 
 // Liaison automatique : la console apprend aupres de chaque agent l'adresse de l'autre (A6_URL / A2_URL de leur .env).
 discoverPeers();
@@ -41,6 +44,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/a2/incidents" element={<Incidents />} />
             <Route path="/a2/incidents/:id" element={<IncidentDetail />} />
             <Route path="/a2/review" element={<Review />} />
+            <Route path="/a7/optimizer" element={<Optimizer />} />
+            <Route path="/a7/proposals" element={<Proposals />} />
+            <Route path="/a7/finops" element={<FinOpsModules />} />
             <Route path="/traces" element={<Traces />} />
             <Route path="/traces/:agent/:slug" element={<TraceView />} />
             <Route path="/settings" element={<Settings />} />

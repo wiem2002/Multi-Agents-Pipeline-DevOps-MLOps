@@ -1,0 +1,115 @@
+{
+  "timestamp": "2026-10-21T10:49:19Z",
+  "total_test_cases": 6,
+  "metrics_summary": {
+    "mean_precision_at_3": 0.833,
+    "mean_recall": 0.833,
+    "mean_reciprocal_rank_MRR": 0.833,
+    "mean_faithfulness_score": 0.667,
+    "mean_retrieval_latency_ms": 3.6
+  },
+  "target_benchmarks": {
+    "precision_target": 0.85,
+    "recall_target": 0.8,
+    "mrr_target": 0.8,
+    "max_latency_ms": 50.0
+  },
+  "results": [
+    {
+      "query": "Comment réduire la taille d'une image Docker Python et optimiser le cache des dépendances ?",
+      "category": "docker",
+      "retrieved_ids": [
+        "doc_minimal_images",
+        "doc_layer_caching",
+        "doc_package_cleanup"
+      ],
+      "expected_ids": [
+        "doc_layer_caching",
+        "doc_minimal_images"
+      ],
+      "precision_at_3": 1.0,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "latency_ms": 4.09,
+      "faithfulness": 1.0
+    },
+    {
+      "query": "Comment mettre en cache les dépendances pip dans GitHub Actions ?",
+      "category": "cache",
+      "retrieved_ids": [
+        "gha_native_caching",
+        "gha_timeout_concurrency"
+      ],
+      "expected_ids": [
+        "gha_native_caching"
+      ],
+      "precision_at_3": 1.0,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "latency_ms": 3.6,
+      "faithfulness": 1.0
+    },
+    {
+      "query": "Quel runner choisir pour un job peu parallélisable selon la loi d'Amdahl ?",
+      "category": "finops",
+      "retrieved_ids": [
+        "finops_amdahl_runners",
+        "finops_spot_instances"
+      ],
+      "expected_ids": [
+        "finops_amdahl_runners"
+      ],
+      "precision_at_3": 1.0,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "latency_ms": 3.75,
+      "faithfulness": 0.75
+    },
+    {
+      "query": "Pourquoi différer un job de build nocturne permet-il de réduire le CO2 ?",
+      "category": "carbon",
+      "retrieved_ids": [
+        "green_ci_carbon_scheduling"
+      ],
+      "expected_ids": [
+        "green_ci_carbon_scheduling"
+      ],
+      "precision_at_3": 1.0,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "latency_ms": 3.98,
+      "faithfulness": 0.75
+    },
+    {
+      "query": "Comment exécuter uniquement les tests impactés par une Pull Request ?",
+      "category": "test_selection",
+      "retrieved_ids": [
+        "test_impact_analysis_tia"
+      ],
+      "expected_ids": [
+        "test_impact_analysis_tia"
+      ],
+      "precision_at_3": 1.0,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "latency_ms": 3.16,
+      "faithfulness": 0.5
+    },
+    {
+      "query": "Comment dimensionner automatiquement les machines de runners pour éviter le gaspillage de nuit ?",
+      "category": "autoscaler",
+      "retrieved_ids": [
+        "finops_amdahl_runners",
+        "finops_spot_instances"
+      ],
+      "expected_ids": [
+        "runner_demand_forecasting"
+      ],
+      "precision_at_3": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "latency_ms": 3.01,
+      "faithfulness": 0.0
+    }
+  ]
+}

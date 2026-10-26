@@ -1,0 +1,80 @@
+{
+  "github_only": {
+    "groups_evaluated": 94,
+    "groups_skipped_non_linux": 2,
+    "groups_with_proposal": 94,
+    "auto_executable": 8,
+    "cost_saving_pct_total": 19.905523379973676,
+    "time_change_pct_on_changed": 0.7777188912007293,
+    "mean_risk": 0.48986170212765967,
+    "recommended_runners": {
+      "linux_2_core_arm": 82,
+      "linux_1_core": 8,
+      "linux_4_core_arm": 4
+    }
+  },
+  "github_no_arm": {
+    "groups_evaluated": 94,
+    "groups_skipped_non_linux": 2,
+    "groups_with_proposal": 8,
+    "auto_executable": 8,
+    "cost_saving_pct_total": 4.618591222045687,
+    "time_change_pct_on_changed": 12.530505233518529,
+    "mean_risk": 0.161125,
+    "recommended_runners": {
+      "linux_1_core": 8
+    }
+  },
+  "azure_ondemand_u0.2": {
+    "groups_evaluated": 94,
+    "groups_skipped_non_linux": 2,
+    "groups_with_proposal": 94,
+    "auto_executable": 8,
+    "cost_saving_pct_total": 20.271664132483668,
+    "time_change_pct_on_changed": 0.7777188912007293,
+    "mean_risk": 0.48986170212765967,
+    "recommended_runners": {
+      "linux_2_core_arm": 65,
+      "azure_f2s_v2": 17,
+      "linux_1_core": 8,
+      "linux_4_core_arm": 4
+    }
+  },
+  "azure_ondemand_u0.5": {
+    "groups_evaluated": 94,
+    "groups_skipped_non_linux": 2,
+    "groups_with_proposal": 94,
+    "auto_executable": 4,
+    "cost_saving_pct_total": 49.61570958073034,
+    "time_change_pct_on_changed": 0.5411532672241259,
+    "mean_risk": 0.5047553191489362,
+    "recommended_runners": {
+      "azure_f2s_v2": 90,
+      "linux_1_core": 4
+    }
+  },
+  "azure_ondemand_u0.8": {
+    "groups_evaluated": 94,
+    "groups_skipped_non_linux": 2,
+    "groups_with_proposal": 94,
+    "auto_executable": 0,
+    "cost_saving_pct_total": 68.0237845323958,
+    "time_change_pct_on_changed": 0.0,
+    "mean_risk": 0.5207127659574469,
+    "recommended_runners": {
+      "azure_f2s_v2": 94
+    }
+  },
+  "azure_spot_u0.5": {
+    "groups_evaluated": 94,
+    "groups_skipped_non_linux": 2,
+    "groups_with_proposal": 94,
+    "auto_executable": 0,
+    "cost_saving_pct_total": 90.54506163344705,
+    "time_change_pct_on_changed": 0.0,
+    "mean_risk": 0.5207127659574469,
+    "recommended_runners": {
+      "azure_f2s_v2_spot": 94
+    }
+  }
+}

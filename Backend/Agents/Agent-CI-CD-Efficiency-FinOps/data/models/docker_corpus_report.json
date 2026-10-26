@@ -1,0 +1,27 @@
+{
+  "dockerfiles_analyzed": 246,
+  "with_any_finding": 143,
+  "dockerfiles_by_rule": {
+    "apt_recommends": 58,
+    "apt_no_cleanup": 57,
+    "pip_cache_dir": 46,
+    "multistage_possible": 36,
+    "base_untagged_or_latest": 36,
+    "base_not_slim": 16,
+    "copy_before_deps": 7
+  },
+  "patch_proposals": 96,
+  "auto_executable(=draft PR)": 80,
+  "mean_risk": 0.247,
+  "proposals_by_applied_fixes": {
+    "apt_no_cleanup+apt_recommends": 24,
+    "pip_cache_dir": 15,
+    "apt_no_cleanup+apt_recommends+pip_cache_dir": 12,
+    "apt_recommends": 11,
+    "base_not_slim": 8,
+    "apt_no_cleanup": 6,
+    "apt_no_cleanup+pip_cache_dir": 6,
+    "base_not_slim+pip_cache_dir": 3
+  },
+  "note": "Dockerfiles racine ACTUELS (biais de survie) ; tailles/temps non mesurés ici"
+}

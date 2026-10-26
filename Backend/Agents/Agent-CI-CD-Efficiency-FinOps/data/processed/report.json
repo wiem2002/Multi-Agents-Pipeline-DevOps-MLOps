@@ -1,0 +1,22 @@
+{
+  "input": 150000,
+  "after_dedup": 150000,
+  "after_basic_filters": 146063,
+  "capped": 732,
+  "rejected_by_pydantic": 0,
+  "output": 146063,
+  "train": 102244,
+  "val": 21909,
+  "test": 21910,
+  "by_source": {
+    "ghalogs": 146063
+  },
+  "by_job_type": {
+    "other": 86321,
+    "deploy": 23135,
+    "test": 15541,
+    "build": 12437,
+    "lint": 4586,
+    "docker": 4043
+  }
+}

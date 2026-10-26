@@ -12,7 +12,7 @@ export const AGENTS: { id: AgentId; name: string; role: string; port?: number; c
   { id: "A4", name: "Action Planning & Risk", role: "Plan d'action · scoring · rollback plan", color: "#ea580c" },
   { id: "A5", name: "Execution & Recovery", role: "Canary · rollback · vérification", color: "#2563eb" },
   { id: "A6", name: "Reliability & Drift", role: "Drift · prédiction · SLO · résilience", port: 8600, color: "#16a34a", live: true },
-  { id: "A7", name: "CI/CD Efficiency & FinOps", role: "Performance · coût · optimisation", color: "#f97316" },
+  { id: "A7", name: "CI/CD Efficiency & FinOps", role: "Performance · coût · optimisation", port: 8602, color: "#f97316", live: true },
 ];
 
 const KEY = "agentdeploy.urls";
@@ -58,11 +58,15 @@ export function urlSource(id: AgentId): "paramètres" | "découverte" | "défaut
 
 export async function discoverPeers() {
   let changed = false;
-  for (const [me, peer] of [["A6", "A2"], ["A2", "A6"]] as [AgentId, AgentId][]) {
+  const pairs: [AgentId, AgentId][] = [
+    ["A6", "A2"], ["A2", "A6"], ["A2", "A7"], ["A6", "A7"], ["A7", "A2"], ["A7", "A6"]
+  ];
+  for (const [me, peer] of pairs) {
     if (readSaved()[peer] !== undefined) continue;
     try {
       const l = await api<any>(me, "/api/link", { timeout: 3000 });
-      const url = l?.peer?.reachable && l.peer.url ? normalize(l.peer.url) : null;
+      const peerInfo = l?.peers?.[peer] || (l?.peer?.agent === peer ? l.peer : null) || (l?.peer_a7?.agent === peer ? l.peer_a7 : null);
+      const url = peerInfo?.reachable && peerInfo.url ? normalize(peerInfo.url) : null;
       if (url && url !== agentUrl(peer)) {
         try { await fetch(url + "/health", { signal: AbortSignal.timeout(2500) }); } catch { continue; }   // joignable depuis CE navigateur ?
         discovered[peer] = url;

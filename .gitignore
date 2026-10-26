@@ -5,3 +5,8 @@ frontend/node_modules/
 frontend/dist/
 LISEZ-MOI.md
 INTEGRATION_A2_A6.md
+Backend/Agents/Agent-CI-CD-Efficiency-FinOps/data/raw/
+.venv/
+Backend/Agents/.venv/
+__pycache__/
+*.pyd
