@@ -17,6 +17,15 @@ dependencies = [
 dev = [
     "pytest==8.4.2",
     "pytest-cov==7.1.0",
+    # Tests du service HTTP et du client Policy HTTP (D-043)
+    "fastapi==0.162.0",
+    "httpx==0.28.1",
+]
+# Service HTTP de l'intégration AgentDeploy (D-043) : api_a5.py
+api = [
+    "fastapi==0.162.0",
+    "uvicorn==0.54.0",
+    "httpx==0.28.1",
 ]
 
 [tool.setuptools.packages.find]

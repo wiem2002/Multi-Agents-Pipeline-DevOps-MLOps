@@ -20,6 +20,7 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 | # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
 |---|---|---|---|---|
+| 16 | 2026-10-28 | I1 — Intégration AgentDeploy (D-043) | branche `integration-a5` ; service HTTP A5 + Policy signé + orchestrateur LangGraph ; 2 revues (5 HIGH corrigés) ; boucle exécutée en HTTP réel avec le vrai A2, infra simulée | A5 2550/2550 ; orchestrateur 144/144 |
 | 15 | 2026-10-23 | Préparation de la présentation (schéma + README) | `docs/pipeline.svg` + `docs/pipeline.png` ; README à jour (LLM, mémoire, actions, outils, techniques, D3) ; aucun code modifié | 2472/2472 |
 | 14 | 2026-10-19 | Notes à jour + point ouvert de D-040 (D-041, D-042) | rapport rédigé sans LoRA + verrou interne ; evals/checklist à jour ; décisions acceptées par l'utilisateur ; 2 revues (0 HIGH, 1 MEDIUM corrigé) | 2472/2472 (+2 tests réels) |
 | 13 | 2026-10-16 | 8 — Démo D3 du LLM conseiller (D-040) | 6 scénarios simulés + `--real` (2 cas, Qwen3 + LoRA) ; 2 revues (2 HIGH corrigés) ; adaptateur hors ligne + en-tête safetensors | 2467/2467 (+2 tests réels) |
@@ -36,6 +37,24 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 | 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
 | 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
 | 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 16 — Phase I1 : intégration dans AgentDeploy et orchestration LangGraph (2026-10-28)
+
+- **Demande :** « push sur github mon travail et nomme la branche Agent 5 » ; puis « integre mon travail (ma branche ) a la branche integration et orchestration avec langraph juste de cette partie » ; « j'espere que tu vas rellement brancher mon agent au reste du projet et ne pas continuer avec les données simulées ».
+- **Choix de l'utilisateur :** cible Kubernetes local Docker (I2), nœud A4 provisoire, branche `integration-a5`, dépendances (langgraph, fastapi, uvicorn, httpx) et réseau localhost acceptés ; installation de Python 3.13 acceptée (B-004).
+- **Git :** `master` poussé en `origin/Agent-5` (espace interdit dans un nom de branche) ; worktree `D:\A5\integration` (exclu via `.git/info/exclude`) sur `integration-a5` créée depuis `origin/integration-a1`, suivi amont retiré ; `git subtree add` → commit `764d961` (A5 et son historique sous `Backend/Agents/Agent-A5-Execution-Recovery/`).
+- **Code ajouté :** `src/a5/http_policy.py`, `src/a5/policy_signing.py`, `src/a5/service.py`, `api_a5.py`, `lancer_a5.ps1` ; `Backend/Orchestrator-LangGraph/` (`orchestrator/{planner,policy,clients,graph,app}.py`, `api_orchestrator.py`, `lancer_orchestrateur.ps1`, tests). Aucun fichier d'un autre agent modifié.
+- **Revues :** `ecc:python-reviewer` et `ecc:security-reviewer` : 0 CRITICAL ; HIGH (canal Policy non authentifié, CSRF/DNS rebinding sur la décision HITL, verrou global, autorisation liée à l'incident au lieu du flux) tous corrigés, + MEDIUM listés dans [[decisions]] D-043.
+- **Tests (sorties réelles, après corrections) :**
+```
+A5 :            2550 passed, 2 deselected in 51.72s — Total coverage: 97.96%
+Orchestrateur : 144 passed in 12.34s — Total coverage: 98.32%
+```
+- **Exécution réelle (HTTP localhost ; vrai A2 sous Python 3.13, A5 port 8604, orchestrateur port 8605) :** sans jeton → `HTTP 401` ; `INC-102` / `INC-086` → `UNKNOWN_SERVICE` ; `INC-101` (prod) → `TARGET_UNAVAILABLE` ; `INC-042` → `AWAITING_HUMAN` (0 exécution A5 avant décision), puis approbation `rachid` → `AUTH-22770FF38354CCCEB5242DE251644273`, A5 `HUMAN_REVIEW / INCONCLUSIVE`, rev18 → rev17, audit `DELIVERED`, preuves `MUT-1, RB-ACT-flow-INC-042-091b9063-1, VERIF-PENDING-S05` ; 2ᵉ flux `INC-042` → proposition rev17 → rev16 (limite, voir D-043) → rejet → `REJECTED`.
+- **Statut honnête :** liaisons HTTP, HITL et Policy **EXÉCUTÉS** ; mutation **SIMULÉE** (MockInfrastructureAdapter) ; aucune télémétrie réelle (jamais `RECOVERED`) ; les incidents de A2 viennent de ses fixtures de démonstration.
+- **Rien commité depuis `764d961`** ; commit et push en attente de l'accord de l'utilisateur.
 
 ---
 

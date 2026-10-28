@@ -481,6 +481,31 @@ otes` dans Obsidian.
 
 ---
 
+## D-043 — Intégration AgentDeploy : service HTTP A5, Policy/HITL réel et orchestrateur LangGraph (phase I1)
+- **Statut :** Proposée · **Date :** 2026-10-28 · **Origine :** Utilisateur (« integre mon travail … a la branche integration et orchestration avec langraph juste de cette partie » ; « brancher mon agent au reste du projet et ne pas continuer avec les données simulées ») ; choix utilisateur : Kubernetes local Docker (I2), nœud A4 provisoire, branche `integration-a5`, dépendances + réseau localhost acceptés
+- **Contexte :** le dépôt d'équipe (`integration-a1`) relie A1, A2, A6, A7 en HTTP (`POST /request` + `intent`) ; l'« orchestrateur » y est une suite d'appels figée dans `api_a7.py` ; A3, A4 et Policy n'existent pas ; l'étape « A5 » n'y est qu'une étiquette.
+- **Décision :**
+  1. branche `integration-a5` créée depuis `origin/integration-a1` ; A5 importé avec son historique (`git subtree`) dans `Backend/Agents/Agent-A5-Execution-Recovery/` ;
+  2. **service HTTP A5** (`a5.service`, `api_a5.py`, port 8604) au contrat de l'équipe : `execute` · `preview` · `target_state` ; chaque réponse porte `infra_mode` (`SIMULATED` en I1) ; aucune règle ajoutée (l'`Executor` reste seul juge) ;
+  3. **Policy réel en HTTP** (`a5.http_policy.HttpPolicyService`) : A5 demande `VALID` pour `approval_ref` **et** l'empreinte exacte du payload ; toute réponse douteuse (réseau, ≠ 200, redirection, non JSON, > 64 Kio, valeur inconnue) = Policy injoignable → refus sans mutation ;
+  4. **orchestrateur LangGraph** (`Backend/Orchestrator-LangGraph`, port 8605) : `diagnose` (vrai A2) → `read_target` (vrai A5) → `plan` (A4 **provisoire**, déterministe) → `hitl` (`interrupt`) → `authorize` (Policy émet l'`ApprovedAction`) → `execute` (vrai A5) ; checkpoints SQLite (une décision en attente survit au redémarrage) ;
+  5. **A4 provisoire** : rollback vers la révision précédente (digest épinglé) seulement si la 1ʳᵉ hypothèse A2 est `CODE_REGRESSION` ou `DEPENDENCY_CONFLICT` avec `support_share ≥ 0,5` ; sinon `NO_PLAN` (escalade humaine) ; **aucun calcul de risque** (affiché « non calculé ») ;
+  6. exception à `CLAUDE.md` §2.4 limitée à l'intégration : appels HTTP **localhost** entre agents ; les tests restent sans réseau (MockTransport, TestClient).
+- **Pourquoi :** respecter la frontière de A5 (il n'approuve rien, ne choisit pas le plan) tout en le branchant réellement ; lier l'autorisation au payload empêche qu'une action modifiée après le clic humain soit exécutée.
+- **Alternatives écartées :** modifier `api_a7.py` (code d'une autre personne, pas de LangGraph) ; fusionner directement dans `integration-a1` (branche partagée) ; faire choisir le plan par un LLM (contraire à D-039).
+- **Conséquences / limites (I1) :** infrastructure **SIMULÉE** (mock amorcé avec `prediction-api` rev16→rev18, remis à zéro au redémarrage) ; sans télémétrie réelle, A5 répond `HUMAN_REVIEW / INCONCLUSIVE`, jamais `RECOVERED` ; les incidents de A2 sont eux-mêmes synthétiques (`simulated: true`, « Données de démonstration synthétiques ») — la provenance est affichée dans chaque flux ; la décision HITL n'est pas authentifiée (écoute 127.0.0.1 seulement) ; aucun droit d'arrêt B05 émis (`verify_stop` → `UNKNOWN_REF`).
+- **Durcissement après revues `ecc:python-reviewer` + `ecc:security-reviewer` (0 CRITICAL, 5 HIGH distincts, tous corrigés) :**
+  1. réponses Policy **signées** HMAC-SHA256 (`a5.policy_signing`, secret partagé `AGENTDEPLOY_POLICY_SECRET` ≥ 32 caractères, nonce par requête) : un processus qui écoute sur le port Policy sans le secret ne peut rien faire exécuter ; A5 et l'orchestrateur refusent de démarrer sans secret ;
+  2. jeton opérateur `ORCH_OPERATOR_TOKEN` exigé (en-tête `X-AgentDeploy-Token`) sur toutes les routes de flux et `/request` ; en-tête `Host` limité à la boucle locale (DNS rebinding) ; `--host` non local refusé par les deux lanceurs ;
+  3. verrou **par flux** (attente bornée → 409) au lieu d'un verrou global ; `/policy/*` en `async` (jamais privées de thread) ;
+  4. identifiant de proposition **propre au flux** : un rejet ou une autorisation expirée ne bloque plus l'incident ;
+  5. MEDIUM corrigés : `trust_env=False` ; corps limités pendant la lecture ; incident du rapport A2 et cible lue par A5 recoupés ; ex aequo de rang → `NoPlan` ; erreur interne A5 → `A5_UNCERTAIN` rejouable ; relance tracée ; messages d'erreur fixes ; `approval_ref` sur 128 bits ; SQLite WAL.
+- **Limite découverte à l'exécution réelle :** relancé après un rollback, le nœud A4 provisoire propose un **second** rollback (rev17 → rev16) car A2 voit toujours l'incident ouvert ; seul le rejet humain l'a arrêté. À corriger en I2 (refuser une nouvelle proposition si une action a déjà été exécutée pour l'incident) et à signaler pour le vrai A4.
+- **À réévaluer si :** le vrai A4 ou un vrai Policy d'équipe apparaît (remplacer le nœud `plan` / `PolicyStore` sans toucher A5) ; passage en I2 (adaptateur Kubernetes, `infra_mode: REAL`).
+- **Liens :** D-002, D-003, D-019, D-039 · [[architecture]] · [[evals]] EV-041..043 · [[blockers]] B-004 · [[journal]] session 16
+
+---
+
 ## Gabarit — nouvelle décision
 
 ```markdown

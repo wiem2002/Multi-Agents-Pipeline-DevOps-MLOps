@@ -19,7 +19,8 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[journal]]
 |---|---|---|---|---|
 | B-001 | `SessionStart:startup hook error` au lancement de Claude Code | 2 | Faible (non bloquant) | Ouvert |
 | B-002 | Pas de champ « Claude API Key » dans Smart Connections | 1 | Faible | Résolu (sans objet) |
-| B-003 | Hook ECC GateGuard (« Fact-Forcing Gate ») refuse la 1ʳᵉ commande / 1ʳᵉ écriture de chaque fichier | 69 refus (sessions 1-10) | Faible | Contourné |
+| B-003 | Hook ECC GateGuard (« Fact-Forcing Gate ») refuse la 1ʳᵉ commande / 1ʳᵉ écriture de chaque fichier | 69 refus (sessions 1-10) + 15 (session 16) | Faible | Contourné |
+| B-004 | Le vrai A2 ne démarre pas sous Python 3.11 (`SyntaxError: f-string: unmatched '('`) | 1 | Majeur | Résolu (Python 3.13) |
 
 **Gravité :** `Bloquant` (impossible d'avancer) · `Majeur` (ralentit nettement) · `Faible` (gêne, contournable).
 
@@ -57,6 +58,15 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[journal]]
 - **Prévention :** avant un lot de créations, faire un Glob de vérification et énoncer les faits pour **tous** les fichiers du lot en une fois. Désactivation possible (`ECC_GATEGUARD=off`, `GATEGUARD_EXEMPT_GLOBS`) **seulement** sur décision de l'utilisateur.
 - **Promu vers :** [[learnings]] L-001
 - **Liens :** [[journal]] Session 1
+
+---
+
+## B-004 — Le vrai A2 ne démarre pas sous Python 3.11
+- **Statut :** Résolu · **Gravité :** Majeur (bloquait l'exécution réelle de la boucle) · **Occurrences :** 1
+- **Symptôme :** `api_a2.py` → `a2/s02_incident_memory_rag.py`, ligne 126 : `SyntaxError: f-string: unmatched '('` (guillemets identiques imbriqués dans une f-string, valide seulement en Python ≥ 3.12). Un seul fichier de A2 concerné (vérifié avec `ast.parse` sur tous ses `.py`).
+- **Cause :** seul Python 3.11 était installé ; A2 est testé par son autrice sous Python 3.13 (README de l'équipe).
+- **Résolution :** Python 3.13.15 installé pour l'utilisateur (`winget`, accord de l'utilisateur, empreinte vérifiée par winget) ; venv de A2 en 3.13 dans `Backend/Agents/.venv` (ignoré par git). Le code de A2 n'a pas été modifié.
+- **Prévention :** tout poste qui lance la plateforme intégrée doit avoir Python ≥ 3.12 pour A2 ; A5 et l'orchestrateur restent en 3.11.
 
 ---
 

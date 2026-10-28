@@ -106,6 +106,10 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Statut `SIMUL�
 | EV-039 | C5 | D-039 | qualité du conseiller Qwen3-0.6B (100 cas synthétiques) | JSON valide, accord avec la politique prudente | base : 100 % / 42 % (toujours PAUSE) ; LoRA 1 (CPU) : 100 % / 43 % (effondré) ; **LoRA 2 (GPU, ratios dans le prompt) : 100 % / 97 %, 3 PAUSE manquées, 1,55 s** | ÉVALUÉ (synthétique) |
 | EV-040 | C8 | D-041 | rapport d'incident du vrai modèle (D3 `--real`, 2 cas) | texte fidèle aux faits du résultat | avec LoRA : « Prudence : OK » répété ; **LoRA désactivée pour le rapport** : statut, motif, verdict, révisions et preuves repris sans écart sur les 2 cas | ÉVALUÉ (2 cas, pas une mesure) |
 
+| EV-041 | C1 | D-043 | Policy HTTP : réponse non signée, mal signée, rejouée (autre nonce), décision réécrite, autre secret, > 64 Kio en flux, redirection, panne | `PolicyUnavailableError` → `DENIED` | 0 mutation ; imposteur sur le port Policy sans le secret → `DENIED` | SIMULÉ (tests, transport factice) |
+| EV-042 | C1 | D-043 | boucle orchestrée : aucune action sans clic humain ; rejet ; décision illisible ; payload modifié après approbation | `AWAITING_HUMAN` puis `DONE` / `REJECTED` / `REVOKED` | 0 mutation avant décision ; 1 seule après approbation, même en relance | SIMULÉ (tests) + **EXÉCUTÉ** en HTTP réel (localhost) avec infra simulée |
+| EV-043 | C3 | D-043 | jeton opérateur absent/faux, en-tête `Host` étranger (DNS rebinding) | 401 / 400 | aucune route de flux atteinte | SIMULÉ (tests) + **EXÉCUTÉ** (401 sans jeton, service réel) |
+
 *Cas adversariaux à ajouter ensuite :* approbation qui expire **pendant** la reprise (B08) ; payload mutant entre vérification et exécution (TOCTOU) ; secret dans un paramètre de playbook ; horloge qui recule.
 
 ## 4. Méthode
@@ -123,6 +127,7 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Statut `SIMUL�
 
 | Date | Commit | Suite | Passés / Total | Échecs notables | Notes |
 |---|---|---|---|---|---|
+| 2026-10-28 | — (non commité, branche `integration-a5` sur `764d961`) | Intégration I1 (D-043) après 2 revues | A5 : 2550 / 2550 (couverture 97,96 %) ; orchestrateur : 144 / 144 (couverture 98,32 %) | aucun | **Exécution réelle en HTTP localhost** : vrai A2 (Python 3.13) → orchestrateur LangGraph → HITL → Policy signé → A5 ; `INC-042` : `HUMAN_REVIEW / INCONCLUSIVE`, rev18 → rev17, audit `DELIVERED` — **mutation SIMULÉE** (mock), aucune télémétrie réelle ; incidents A2 issus de ses fixtures de démonstration |
 | 2026-10-19 | — (non commité, sur `4842128`) | Point ouvert de D-040 : rapport sans LoRA + verrou interne (revues) | 2472 / 2472 (couverture 97,85 %) ; `-m llm` : 2 / 2 | aucun | D3 simulée 6/6 **sur mocks** ; `--real` : 2 cas, conseil = étiquette prudente, invariant respecté, rapports fidèles aux faits (EV-040) — **ÉVALUÉ sur 2 cas, pas une mesure** |
 | 2026-10-16 | — (non commité, sur `b28d476`) | Phase 8 : démo D3 + correctifs des revues | 2467 / 2467 (couverture 97,69 %) ; `-m llm` : 2 / 2 | aucun | D3 simulée 6/6 **sur mocks** ; `--real` : 2 cas sur Qwen3-0.6B + LoRA, conseil = étiquette prudente sur les 2, invariant respecté — **ÉVALUÉ sur 2 cas, pas une mesure** ; rapports LoRA pauvres |
 | 2026-10-16 | — (non commité, sur `5a6d149`) | Phase 7 : correctifs de la revue de code (LLM gardé, preuve unique, `explain` borné) | 2434 / 2434 (couverture 97,25 %) | aucun | **sur mocks** (faux LLM et advisor bloquant de test) ; aucune mesure du vrai modèle dans cette exécution |
