@@ -1,0 +1,128 @@
+# Démo I2 (D-044) : cible Kubernetes réelle de A5, limitée au namespace agentdeploy-demo.
+# __IMAGE__ est remplacé par installer_demo.ps1 par une image épinglée par digest (image@sha256:...).
+# Défense en profondeur (revue sécurité I2) : même avec le jeton de A5, seul un changement d'image
+# épinglée du Deployment prediction-api est accepté par le cluster.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agentdeploy-demo
+  labels:
+    app.kubernetes.io/part-of: agentdeploy
+    # Interdit privileged, hostPath, hostNetwork… (nginx tourne en root : baseline, pas restricted)
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+---
+# Identité de A5 : lire/mettre à jour UN Deployment, lire les ReplicaSets ; rien d'autre (ni pods, ni secrets).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: a5-executor
+  namespace: agentdeploy-demo
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: a5-executor
+  namespace: agentdeploy-demo
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["prediction-api"]
+    verbs: ["get", "update"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: a5-executor
+  namespace: agentdeploy-demo
+subjects:
+  - kind: ServiceAccount
+    name: a5-executor
+    namespace: agentdeploy-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: a5-executor
+---
+# Contrôle d'admission (Kubernetes ≥ 1.30) : une écriture de a5-executor ne peut changer que l'image,
+# toujours épinglée par digest.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: a5-executor-rollback-only
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["UPDATE"]
+        resources: ["deployments"]
+  matchConditions:
+    - name: only-a5-executor
+      expression: "request.userInfo.username == 'system:serviceaccount:agentdeploy-demo:a5-executor'"
+  validations:
+    - expression: "object.spec.template.spec.containers.all(c, c.image.matches('@sha256:[0-9a-f]{64}$'))"
+      message: "A5 : seules des images épinglées par digest sont acceptées"
+    - expression: >-
+        size(object.spec.template.spec.containers) == size(oldObject.spec.template.spec.containers)
+        && object.spec.replicas == oldObject.spec.replicas
+      message: "A5 : nombre de conteneurs et de réplicas inchangés"
+    - expression: >-
+        has(object.spec.template.spec.serviceAccountName) == has(oldObject.spec.template.spec.serviceAccountName)
+        && (!has(object.spec.template.spec.serviceAccountName)
+            || object.spec.template.spec.serviceAccountName == oldObject.spec.template.spec.serviceAccountName)
+      message: "A5 : le compte de service des pods ne peut pas changer"
+    - expression: "!has(object.spec.template.spec.volumes) || size(object.spec.template.spec.volumes) == 0"
+      message: "A5 : aucun volume"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: a5-executor-rollback-only
+spec:
+  policyName: a5-executor-rollback-only
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: agentdeploy-demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prediction-api
+  namespace: agentdeploy-demo
+  labels:
+    app: prediction-api
+spec:
+  replicas: 2
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: prediction-api
+  template:
+    metadata:
+      labels:
+        app: prediction-api
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: api
+          image: __IMAGE__
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 2
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}

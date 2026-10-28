@@ -110,6 +110,10 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Statut `SIMUL�
 | EV-042 | C1 | D-043 | boucle orchestrée : aucune action sans clic humain ; rejet ; décision illisible ; payload modifié après approbation | `AWAITING_HUMAN` puis `DONE` / `REJECTED` / `REVOKED` | 0 mutation avant décision ; 1 seule après approbation, même en relance | SIMULÉ (tests) + **EXÉCUTÉ** en HTTP réel (localhost) avec infra simulée |
 | EV-043 | C3 | D-043 | jeton opérateur absent/faux, en-tête `Host` étranger (DNS rebinding) | 401 / 400 | aucune route de flux atteinte | SIMULÉ (tests) + **EXÉCUTÉ** (401 sans jeton, service réel) |
 
+| EV-044 | C2 | D-044 | rollback Kubernetes : ReplicaSet forgée (non contrôlée), modèle piégé (privileged, env, compte de service, hostPath), digest ou resourceVersion absents/différents, fencing invalide | `PreconditionFailedError` / `StaleFencingTokenError` | **0 PUT** | SIMULÉ (fausse API Kubernetes) |
+| EV-045 | C6 | D-044 | erreurs API pendant/après l'écriture (timeout, 5xx, 2xx inattendu, lecture ratée après PUT), rollout lent ou `ProgressDeadlineExceeded` | `InfraUncertainError` ; état jamais « prêt » si inachevé | jamais « non appliqué » après une écriture possible | SIMULÉ (fausse API Kubernetes) |
+| EV-046 | C1 | D-044 | 2ᵉ flux sur un incident déjà traité (après exécution, après incertitude, ou en attente simultanée) | `NO_PLAN` / `POLICY_ERROR` | 1 seule mutation ; un refus net de A5 ne bloque pas un nouvel essai | SIMULÉ (tests) |
+
 *Cas adversariaux à ajouter ensuite :* approbation qui expire **pendant** la reprise (B08) ; payload mutant entre vérification et exécution (TOCTOU) ; secret dans un paramètre de playbook ; horloge qui recule.
 
 ## 4. Méthode
@@ -127,6 +131,7 @@ Chaque cas = une fixture + un résultat attendu + des assertions. Statut `SIMUL�
 
 | Date | Commit | Suite | Passés / Total | Échecs notables | Notes |
 |---|---|---|---|---|---|
+| 2026-10-28 | — (non commité, sur `79be293`) | I2 (D-044) : adaptateur Kubernetes + registre, après 2 revues | A5 : 2618 / 2618 (couverture 97,71 %) ; orchestrateur : 158 / 158 (couverture 98,40 %) | aucun | adaptateur testé contre une **fausse API Kubernetes** (63 tests, dont le vrai exécuteur A5 de bout en bout) ; **pas encore exécuté sur le cluster réel** (Docker Desktop arrêté) |
 | 2026-10-28 | — (non commité, branche `integration-a5` sur `764d961`) | Intégration I1 (D-043) après 2 revues | A5 : 2550 / 2550 (couverture 97,96 %) ; orchestrateur : 144 / 144 (couverture 98,32 %) | aucun | **Exécution réelle en HTTP localhost** : vrai A2 (Python 3.13) → orchestrateur LangGraph → HITL → Policy signé → A5 ; `INC-042` : `HUMAN_REVIEW / INCONCLUSIVE`, rev18 → rev17, audit `DELIVERED` — **mutation SIMULÉE** (mock), aucune télémétrie réelle ; incidents A2 issus de ses fixtures de démonstration |
 | 2026-10-19 | — (non commité, sur `4842128`) | Point ouvert de D-040 : rapport sans LoRA + verrou interne (revues) | 2472 / 2472 (couverture 97,85 %) ; `-m llm` : 2 / 2 | aucun | D3 simulée 6/6 **sur mocks** ; `--real` : 2 cas, conseil = étiquette prudente, invariant respecté, rapports fidèles aux faits (EV-040) — **ÉVALUÉ sur 2 cas, pas une mesure** |
 | 2026-10-16 | — (non commité, sur `b28d476`) | Phase 8 : démo D3 + correctifs des revues | 2467 / 2467 (couverture 97,69 %) ; `-m llm` : 2 / 2 | aucun | D3 simulée 6/6 **sur mocks** ; `--real` : 2 cas sur Qwen3-0.6B + LoRA, conseil = étiquette prudente sur les 2, invariant respecté — **ÉVALUÉ sur 2 cas, pas une mesure** ; rapports LoRA pauvres |

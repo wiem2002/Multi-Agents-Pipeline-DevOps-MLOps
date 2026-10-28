@@ -55,6 +55,7 @@ _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
 _REVIEWER = re.compile(REVIEWER_PATTERN)
 _DNS = re.compile(r"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$")
 _MAX_ERR = 300
+_REFUSED = frozenset({"DENIED", "EXPIRED", "STALE_TARGET"})  # statuts A5 garantis sans mutation (D-002)
 _LOCK_WAIT_S = 5.0
 DEFAULT_CATALOG: dict[str, dict[str, str]] = {"prediction-api": {"namespace": "mlops", "deployment": "prediction-api"}}
 
@@ -147,7 +148,22 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver) -> CompiledStateG
             "events": ev("read_target", f"A5 : {target['deployment']} en {live.get('revision')} ({res.get('infra_mode')})"),
         }
 
+    def already_acted(state: FlowState) -> str | None:
+        """Raison d'escalade si un AUTRE flux a (peut-être) déjà modifié la cible pour cet incident."""
+        others = [r for r in deps.policy.executions_for(state["incident_id"]) if r["flow_id"] != state["flow_id"]]
+        if not others:
+            return None
+        last = others[-1]
+        what = (f"{last['before_rev']} → {last['after_rev']}" if last["before_rev"] and last["after_rev"]
+                else "effet incertain")
+        return (f"une action a déjà été appliquée pour cet incident (flux {last['flow_id']}, {last['outcome']}, "
+                f"{what}) : escalade humaine")
+
     def plan(state: FlowState) -> FlowState:
+        # Un incident déjà traité (ou peut-être traité) ne reçoit plus de plan automatique : A2 peut le voir
+        # encore ouvert après une remédiation, et revenir une révision de plus serait une erreur (I1, D-043).
+        if (reason := already_acted(state)) is not None:
+            return {"status": "NO_PLAN", "no_plan_reason": reason, "events": ev("plan", reason)}
         res = propose(state["diagnosis"], state["live"], flow_id=state["flow_id"], incident_id=state["incident_id"],
                       expected_target=state["target"])
         if isinstance(res, NoPlan):
@@ -184,6 +200,9 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver) -> CompiledStateG
         return {"status": "REJECTED", "events": ev("reject", "aucune action : rejet humain enregistré par Policy")}
 
     def authorize(state: FlowState) -> FlowState:
+        # Revérifié juste avant d'autoriser : un autre flux du même incident a pu agir pendant l'attente humaine.
+        if (reason := already_acted(state)) is not None:
+            return {"status": "POLICY_ERROR", "error": _short(reason), "events": ev("authorize", reason)}
         try:
             action = deps.policy.approve(Proposal(**state["proposal"]), approver=state["decision"]["reviewer"])
         except (PermissionError, ValueError) as exc:
@@ -194,19 +213,31 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver) -> CompiledStateG
             "events": ev("authorize", f"Policy : {action['approval_ref']} jusqu'à {action['approval_expires_at']}"),
         }
 
+    def record(state: FlowState, outcome: str, before: object = None, after: object = None) -> None:
+        deps.policy.record_execution(
+            flow_id=state["flow_id"], incident_id=state["incident_id"], outcome=outcome,
+            before_rev=before if isinstance(before, str) else None, after_rev=after if isinstance(after, str) else None,
+        )
+
     def execute(state: FlowState) -> FlowState:
         try:
             res = deps.a5.ask("execute", state["approved_action"])
         except AgentUnavailableError as exc:
             # A5 a pu agir : relancer la même action est sûr (idempotence A5), jamais une autre.
+            record(state, "A5_UNCERTAIN")
             return {"status": "A5_UNCERTAIN", "error": _short(exc), "events": ev("execute", f"{exc} — relance possible")}
         if res.get("status") == "ERROR":  # erreur interne A5 : effet possible → incertain, rejouable
+            record(state, "A5_UNCERTAIN")
             return {"status": "A5_UNCERTAIN", "error": _short(res.get("error")),
                     "events": ev("execute", "A5 : erreur interne — relance possible")}
         if not isinstance(res.get("result"), dict):
             return {"status": "A5_ERROR", "error": _short(res.get("error")),
                     "events": ev("execute", f"A5 : {res.get('status')}")}
         result = res["result"]
+        # Tout résultat qui n'est pas un refus net (aucune mutation) est inscrit : révision changée, échec,
+        # escalade ou état inconnu peuvent tous avoir touché la cible.
+        if result.get("status") not in _REFUSED:
+            record(state, str(result.get("status")), result.get("before_revision"), result.get("after_revision"))
         return {
             "status": "DONE",
             "a5_status": _short(result.get("status")),

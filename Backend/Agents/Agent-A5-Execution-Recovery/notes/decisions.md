@@ -506,6 +506,20 @@ otes` dans Obsidian.
 
 ---
 
+## D-044 — Phase I2 : adaptateur Kubernetes réel (rollback seulement) et registre des actions par incident
+- **Statut :** Proposée · **Date :** 2026-10-28 · **Origine :** Utilisateur (« continue » après I1 ; cible « Kubernetes local Docker ») + revues `ecc:python-reviewer` / `ecc:security-reviewer` (0 CRITICAL ; 4 HIGH corrigés)
+- **Décision :**
+  1. `a5.adapters.kubernetes.KubernetesInfraAdapter` : API Kubernetes en HTTPS (`httpx`, CA du cluster, `trust_env=False`), jeton d'un ServiceAccount ; **aucun kubectl à l'exécution**. Seul `restore_revision` est pris en charge ; toute autre mutation → `InfraPermanentError` sans appel ;
+  2. révision A5 = `rs-<pod-template-hash>` (stable quand Kubernetes renumérote la ReplicaSet réadoptée) ; seules les ReplicaSets **contrôlées** par le Deployment comptent ; digest connu seulement si l'unique conteneur est `image@sha256:` ;
+  3. rollback = `PUT` du Deployment avec le modèle de la ReplicaSet cible ; refus avant écriture si : digest attendu absent ou différent, `resourceVersion` attendue absente ou différente, fencing périmé ou annotation invalide, **modèle cible différent du modèle courant autrement que par l'image** ;
+  4. erreurs : connexion impossible / 429 → non appliqué ; délai, 5xx, 2xx inattendu ou corps illisible pendant l'écriture → incertain ; **toute erreur de lecture après un PUT réussi → incertain** ; fin de rollout selon les critères de `kubectl rollout status` (sortie anticipée sur `ProgressDeadlineExceeded`), échéance sur l'horloge injectable ; un rollout inachevé n'est jamais présenté comme prêt ;
+  5. cluster de démo (`deploy/k8s/`) : Role limité à `get/update` sur le seul Deployment `prediction-api` + lecture des ReplicaSets ; Pod Security `baseline` ; `ValidatingAdmissionPolicy` qui n'accepte de `a5-executor` que des images épinglées, sans changement de conteneurs, réplicas, compte de service ni volumes ; jeton 1 h dans un dossier à ACL privée ;
+  6. orchestrateur : registre `executions` (Policy) — tout résultat A5 autre qu'un refus net (`DENIED`, `EXPIRED`, `STALE_TARGET`) ou incertain y est inscrit ; un autre flux du même incident n'a plus de plan automatique, et le registre est revérifié juste avant `authorize` (corrige la limite I1 du second rollback) ; catalogue service → cible configurable (`ORCH_CATALOG_FILE`).
+- **Limites :** démo seulement : digests nginx résolus au premier usage (pas de vérification de signature) ; la « mauvaise version » est nginx 1.28 déployée par l'installateur, et `INC-042` reste un incident des fixtures de A2 : le lien incident ↔ service est mis en scène ; sans télémétrie réelle (I3), A5 rend `HUMAN_REVIEW / INCONCLUSIVE`.
+- **Liens :** D-006, D-014, D-029, D-043 · [[evals]] EV-044..046 · [[journal]] session 16
+
+---
+
 ## Gabarit — nouvelle décision
 
 ```markdown

@@ -8,7 +8,9 @@ Variables d'environnement :
   ``X-AgentDeploy-Token`` pour démarrer, consulter, décider (HITL) ou relancer un flux ;
 - ``A2_URL`` (défaut ``http://127.0.0.1:8601``), ``A5_URL`` (défaut ``http://127.0.0.1:8604``) ;
 - ``ORCH_DATA_DIR`` (défaut ``data/runtime``) : checkpoints LangGraph, index des flux et décisions Policy
-  en SQLite — une décision HITL en attente survit au redémarrage.
+  en SQLite — une décision HITL en attente survit au redémarrage ;
+- ``ORCH_CATALOG_FILE`` (facultatif) : JSON ``{"service": {"namespace": "...", "deployment": "..."}}`` qui
+  relie un service diagnostiqué par A2 à sa cible ; défaut ``prediction-api`` → ``mlops/prediction-api``.
 
 Le service n'écoute que sur la boucle locale.
 """
@@ -16,8 +18,10 @@ Le service n'écoute que sur la boucle locale.
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -29,12 +33,29 @@ from a5.clock import SystemClock
 from a5.policy_signing import SECRET_ENV, load_secret
 from orchestrator.app import create_app
 from orchestrator.clients import AgentClient
-from orchestrator.graph import Deps, Orchestrator
+from orchestrator.graph import DEFAULT_CATALOG, Deps, Orchestrator
 from orchestrator.policy import PolicyStore
 
 ROOT = Path(__file__).resolve().parent
 TOKEN_ENV = "ORCH_OPERATOR_TOKEN"
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
+_DNS = re.compile(r"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$")
+
+
+def load_catalog(path: str | None) -> dict[str, dict[str, str]]:
+    """Catalogue service → cible ; toute entrée non DNS-1123 → ``ValueError`` (démarrage refusé)."""
+    if not path:
+        return dict(DEFAULT_CATALOG)
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or not raw:
+        raise ValueError("catalogue : objet non vide attendu")
+    catalog: dict[str, dict[str, str]] = {}
+    for service, entry in raw.items():
+        ok = isinstance(entry, dict) and set(entry) == {"namespace", "deployment"}
+        if not ok or not all(isinstance(v, str) and _DNS.fullmatch(v) for v in (service, *entry.values())):
+            raise ValueError(f"catalogue : entrée invalide pour {str(service)[:64]!r}")
+        catalog[service] = {"namespace": entry["namespace"], "deployment": entry["deployment"]}
+    return catalog
 
 
 def main() -> None:
@@ -50,7 +71,8 @@ def main() -> None:
         secret = load_secret(os.getenv(SECRET_ENV))
         if len(token) < 32:
             raise ValueError(f"{TOKEN_ENV} absent ou trop court (≥ 32 caractères requis)")
-    except ValueError as exc:
+        catalog = load_catalog(os.getenv("ORCH_CATALOG_FILE"))
+    except (ValueError, OSError) as exc:
         sys.exit(f"démarrage refusé : {exc}")
 
     data = Path(os.getenv("ORCH_DATA_DIR", ROOT / "data" / "runtime"))
@@ -63,6 +85,7 @@ def main() -> None:
         a5=AgentClient("A5", a5_url, timeout_s=150.0),  # > max_duration_s (120 s) d'une action
         policy=PolicyStore(data / "policy.db", clock),
         clock=clock,
+        catalog=catalog,
     )
     conn = sqlite3.connect(data / "checkpoints.db", check_same_thread=False)
     orch = Orchestrator(deps, SqliteSaver(conn), data / "flows.db")

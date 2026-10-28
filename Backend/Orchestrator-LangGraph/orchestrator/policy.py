@@ -48,6 +48,15 @@ CREATE TABLE IF NOT EXISTS decisions (
     decided_at      TEXT NOT NULL,
     expires_at      TEXT
 );
+CREATE TABLE IF NOT EXISTS executions (
+    flow_id      TEXT PRIMARY KEY,
+    incident_id  TEXT NOT NULL,
+    outcome      TEXT NOT NULL,
+    before_rev   TEXT,
+    after_rev    TEXT,
+    recorded_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS executions_by_incident ON executions (incident_id);
 """
 
 
@@ -178,6 +187,27 @@ class PolicyStore:
             rows = conn.execute(
                 "SELECT proposal_id, status, approval_ref, action_id, incident_id, approver, comment,"
                 " decided_at, expires_at FROM decisions ORDER BY decided_at DESC LIMIT 100"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    # ------------------------------------------------------------------ registre des actions appliquées
+    def record_execution(
+        self, *, flow_id: str, incident_id: str, outcome: str, before_rev: str | None, after_rev: str | None
+    ) -> None:
+        """Note qu'une action a (peut-être) modifié la cible pour cet incident ; idempotent par flux."""
+        with self._lock, closing(self._connect()) as conn, conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO executions (flow_id, incident_id, outcome, before_rev, after_rev, recorded_at)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (flow_id, incident_id, outcome[:64], before_rev, after_rev, _iso(self._clock.now())),
+            )
+
+    def executions_for(self, incident_id: str) -> list[dict[str, Any]]:
+        with closing(self._connect()) as conn:
+            rows = conn.execute(
+                "SELECT flow_id, outcome, before_rev, after_rev, recorded_at FROM executions"
+                " WHERE incident_id = ? ORDER BY recorded_at, rowid",
+                (incident_id,),
             ).fetchall()
         return [dict(r) for r in rows]
 

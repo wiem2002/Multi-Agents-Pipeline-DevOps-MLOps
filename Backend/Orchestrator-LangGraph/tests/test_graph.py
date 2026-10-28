@@ -130,6 +130,58 @@ def test_full_loop_waits_for_human_then_executes(world: World) -> None:
     assert [e["node"] for e in done["events"]] == ["diagnose", "read_target", "plan", "hitl", "authorize", "execute"]
 
 
+def test_no_second_automatic_plan_after_execution(world: World) -> None:
+    """Défaut observé en I1 : relancé après un rollback, le plan proposait de revenir une révision de plus."""
+    first = world.orch.start("INC-1")
+    world.orch.decide(first["thread_id"], approve=True, reviewer="sre")
+    again = world.orch.start("INC-1")
+    assert again["status"] == "NO_PLAN"
+    assert "déjà été appliquée" in again["no_plan_reason"]
+    assert "rev18 → rev17" in again["no_plan_reason"]
+    assert again["awaiting_human"] is False
+    assert world.infra.mutations == 1
+    (row,) = world.policy.executions_for("INC-1")
+    assert row["flow_id"] == first["thread_id"]
+
+
+def test_uncertain_execution_also_blocks_new_plans(world: World) -> None:
+    first = world.orch.start("INC-1")
+    world.a5.down_for = {"execute"}
+    world.orch.decide(first["thread_id"], approve=True, reviewer="sre")
+    world.a5.down_for = set()
+    assert world.orch.start("INC-1")["status"] == "NO_PLAN"  # relancer le même flux, pas en créer un autre
+
+
+def test_two_pending_flows_cannot_both_act(world: World) -> None:
+    """Revue I2 : deux flux en attente sur le même incident ; le second est bloqué juste avant d'autoriser."""
+    a = world.orch.start("INC-1")
+    b = world.orch.start("INC-1")
+    assert world.orch.decide(a["thread_id"], approve=True, reviewer="sre")["status"] == "DONE"
+    late = world.orch.decide(b["thread_id"], approve=True, reviewer="sre")
+    assert late["status"] == "POLICY_ERROR"
+    assert "déjà été appliquée" in late["error"]
+    assert world.infra.mutations == 1
+
+
+def test_clean_refusal_is_not_recorded(world: World) -> None:
+    flow = world.orch.start("INC-1")
+    world.a5_rt.executor._policy = type("Down", (), {  # noqa: SLF001 - Policy injoignable → DENIED
+        "verify": lambda self, a: (_ for _ in ()).throw(RuntimeError("down")),
+        "verify_stop": lambda self, r: (_ for _ in ()).throw(RuntimeError("down")),
+    })()
+    done = world.orch.decide(flow["thread_id"], approve=True, reviewer="sre")
+    assert done["a5_status"] == "DENIED"
+    assert world.policy.executions_for("INC-1") == []
+    assert world.orch.start("INC-1")["status"] == "AWAITING_HUMAN"  # un nouvel essai reste possible
+
+
+def test_rejected_flow_does_not_block_a_new_one(world: World) -> None:
+    first = world.orch.start("INC-1")
+    world.orch.decide(first["thread_id"], approve=False, reviewer="sre")
+    assert world.orch.start("INC-1")["status"] == "AWAITING_HUMAN"
+    assert world.policy.executions_for("INC-1") == []
+
+
 def test_reject_never_mutates(world: World) -> None:
     flow = world.orch.start("INC-1")
     done = world.orch.decide(flow["thread_id"], approve=False, reviewer="sre-bob", comment="non")

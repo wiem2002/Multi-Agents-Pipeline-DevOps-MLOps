@@ -55,6 +55,12 @@ Orchestrateur : 144 passed in 12.34s — Total coverage: 98.32%
 - **Exécution réelle (HTTP localhost ; vrai A2 sous Python 3.13, A5 port 8604, orchestrateur port 8605) :** sans jeton → `HTTP 401` ; `INC-102` / `INC-086` → `UNKNOWN_SERVICE` ; `INC-101` (prod) → `TARGET_UNAVAILABLE` ; `INC-042` → `AWAITING_HUMAN` (0 exécution A5 avant décision), puis approbation `rachid` → `AUTH-22770FF38354CCCEB5242DE251644273`, A5 `HUMAN_REVIEW / INCONCLUSIVE`, rev18 → rev17, audit `DELIVERED`, preuves `MUT-1, RB-ACT-flow-INC-042-091b9063-1, VERIF-PENDING-S05` ; 2ᵉ flux `INC-042` → proposition rev17 → rev16 (limite, voir D-043) → rejet → `REJECTED`.
 - **Statut honnête :** liaisons HTTP, HITL et Policy **EXÉCUTÉS** ; mutation **SIMULÉE** (MockInfrastructureAdapter) ; aucune télémétrie réelle (jamais `RECOVERED`) ; les incidents de A2 viennent de ses fixtures de démonstration.
 - **Rien commité depuis `764d961`** ; commit et push en attente de l'accord de l'utilisateur.
+- **Suite (même session) :** l'utilisateur répond « continue » → commit `79be293` poussé sur `origin/integration-a5`. Phase **I2** (D-044) : registre des actions par incident (corrige le 2ᵉ rollback observé), `a5.adapters.kubernetes`, `api_a5.py` (`A5_INFRA=kubernetes`), catalogue de l'orchestrateur, `deploy/k8s/demo.yaml` + `installer_demo.ps1` ; revues : sécurité (2 HIGH : RBAC trop large, ReplicaSet forgée) et Python (2 HIGH : lecture ratée après PUT classée « non appliqué », fin de rollout trop faible) — corrigés. Sorties réelles :
+```
+A5 :            2618 passed, 2 deselected in 52.52s — Total coverage: 97.71%
+Orchestrateur : 158 passed in 24.52s — Total coverage: 98.40%
+```
+- **Non fait :** exécution sur le cluster réel — Docker Desktop arrêté, aucun contexte `kubectl` (vérifié) ; l'utilisateur doit activer Kubernetes. I2 reste non commité.
 
 ---
 
