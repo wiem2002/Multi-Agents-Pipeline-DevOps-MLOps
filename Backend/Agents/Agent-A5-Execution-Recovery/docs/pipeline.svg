@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1110" viewBox="0 0 1600 1110" font-family="Segoe UI, system-ui, sans-serif">
+  <title>A5 — Execution &amp; Recovery : pipeline du prototype</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-llm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/>
+    </marker>
+    <style>
+      .title { font-size: 26px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 15px; fill: #475569; }
+      .step { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.5; }
+      .step-main { fill: #dbeafe; stroke: #1d4ed8; stroke-width: 2.5; }
+      .num { fill: #2563eb; }
+      .num-text { font-size: 15px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
+      .st { font-size: 17px; font-weight: 600; fill: #0f172a; }
+      .ss { font-size: 13.5px; fill: #334155; }
+      .ko { font-size: 13.5px; font-weight: 600; fill: #b91c1c; text-anchor: end; }
+      .warn { font-size: 13.5px; font-weight: 600; fill: #b45309; text-anchor: end; }
+      .io { fill: #1e293b; }
+      .io-t { font-size: 17px; font-weight: 700; fill: #ffffff; }
+      .io-s { font-size: 13.5px; fill: #cbd5e1; }
+      .mem { fill: #ecfdf5; stroke: #059669; stroke-width: 1.5; }
+      .mem-h { fill: #059669; }
+      .llm { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 1.5; }
+      .llm-h { fill: #7c3aed; }
+      .h-t { font-size: 16px; font-weight: 700; fill: #ffffff; }
+      .b { font-size: 15px; font-weight: 700; fill: #0f172a; }
+      .t { font-size: 13.5px; fill: #1e293b; }
+      .i { font-size: 13.5px; font-style: italic; fill: #475569; }
+      .flow { stroke: #334155; stroke-width: 1.6; fill: none; }
+      .llm-link { stroke: #7c3aed; stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+      .lg { font-size: 13px; fill: #334155; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1110" fill="#ffffff"/>
+
+  <!-- Titre -->
+  <text x="60" y="44" class="title">A5 — Execution &amp; Recovery : pipeline du prototype</text>
+  <text x="60" y="70" class="subtitle">De l'action approuvée au résultat prouvé : chemin déterministe (bleu), LLM conseiller borné (violet), mémoire et outils (vert)</text>
+
+  <!-- Légende -->
+  <g transform="translate(800,92)">
+    <rect x="0" y="0" width="740" height="58" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+    <rect x="16" y="14" width="18" height="12" rx="2" class="step"/><text x="42" y="25" class="lg">étape déterministe</text>
+    <rect x="186" y="14" width="18" height="12" rx="2" class="llm"/><text x="212" y="25" class="lg">LLM conseiller (jamais de mutation)</text>
+    <rect x="464" y="14" width="18" height="12" rx="2" class="mem"/><text x="490" y="25" class="lg">mémoire durable / outils</text>
+    <text x="16" y="46" class="lg"><tspan fill="#b91c1c" font-weight="600">✗ code</tspan> = refus fail closed, zéro mutation</text>
+    <line x1="290" y1="42" x2="340" y2="42" class="llm-link"/><text x="350" y="46" class="lg">appel gardé (GuardedAdvisor)</text>
+  </g>
+
+  <!-- Entrée -->
+  <rect x="60" y="92" width="660" height="58" rx="8" class="io"/>
+  <text x="80" y="116" class="io-t">ENTRÉE · ApprovedAction</text>
+  <text x="80" y="138" class="io-s">plan choisi par A4, autorisé par Policy / HITL — A5 n'approuve rien, ne choisit rien</text>
+  <line x1="390" y1="150" x2="390" y2="178" class="flow" marker-end="url(#arrow)"/>
+
+  <!-- Frontière fail closed (étapes 1 à 5) -->
+  <path d="M56,182 H48 V546 H56" stroke="#b91c1c" stroke-width="2" fill="none"/>
+  <text x="38" y="364" transform="rotate(-90 38 364)" text-anchor="middle" font-size="13" font-weight="600" fill="#b91c1c">fail closed : refus, 0 mutation</text>
+
+  <!-- Étapes -->
+  <g>
+    <rect x="60" y="180" width="660" height="64" rx="8" class="step"/>
+    <circle cx="88" cy="212" r="15" class="num"/><text x="88" y="217" class="num-text">1</text>
+    <text x="116" y="206" class="st">Validation du contrat</text>
+    <text x="116" y="228" class="ss">Pydantic v2 strict : ApprovedAction bien formée</text>
+    <text x="706" y="206" class="ko">✗ INVALID</text>
+  </g>
+  <line x1="390" y1="244" x2="390" y2="255" class="flow" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="60" y="256" width="660" height="64" rx="8" class="step"/>
+    <circle cx="88" cy="288" r="15" class="num"/><text x="88" y="293" class="num-text">2</text>
+    <text x="116" y="282" class="st">Lookup idempotence (S02)</text>
+    <text x="116" y="304" class="ss">lecture seule SQLite ; déjà COMPLETED → résultat stocké renvoyé, 0 mutation</text>
+  </g>
+  <line x1="390" y1="320" x2="390" y2="331" class="flow" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="60" y="332" width="660" height="64" rx="8" class="step"/>
+    <circle cx="88" cy="364" r="15" class="num"/><text x="88" y="369" class="num-text">3</text>
+    <text x="116" y="358" class="st">Porte d'autorisation (S01)</text>
+    <text x="116" y="380" class="ss">Policy : approbation, expiration, scope, cible ; Policy injoignable → refus</text>
+    <text x="706" y="358" class="ko">✗ DENIED · EXPIRED</text>
+  </g>
+  <line x1="390" y1="396" x2="390" y2="407" class="flow" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="60" y="408" width="660" height="64" rx="8" class="step"/>
+    <circle cx="88" cy="440" r="15" class="num"/><text x="88" y="445" class="num-text">4</text>
+    <text x="116" y="434" class="st">Préflight (S06)</text>
+    <text x="116" y="456" class="ss">scope, resourceVersion de la cible, verrou + fencing token</text>
+    <text x="706" y="434" class="ko">✗ STALE_TARGET · BUSY</text>
+  </g>
+  <line x1="390" y1="472" x2="390" y2="483" class="flow" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="60" y="484" width="660" height="64" rx="8" class="step"/>
+    <circle cx="88" cy="516" r="15" class="num"/><text x="88" y="521" class="num-text">5</text>
+    <text x="116" y="510" class="st">Réservation atomique de la clé (S02)</text>
+    <text x="116" y="532" class="ss">même clé d'idempotence, contenu différent → refus</text>
+    <text x="706" y="510" class="ko">✗ KEY_CONFLICT</text>
+  </g>
+  <line x1="390" y1="548" x2="390" y2="559" class="flow" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="60" y="560" width="660" height="64" rx="8" class="step-main"/>
+    <circle cx="88" cy="592" r="15" class="num"/><text x="88" y="597" class="num-text">6</text>
+    <text x="116" y="586" class="st">Playbook allowlisté (aucun shell libre)</text>
+    <text x="116" y="608" class="ss">rollback S04 · canary S03 · deploy S08 · saga S09 · B01/B04 ; retries S07 ; arrêt B05</text>
+    <text x="706" y="586" class="warn">effet incertain → B08</text>
+  </g>
+  <line x1="390" y1="624" x2="390" y2="635" class="flow" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="60" y="636" width="660" height="64" rx="8" class="step"/>
+    <circle cx="88" cy="668" r="15" class="num"/><text x="88" y="673" class="num-text">7</text>
+    <text x="116" y="662" class="st">Vérification du rétablissement (S05)</text>
+    <text x="116" y="684" class="ss">révision + digest + replicas + 3 fenêtres saines → RECOVERED / PARTIAL / FAILED…</text>
+  </g>
+  <line x1="390" y1="700" x2="390" y2="711" class="flow" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="60" y="712" width="660" height="64" rx="8" class="step"/>
+    <circle cx="88" cy="744" r="15" class="num"/><text x="88" y="749" class="num-text">8</text>
+    <text x="116" y="738" class="st">Compensation (S09)</text>
+    <text x="116" y="760" class="ss">seulement si préautorisée dans l'ApprovedAction, sinon ESCALATED (humain)</text>
+  </g>
+  <line x1="390" y1="776" x2="390" y2="787" class="flow" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="60" y="788" width="660" height="64" rx="8" class="step"/>
+    <circle cx="88" cy="820" r="15" class="num"/><text x="88" y="825" class="num-text">9</text>
+    <text x="116" y="814" class="st">Reçu + événement d'audit (S10)</text>
+    <text x="116" y="836" class="ss">ActionReceipt → outbox ; audit indisponible → AUDIT_PENDING</text>
+  </g>
+  <line x1="390" y1="852" x2="390" y2="863" class="flow" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="60" y="864" width="660" height="64" rx="8" class="step"/>
+    <circle cx="88" cy="896" r="15" class="num"/><text x="88" y="901" class="num-text">10</text>
+    <text x="116" y="890" class="st">Complétion de la clé + libération du verrou</text>
+    <text x="116" y="912" class="ss">toujours dans un finally ; un crash laisse un état lisible par la reprise</text>
+  </g>
+  <line x1="390" y1="928" x2="390" y2="943" class="flow" marker-end="url(#arrow)"/>
+
+  <!-- Sortie -->
+  <rect x="60" y="944" width="660" height="100" rx="8" class="io"/>
+  <text x="80" y="970" class="io-t">SORTIE · ActionResult + reçus</text>
+  <text x="80" y="994" class="io-s">statut, motif, verdict, révisions avant / après, preuves (MUT-*, CANARY-*, LLM-*)</text>
+  <text x="80" y="1018" class="io-s">explain(result) → IncidentReport : texte du LLM, ou gabarit déterministe</text>
+
+  <!-- Mémoire et outils -->
+  <rect x="800" y="180" width="740" height="330" rx="8" class="mem"/>
+  <path d="M808,180 H1532 A8,8 0 0 1 1540,188 V224 H800 V188 A8,8 0 0 1 808,180 z" class="mem-h"/>
+  <text x="820" y="208" class="h-t">Mémoire d'exécution &amp; outils</text>
+  <text x="820" y="252" class="b">Mémoire durable — SQLite (StateStore)</text>
+  <text x="832" y="276" class="t">• idempotence : clé → résultat stocké (étapes 2, 5, 10)</text>
+  <text x="832" y="298" class="t">• opérations, étapes, checkpoints de saga → reprise après crash (B08)</text>
+  <text x="832" y="320" class="t">• verrous + fencing token (étape 4) · demandes d'arrêt (B05) · coupe-circuit (B03)</text>
+  <text x="832" y="342" class="t">• outbox d'audit (étape 9) → faux BO05 : fichier JSONL append-only</text>
+  <text x="820" y="376" class="b">Outils simulés — aucun cluster, aucune clé, aucun réseau</text>
+  <text x="832" y="400" class="t">• FakePolicyService · MockInfrastructureAdapter (compteur de mutations, pannes injectées)</text>
+  <text x="832" y="422" class="t">• FakePrometheus (télémétrie) · adaptateur CI simulé (B01) · horloge injectable (Clock)</text>
+  <text x="832" y="444" class="t">• Hugging Face transformers + PEFT, modèle chargé hors ligne (local_files_only)</text>
+  <text x="820" y="482" class="i">Pas de mémoire conversationnelle ni vectorielle : choix volontaire, la décision reste déterministe.</text>
+
+  <!-- LLM conseiller -->
+  <rect x="800" y="540" width="740" height="504" rx="8" class="llm"/>
+  <path d="M808,540 H1532 A8,8 0 0 1 1540,548 V584 H800 V548 A8,8 0 0 1 808,540 z" class="llm-h"/>
+  <text x="820" y="568" class="h-t">LLM conseiller · Qwen3-0.6B local (Hugging Face, hors ligne)</text>
+
+  <text x="820" y="612" class="b">① Conseil canary — pendant l'étape 6, palier déjà jugé sain</text>
+  <text x="832" y="636" class="t">• prompt : consigne fixe + nombres seulement (métriques, seuils SLO, ratios précalculés)</text>
+  <text x="832" y="658" class="t">• sortie : JSON strict {"decision": CONTINUE | PAUSE, "rationale"}, validé par Pydantic</text>
+  <text x="832" y="680" class="t">• fine-tuning LoRA (PEFT) : accord 97 % sur 100 cas synthétiques (modèle de base : 42 %)</text>
+  <text x="832" y="702" class="t">• effet possible : mettre le palier en PAUSE (preuve LLM-PAUSE), rien d'autre</text>
+
+  <rect x="820" y="720" width="700" height="94" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-dasharray="6 4"/>
+  <text x="836" y="746" class="b">GuardedAdvisor (garde partagé)</text>
+  <text x="836" y="770" class="t">un seul appel à la fois · délai maximal 20 s · aucune exception propagée</text>
+  <text x="836" y="794" class="t">panne, délai, JSON invalide → décision déterministe (preuve LLM-UNAVAILABLE)</text>
+
+  <text x="820" y="846" class="b">② Rapport d'incident — explain(result), après l'exécution</text>
+  <text x="832" y="870" class="t">• prompt : codes et identifiants du résultat seulement, consigne « n'invente rien »</text>
+  <text x="832" y="892" class="t">• modèle de base (LoRA désactivée pour le rapport), texte borné à 2000 caractères</text>
+  <text x="832" y="914" class="t">• échec du LLM → rapport gabarit déterministe</text>
+
+  <rect x="820" y="950" width="700" height="72" rx="6" fill="#fef2f2" stroke="#b91c1c"/>
+  <text x="836" y="980" font-size="14.5" font-weight="700" fill="#b91c1c">Règle n° 3 (D-039) : aucun LLM ne déclenche, n'élargit ni ne valide une mutation.</text>
+  <text x="836" y="1004" class="t">Le LLM peut seulement conseiller, expliquer, ou rendre une décision plus prudente.</text>
+
+  <!-- Liens LLM -->
+  <line x1="722" y1="600" x2="798" y2="600" class="llm-link" marker-start="url(#arrow-llm)" marker-end="url(#arrow-llm)"/>
+  <path d="M722,982 H760 V880 H798" class="llm-link" marker-start="url(#arrow-llm)" marker-end="url(#arrow-llm)"/>
+
+  <!-- Statut -->
+  <text x="60" y="1084" font-size="13.5" fill="#475569">Statut : SIMULÉ sur mocks (aucune infrastructure réelle). LLM ÉVALUÉ sur 100 cas synthétiques et 2 cas réels (démo D3 --real) — pas une mesure en production.</text>
+</svg>

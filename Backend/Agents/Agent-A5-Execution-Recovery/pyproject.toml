@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "a5"
+dynamic = ["version"]
+description = "AgentDeploy A5 — Execution & Recovery (exécution contrôlée d'actions approuvées + preuve de rétablissement)"
+readme = "README.md"
+requires-python = ">=3.11"
+# Versions figées (D-011). Sous-dépendances figées dans requirements-lock.txt.
+dependencies = [
+    "pydantic==2.14.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.4.2",
+    "pytest-cov==7.1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "a5.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers --strict-config --cov=a5 --cov-report=term-missing -m 'not llm'"
+markers = [
+    "llm: test du vrai modèle local (Qwen3-0.6B) ; exclu par défaut, à lancer avec -m llm",
+]
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["a5"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true

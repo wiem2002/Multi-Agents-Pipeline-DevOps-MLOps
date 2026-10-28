@@ -1,0 +1,68 @@
+{
+  "fixture_id": "ROLLBACK_FAILED",
+  "description": "Révision cible rev17 absente du registre : NO_TARGET, escalade, aucune mutation.",
+  "now": "2026-10-16T17:30:00Z",
+  "approved_action": {
+    "schema_version": "1.0",
+    "incident_id": "INC-042",
+    "action_id": "ACT-008",
+    "action_type": "ROLLBACK_DEPLOYMENT",
+    "target": {
+      "env": "staging",
+      "namespace": "mlops",
+      "deployment": "prediction-api",
+      "revision": "rev17"
+    },
+    "approval_ref": "AUTH-551",
+    "approval_expires_at": "2026-10-16T18:00:00Z",
+    "expected_current_revision": "rev18",
+    "idempotency_key": "ACT-008",
+    "max_duration_s": 120,
+    "rollback_revision": "rev17",
+    "rollback_digest": "sha256:78aa3bc922ea8e9fae1f2b406d737f5c5815235989faa0e10f5a2275ff4cd1a7",
+    "playbook_id": "rollback_deployment",
+    "scope": {
+      "envs": [
+        "staging"
+      ],
+      "namespaces": [
+        "mlops"
+      ],
+      "max_targets": 1
+    },
+    "expected_uid": "uid-prediction-api-0001",
+    "expected_resource_version": "4711",
+    "slo_targets": {
+      "max_error_rate": 0.01,
+      "max_p95_ms": 500
+    }
+  },
+  "calls": 1,
+  "live_state": {
+    "env": "staging",
+    "namespace": "mlops",
+    "deployment": "prediction-api",
+    "revision": "rev18",
+    "uid": "uid-prediction-api-0001",
+    "resource_version": "4711",
+    "available_revisions": [
+      "rev18"
+    ],
+    "image_digest": "sha256:c3526b469420325d28f7ed94d9913bbbd191f2afefe3897a5496314bdd5c06fe",
+    "ready_replicas": 3,
+    "desired_replicas": 3,
+    "revision_digests": {
+      "rev18": "sha256:c3526b469420325d28f7ed94d9913bbbd191f2afefe3897a5496314bdd5c06fe"
+    }
+  },
+  "policy": "valid",
+  "metrics": null,
+  "audit_available": true,
+  "expected": {
+    "status": "ESCALATED",
+    "reason_code": "NO_TARGET",
+    "verdict": null,
+    "mutations": 0,
+    "audit_status": "DELIVERED"
+  }
+}
