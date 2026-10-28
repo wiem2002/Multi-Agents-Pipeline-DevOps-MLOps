@@ -520,6 +520,21 @@ otes` dans Obsidian.
 
 ---
 
+## D-045 — Phase I3 : entrée du workflow (dépôt Git ou zip) dans le graphe LangGraph, et console web A5
+- **Statut :** Proposée · **Date :** 2026-10-28 · **Origine :** Utilisateur (« la récupération auto des fichiers depuis un lien git et aussi déposer un dépôt zip pour l'entrée du workflow » ; « fait tout … décide par toi-même ») + revues `ecc:python-reviewer` / `ecc:security-reviewer` (0 CRITICAL ; 4 HIGH corrigés)
+- **Décision :**
+  1. `orchestrator.sources` : une **source** = dépôt Git public cloné ou archive zip extraite dans `ORCH_DATA_DIR/sources/src-<hex>/`, puis **résumée** de façon déterministe (fichiers, extensions, workflows CI, Dockerfiles, fichiers de dépendances, workloads K8s déclarés, lus par regex) ; **rien n'y est exécuté** ;
+  2. Git : `https://<hôte de ORCH_GIT_HOSTS>/<owner>/<repo>` seulement (défaut `github.com`) ; `git clone --depth 1` avec https seul, sans redirection, identifiants, proxy, hooks, LFS (`GIT_LFS_SKIP_SMUDGE`, filtres vides), sous-modules ni configuration système/globale de l'utilisateur (`GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_GLOBAL=nul`, `schannel` sous Windows) ; `--` avant l'URL ; durée (90 s) et taille surveillées **pendant** le clone (arbre de processus tué par `taskkill /T`) ; 2 clones simultanés au plus (sinon 429) ;
+  3. zip : corps brut `application/zip` (pas de dépendance multipart), lu en flux borné (50 Mo) ; chemins absolus, `..`, lecteurs, `:` (flux NTFS), noms réservés Windows, liens symboliques, membres chiffrés, doublons (insensibles à la casse) → refus de toute l'archive ; taille décompressée comptée pendant la copie (200 Mo) ; archive corrompue → refus propre (422) ; 2 archives simultanées au plus ;
+  4. la source est un **contexte** : `POST /api/a5flow/start {incident_id, source_id?}` ; le nœud `plan` compare la cible (issue **du catalogue**) à l'index complet des workloads de la source → `MATCH` / `MISMATCH` / `NO_MANIFEST` / `UNKNOWN` (index tronqué), affiché à l'humain avant la décision ; **la source ne choisit, n'élargit ni ne bloque jamais la cible** (règle 3 : aucune entrée non fiable dans le chemin de mutation) ;
+  5. CORS : seules les origines explicites de la console (`ORCH_CONSOLE_ORIGINS` / `A5_CONSOLE_ORIGINS`, défaut ports 8600 et 5173 en local, motif `schéma://hôte[:port]`) ; orchestrateur : jeton toujours exigé, `TrustedHost` placé en couche externe ; A5 : **lectures (`GET`) seulement** ;
+  6. console : page « Remédiation orchestrée » (`/a5/remediation`) : entrée Git/zip, choix d'incident A2, flux, décision humaine, relance après incertitude, résultat A5 avec `infra_mode` toujours affiché ; jeton opérateur en `sessionStorage`, adresse de l'orchestrateur limitée à la boucle locale ou à l'hôte de la page ; `start_all.ps1` lance A5 + orchestrateur avec des secrets aléatoires de session et affiche le jeton ;
+  7. A7 (`api_a7.py`, code d'un coéquipier) : `/api/clone-repo` et `/api/upload-zip` corrigés via `safe_ingest.py` (mêmes règles : URL validée, clone surveillé, extraction sûre, verrou, travail hors boucle d'événements) ; réponse JSON inchangée pour le Dashboard. Copie volontaire des règles plutôt qu'un module partagé : chaque agent reste installable seul.
+- **Limites :** le résumé ne remplace pas une analyse de code ; le contrôle `MATCH` lit les manifestes par regex (pas de Helm/Kustomize) ; une page de l'origine autorisée peut lire les `GET` d'A5 (non authentifiés, déjà vrai en I1) ; le jeton est affiché en clair par `start_all.ps1` ; les routes A7 corrigées n'ont pas été exécutées dans son environnement (dépendances `dotenv`/`httpx` absentes du venv partagé), seul `safe_ingest` est testé.
+- **Liens :** D-039, D-043, D-044 · [[evals]] EV-047..049 · [[journal]] session 17
+
+---
+
 ## Gabarit — nouvelle décision
 
 ```markdown

@@ -10,7 +10,11 @@ Variables d'environnement :
 - ``ORCH_DATA_DIR`` (défaut ``data/runtime``) : checkpoints LangGraph, index des flux et décisions Policy
   en SQLite — une décision HITL en attente survit au redémarrage ;
 - ``ORCH_CATALOG_FILE`` (facultatif) : JSON ``{"service": {"namespace": "...", "deployment": "..."}}`` qui
-  relie un service diagnostiqué par A2 à sa cible ; défaut ``prediction-api`` → ``mlops/prediction-api``.
+  relie un service diagnostiqué par A2 à sa cible ; défaut ``prediction-api`` → ``mlops/prediction-api`` ;
+- ``ORCH_GIT_HOSTS`` (défaut ``github.com``) : hôtes autorisés pour l'entrée par dépôt Git (D-045) ;
+- ``ORCH_CONSOLE_ORIGINS`` : origines de la console web autorisées en CORS, séparées par des virgules ;
+  défaut ``http://127.0.0.1:8600,http://localhost:8600,http://127.0.0.1:5173,http://localhost:5173`` ;
+  vide → aucune origine (API seulement).
 
 Le service n'écoute que sur la boucle locale.
 """
@@ -35,11 +39,24 @@ from orchestrator.app import create_app
 from orchestrator.clients import AgentClient
 from orchestrator.graph import DEFAULT_CATALOG, Deps, Orchestrator
 from orchestrator.policy import PolicyStore
+from orchestrator.sources import SourceStore
 
 ROOT = Path(__file__).resolve().parent
 TOKEN_ENV = "ORCH_OPERATOR_TOKEN"
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 _DNS = re.compile(r"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$")
+_HOST = re.compile(r"^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$")
+_ORIGIN = re.compile(r"^https?://[a-z0-9.-]+(:\d{1,5})?$")
+DEFAULT_ORIGINS = "http://127.0.0.1:8600,http://localhost:8600,http://127.0.0.1:5173,http://localhost:5173"
+
+
+def parse_list(raw: str, pattern: re.Pattern[str], what: str) -> tuple[str, ...]:
+    """Liste séparée par des virgules ; tout élément hors motif → ``ValueError`` (démarrage refusé)."""
+    items = tuple(x.strip() for x in raw.split(",") if x.strip())
+    for x in items:
+        if not pattern.fullmatch(x):
+            raise ValueError(f"{what} : valeur invalide {x[:64]!r}")
+    return items
 
 
 def load_catalog(path: str | None) -> dict[str, dict[str, str]]:
@@ -72,6 +89,8 @@ def main() -> None:
         if len(token) < 32:
             raise ValueError(f"{TOKEN_ENV} absent ou trop court (≥ 32 caractères requis)")
         catalog = load_catalog(os.getenv("ORCH_CATALOG_FILE"))
+        git_hosts = parse_list(os.getenv("ORCH_GIT_HOSTS", "github.com"), _HOST, "ORCH_GIT_HOSTS")
+        origins = parse_list(os.getenv("ORCH_CONSOLE_ORIGINS", DEFAULT_ORIGINS), _ORIGIN, "ORCH_CONSOLE_ORIGINS")
     except (ValueError, OSError) as exc:
         sys.exit(f"démarrage refusé : {exc}")
 
@@ -86,13 +105,14 @@ def main() -> None:
         policy=PolicyStore(data / "policy.db", clock),
         clock=clock,
         catalog=catalog,
+        sources=SourceStore(data / "sources", clock, allowed_hosts=git_hosts),
     )
     conn = sqlite3.connect(data / "checkpoints.db", check_same_thread=False)
     orch = Orchestrator(deps, SqliteSaver(conn), data / "flows.db")
     logging.info("Orchestrateur LangGraph : http://%s:%s (docs : /docs) · A2 : %s · A5 : %s",
                  args.host, args.port, a2_url, a5_url)
     try:
-        uvicorn.run(create_app(orch, operator_token=token, policy_secret=secret),
+        uvicorn.run(create_app(orch, operator_token=token, policy_secret=secret, console_origins=origins),
                     host=args.host, port=args.port, log_level="info")
     finally:
         conn.close()

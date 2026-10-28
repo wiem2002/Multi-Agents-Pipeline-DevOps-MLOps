@@ -20,6 +20,7 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 
 | # | Date | Phase | Résumé (une ligne) | Tests (pass/total) |
 |---|---|---|---|---|
+| 17 | 2026-10-28 | I2 commité + I3 — entrée Git/zip, console A5 (D-045) | `230cd65` (I2) ; `orchestrator.sources`, CORS console, page `/a5/remediation`, `start_all.ps1`, correctifs A7 ; 2 revues (4 HIGH corrigés) ; HTTP réel + navigateur | A5 2626/2626 ; orchestrateur 243/243 ; A7 safe_ingest 26/26 |
 | 16 | 2026-10-28 | I1 — Intégration AgentDeploy (D-043) | branche `integration-a5` ; service HTTP A5 + Policy signé + orchestrateur LangGraph ; 2 revues (5 HIGH corrigés) ; boucle exécutée en HTTP réel avec le vrai A2, infra simulée | A5 2550/2550 ; orchestrateur 144/144 |
 | 15 | 2026-10-23 | Préparation de la présentation (schéma + README) | `docs/pipeline.svg` + `docs/pipeline.png` ; README à jour (LLM, mémoire, actions, outils, techniques, D3) ; aucun code modifié | 2472/2472 |
 | 14 | 2026-10-19 | Notes à jour + point ouvert de D-040 (D-041, D-042) | rapport rédigé sans LoRA + verrou interne ; evals/checklist à jour ; décisions acceptées par l'utilisateur ; 2 revues (0 HIGH, 1 MEDIUM corrigé) | 2472/2472 (+2 tests réels) |
@@ -37,6 +38,26 @@ Notes liées : [[architecture]] · [[decisions]] · [[learnings]] · [[blockers]
 | 2 | 2026-10-16 | 1 — Contrats | `schemas.py`, `clock.py`, `fixtures.py`, 9 fixtures ; 3 revues + contre-revue ; renommage `notes`, pytest-cov, git init | 429/429 |
 | 1 | 2026-10-16 | 0 — Scaffolding | venv, pyproject figé, package `a5` vide, test de fumée, `Claude.md` | 3/3 |
 | 0 | 2026-10-15 → 16 | Cadrage | Mise en place des outils et réécriture de l'architecture A5 | — (aucun code) |
+
+---
+
+## Session 17 — I2 commité, puis I3 : entrée du workflow Git/zip et console A5 (2026-10-28)
+
+- **Demande :** « on a fixé la récupération auto des fichiers depuis un lien git et aussi déposer un dépôt zip pour l'entrée du workflow, tu as déjà intégré ? Orchestration avec langgraph ? Et le site dynamique est présent ? » ; puis « fait tout et ne me pose plus de questions décide par toi-même mais reviens moi quand le travail est terminé ».
+- **Constat de départ :** l'entrée Git/zip existait seulement dans A7 (`api_a7.py`, avec zip slip et URL git non validée) ; l'orchestrateur LangGraph (I1) ne la recevait pas ; la console React n'avait ni A5 ni l'orchestrateur.
+- **I2 :** suites relancées puis commit `230cd65` sur `integration-a5` (`2618 passed, 2 deselected` ; `158 passed`).
+- **I3 (D-045) :** `orchestrator/sources.py` (+ routes `/api/sources/*`, `source_id` au démarrage, contrôle `MATCH/MISMATCH/NO_MANIFEST/UNKNOWN`) ; CORS console (orchestrateur avec jeton, A5 en GET seulement) ; `frontend/src/lib/orchestrator.ts` + `pages/a5/Remediation.tsx` + menu + Paramètres ; `start_all.ps1` ; A7 : `safe_ingest.py` + routes corrigées.
+- **Revues :** sécurité (HIGH : config Git/LFS héritée) et Python (HIGH : route A7 async bloquante, erreurs git A7 non gérées, nettoyage qui masque l'erreur) — tous corrigés, ainsi que les MEDIUM (exceptions zip, concurrence → 429, index de workloads tronqué, origines strictes, ordre des middlewares, adresse de l'orchestrateur limitée côté navigateur).
+- **Sorties réelles :**
+```
+A5 :            2626 passed, 2 deselected in 50.58s — Total coverage: 97.71%
+Orchestrateur : 243 passed in 15.41s — Total coverage: 97.62%
+A7 safe_ingest : 26 passed in 1.08s
+frontend :      npm run build → ✓ built (tsc --noEmit sans erreur)
+```
+- **Essai HTTP réel (vrai A2 8711, A5 8714, orchestrateur 8715) :** `sans jeton : HTTP 401` · `git file:// : HTTP 422` · `git réel : src-b6df61e67725 https://github.com/octocat/Hello-World.git fichiers=1` · `zip slip : HTTP 422 … chemin invalide ('../evil.txt') ; evil.txt hors dossier : False` · `flux : … AWAITING_HUMAN source_check=MATCH cible=mlops/prediction-api infra=SIMULATED` · `après décision : DONE A5=HUMAN_REVIEW verdict=INCONCLUSIVE rev18 -> rev17` · `CORS console : 200` · `CORS autre origine : HTTP 400`.
+- **Essai navigateur (console `vite preview` 5173, Chrome DevTools) :** jeton saisi → clone `techiescamp/mlops-for-devops` (107 fichiers, 4 Dockerfiles, 8 workloads) → `INC-042` → `AWAITING_HUMAN`, source `MISMATCH` affichée (le dépôt ne déclare pas `mlops/prediction-api`) → « Approuver » → `AUTH-036B8D…`, A5 `HUMAN_REVIEW / INCONCLUSIVE`, rev18 → rev17, `infra SIMULÉE`. Capture : `docs/remediation_a5.png`.
+- **Non fait :** routes A7 non exécutées dans leur environnement (`ModuleNotFoundError: No module named 'httpx'` puis `'dotenv'` dans le venv partagé ; aucune dépendance installée) ; cluster Kubernetes réel toujours non utilisé (I2).
 
 ---
 

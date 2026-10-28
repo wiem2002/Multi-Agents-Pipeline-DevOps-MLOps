@@ -8,7 +8,7 @@ import { useAgentsHealth, useApi } from "../lib/api";
 import { ROLES, usePrefs, type Role } from "../lib/prefs";
 import { cx, Dot } from "./ui";
 
-type Item = { to: string; label: string; icon: any; badge?: number | null; agent?: "A1" | "A2" | "A6" | "A7" };
+type Item = { to: string; label: string; icon: any; badge?: number | null; agent?: "A1" | "A2" | "A5" | "A6" | "A7" };
 
 function useCounts() {
   const ov1 = useApi("A1", "/api/overview", { interval: 15000 });
@@ -56,6 +56,9 @@ export default function Layout({ children }: { children: ReactNode }) {
     { title: "Diagnostic · A2", items: [
       { to: "/a2/incidents", label: "Incidents", icon: Siren, badge: counts.openIncidents, agent: "A2" },
       { to: "/a2/review", label: "Revue humaine", icon: ClipboardCheck, badge: counts.pending, agent: "A2" },
+    ] },
+    { title: "Exécution & Reprise · A5", items: [
+      { to: "/a5/remediation", label: "Remédiation orchestrée", icon: GitBranch, agent: "A5" },
     ] },
     { title: "CI/CD & FinOps · A7", items: [
       { to: "/a7/optimizer", label: "Analyseur & M1-M7", icon: Cpu, agent: "A7" },

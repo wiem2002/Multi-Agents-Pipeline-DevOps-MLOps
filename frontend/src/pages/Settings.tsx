@@ -2,7 +2,21 @@ import { RotateCcw, Save } from "lucide-react";
 import { useState } from "react";
 import { Card, Dot, PageHeader } from "../components/ui";
 import { AGENTS, agentUrl, resetAgentUrl, setAgentUrl, urlSource, useAgentsHealth } from "../lib/api";
+import { orchUrl, setOrchUrl } from "../lib/orchestrator";
 import { ROLES, usePrefs, type Role } from "../lib/prefs";
+
+/** Adresse de l'orchestrateur LangGraph (le jeton se saisit sur la page Remédiation, pour cet onglet seulement). */
+function OrchUrl() {
+  const [url, setUrl] = useState(orchUrl());
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+      <span className="w-56 text-[13px]"><b className="font-mono">ORCH</b> · Orchestrateur LangGraph</span>
+      <input className="input min-w-[240px] flex-1 font-mono" value={url} onChange={(e) => setUrl(e.target.value)} />
+      <button className="btn-ghost" onClick={() => { if (!setOrchUrl(url)) alert("Adresse refusée : boucle locale ou hôte de cette page seulement (le jeton opérateur y est envoyé)."); }}><Save className="h-3.5 w-3.5" /></button>
+      <button className="btn-ghost" title="valeur par défaut" onClick={() => { setOrchUrl(""); setUrl(orchUrl()); }}><RotateCcw className="h-3.5 w-3.5" /></button>
+    </div>
+  );
+}
 
 export default function Settings() {
   const health = useAgentsHealth();
@@ -26,6 +40,7 @@ export default function Settings() {
               </div>
             ))}
           </div>
+          <OrchUrl />
           <p className="mt-4 text-[12px] text-muted">Ces adresses servent au NAVIGATEUR. La liaison entre agents (A2 ⇄ A6) se règle dans « Collaboration » : elle est enregistrée dans le .env de chaque agent.</p>
         </Card>
         <Card className="xl:col-span-4" title="Affichage">

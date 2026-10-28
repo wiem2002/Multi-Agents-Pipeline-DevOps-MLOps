@@ -24,6 +24,7 @@ import Proposals from "./pages/a7/Proposals";
 import Observability from "./pages/a1/Observability";
 import Anomalies from "./pages/a1/Anomalies";
 import Sources from "./pages/a1/Sources";
+import Remediation from "./pages/a5/Remediation";
 
 // Liaison automatique : la console apprend aupres de chaque agent l'adresse de l'autre (A6_URL / A2_URL de leur .env).
 discoverPeers();
@@ -53,6 +54,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/a7/optimizer" element={<Optimizer />} />
             <Route path="/a7/proposals" element={<Proposals />} />
             <Route path="/a7/finops" element={<FinOpsModules />} />
+            <Route path="/a5/remediation" element={<Remediation />} />
             <Route path="/traces" element={<Traces />} />
             <Route path="/traces/:agent/:slug" element={<TraceView />} />
             <Route path="/settings" element={<Settings />} />

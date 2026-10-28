@@ -51,6 +51,22 @@ Invoke-RestMethod -Method Post "http://127.0.0.1:8605/api/a5flow/$($f.thread_id)
 Autres routes : `GET /api/a5flow`, `GET /api/a5flow/{id}`, `POST /api/a5flow/{id}/retry` (après un résultat A5
 incertain : relance **la même** action), `GET /api/policy/decisions`.
 
+### Entrée du workflow : dépôt Git ou zip (D-045)
+
+```powershell
+$s = Invoke-RestMethod -Method Post http://127.0.0.1:8605/api/sources/git -Headers $H `
+       -ContentType application/json -Body '{"url":"https://github.com/techiescamp/mlops-for-devops"}'
+# ou une archive : corps brut, nom dans X-Filename
+$s = Invoke-RestMethod -Method Post http://127.0.0.1:8605/api/sources/zip -Headers ($H + @{ 'X-Filename' = 'projet.zip' }) `
+       -ContentType application/zip -InFile .\projet.zip
+Invoke-RestMethod -Method Post http://127.0.0.1:8605/api/a5flow/start -Headers $H -ContentType application/json `
+  -Body (@{ incident_id = 'INC-042'; source_id = $s.source_id } | ConvertTo-Json)   # → source_check MATCH/MISMATCH…
+```
+
+La source est clonée/extraite dans un dossier isolé et **résumée** (rien n'est exécuté) ; elle est comparée à la
+cible du catalogue et ce contrôle est montré à l'humain. Elle ne choisit **jamais** la cible. Même parcours dans la
+console web : page « Remédiation orchestrée » (`#/a5/remediation`), jeton opérateur saisi dans la page.
+
 ## Sécurité
 
 - Les deux services n'écoutent que sur la boucle locale et refusent de démarrer sans secret/jeton.

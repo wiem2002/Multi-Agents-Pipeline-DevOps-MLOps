@@ -6,21 +6,28 @@
 - Policy (appelé par A5) : ``POST /policy/verify`` · ``POST /policy/verify_stop`` ; corps strict, sinon 422
   (A5 traite tout code ≠ 200 comme « Policy injoignable » → refus) ; réponse **signée** HMAC (nonce
   de A5). Routes ``async`` : servies sur la boucle d'événements, jamais privées de thread par un flux long.
+- Entrée du workflow (D-045, jeton exigé) : ``POST /api/sources/git`` ``{"url"}`` · ``POST /api/sources/zip``
+  (corps brut ``application/zip``, nom dans ``X-Filename``) · ``GET /api/sources`` · ``GET /api/sources/{id}`` ;
+  ``POST /api/a5flow/start`` accepte ``source_id``.
 - Contrat A2A de l'équipe : ``GET /health`` · ``GET /api/card`` (publics) · ``POST /request`` (jeton).
 
 Protections (revue sécurité I1 H1) : en-tête ``Host`` limité à la boucle locale (DNS rebinding) ; le
-jeton dans un en-tête personnalisé rend toute requête inter-origine soumise au préflight CORS, que
-ce service n'autorise jamais (pas de CSRF depuis un navigateur).
+jeton dans un en-tête personnalisé rend toute requête inter-origine soumise au préflight CORS. Seules
+les origines **explicites** de la console (``console_origins``) passent ce préflight (D-045) : une autre
+page web ne peut ni lire ni écrire, et la console elle-même doit présenter le jeton.
 """
 
 from __future__ import annotations
 
 import hmac
 import logging
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Sequence
 from typing import Annotated, Any
 
-from fastapi import Body, Depends, FastAPI, Header, HTTPException
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr
 
@@ -28,12 +35,16 @@ from a5.policy_signing import sign_decision
 
 from orchestrator.graph import FlowConflictError, FlowNotFoundError, InvalidRequestError, Orchestrator
 from orchestrator.policy import REVIEWER_PATTERN
+from orchestrator.sources import SourceBusyError, SourceError
+from starlette.requests import ClientDisconnect
 
-__all__ = ["LOCAL_HOSTS", "TOKEN_HEADER", "create_app"]
+__all__ = ["FILENAME_HEADER", "LOCAL_HOSTS", "ORIGIN_RE", "TOKEN_HEADER", "create_app"]
 
 _log = logging.getLogger(__name__)
 Ref = Annotated[StrictStr, Field(min_length=1, max_length=128)]
 TOKEN_HEADER = "X-AgentDeploy-Token"
+FILENAME_HEADER = "X-Filename"
+ORIGIN_RE = re.compile(r"^https?://[a-z0-9.-]+(:\d{1,5})?$")
 LOCAL_HOSTS = ["127.0.0.1", "localhost", "::1", "[::1]"]
 
 
@@ -60,6 +71,11 @@ class VerifyStopBody(_Strict):
 
 class StartBody(_Strict):
     incident_id: Ref
+    source_id: Ref | None = None
+
+
+class GitBody(_Strict):
+    url: Annotated[StrictStr, Field(min_length=1, max_length=300)]
 
 
 class DecisionBody(_Strict):
@@ -68,13 +84,20 @@ class DecisionBody(_Strict):
     comment: Annotated[StrictStr, Field(max_length=500)] = ""
 
 
-def create_app(orch: Orchestrator, *, operator_token: str, policy_secret: bytes) -> FastAPI:
+def create_app(orch: Orchestrator, *, operator_token: str, policy_secret: bytes,
+               console_origins: Sequence[str] = ()) -> FastAPI:
     if len(operator_token) < 32 or not policy_secret:
         raise ValueError("jeton opérateur (≥ 32 caractères) et secret Policy requis")
+    if not all(ORIGIN_RE.fullmatch(o) for o in console_origins):
+        raise ValueError("origines de console : schéma://hôte[:port] explicites seulement (jamais « * » ni chemin)")
     app = FastAPI(
         title="AgentDeploy · Orchestrateur LangGraph (A2 → A4 → Policy/HITL → A5)",
         description="Boucle de remédiation orchestrée par LangGraph, arrêt obligatoire sur décision humaine.",
     )
+    if console_origins:
+        app.add_middleware(CORSMiddleware, allow_origins=list(console_origins), allow_credentials=False,
+                           allow_methods=["GET", "POST"], allow_headers=["Content-Type", TOKEN_HEADER, FILENAME_HEADER])
+    # Ajouté en dernier = couche la plus externe : même un préflight CORS passe d'abord le contrôle Host.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 
     def operator(token: Annotated[str | None, Header(alias=TOKEN_HEADER)] = None) -> None:
@@ -90,7 +113,9 @@ def create_app(orch: Orchestrator, *, operator_token: str, policy_secret: bytes)
             raise HTTPException(404, "flux inconnu") from exc
         except FlowConflictError as exc:
             raise HTTPException(409, str(exc)) from exc
-        except InvalidRequestError as exc:
+        except SourceBusyError as exc:
+            raise HTTPException(429, str(exc)) from exc
+        except (InvalidRequestError, SourceError) as exc:
             raise HTTPException(422, str(exc)) from exc
         except Exception as exc:  # noqa: BLE001 - jamais de trace interne vers l'appelant
             _log.exception("échec interne de l'orchestrateur")
@@ -119,7 +144,9 @@ def create_app(orch: Orchestrator, *, operator_token: str, policy_secret: bytes)
             return {"status": "INVALID_REQUEST", "error": "payload objet attendu"}
         if intent == "start_remediation":
             try:
-                return {"status": "OK", "flow": _run(orch.start, payload.get("incident_id"))}
+                sid = payload.get("source_id")
+                return {"status": "OK", "flow": _run(orch.start, payload.get("incident_id"),
+                                                     sid if isinstance(sid, str) or sid is None else "?")}
             except HTTPException as exc:
                 return {"status": "INVALID_REQUEST" if exc.status_code == 422 else "ERROR", "error": exc.detail}
         if intent == "flow_status":
@@ -131,7 +158,46 @@ def create_app(orch: Orchestrator, *, operator_token: str, policy_secret: bytes)
 
     @app.post("/api/a5flow/start", dependencies=guarded)
     def start(body: StartBody) -> dict[str, Any]:
-        return _run(orch.start, body.incident_id)
+        return _run(orch.start, body.incident_id, body.source_id)
+
+    def _sources() -> Any:
+        if orch.deps.sources is None:
+            raise HTTPException(503, "entrée par source désactivée sur cet orchestrateur")
+        return orch.deps.sources
+
+    @app.post("/api/sources/git", dependencies=guarded)
+    def source_git(body: GitBody) -> dict[str, Any]:
+        return _run(_sources().from_git, body.url)
+
+    @app.post("/api/sources/zip", dependencies=guarded)
+    async def source_zip(request: Request,
+                         filename: Annotated[str, Header(alias=FILENAME_HEADER, max_length=200)] = "archive.zip",
+                         ) -> dict[str, Any]:
+        store = _sources()
+        cap = store.limits.max_archive_bytes
+        declared = request.headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > cap:
+            raise HTTPException(413, "archive trop lourde")
+        data = bytearray()
+        try:
+            async for chunk in request.stream():  # lu par morceaux : jamais plus que la borne en mémoire
+                if len(data) + len(chunk) > cap:
+                    raise HTTPException(413, "archive trop lourde")
+                data += chunk
+        except ClientDisconnect as exc:
+            raise HTTPException(400, "envoi de l'archive interrompu") from exc
+        return await run_in_threadpool(_run, store.from_zip, data, filename)
+
+    @app.get("/api/sources", dependencies=guarded)
+    def sources() -> dict[str, Any]:
+        return {"sources": _sources().list_sources()}
+
+    @app.get("/api/sources/{source_id}", dependencies=guarded)
+    def source(source_id: str) -> dict[str, Any]:
+        rec = _sources().get(source_id)
+        if rec is None:
+            raise HTTPException(404, "source inconnue")
+        return rec
 
     @app.get("/api/a5flow", dependencies=guarded)
     def flows() -> dict[str, Any]:

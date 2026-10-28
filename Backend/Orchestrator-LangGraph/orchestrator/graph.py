@@ -11,6 +11,11 @@
   par le checkpointer : survit au redémarrage) ;
 - ``authorize`` : Policy émet l'``ApprovedAction`` liée au payload ; ``execute`` : vrai A5.
 
+Entrée facultative (D-045) : une **source** (dépôt Git ou zip, ``orchestrator.sources``) jointe au flux.
+Elle n'est qu'un contexte : ``plan`` la compare à la cible (``MATCH`` / ``MISMATCH`` / ``NO_MANIFEST``)
+(ou ``UNKNOWN`` si l'index est tronqué) et l'humain voit ce contrôle avant de décider ; elle ne choisit ni
+n'élargit jamais la cible.
+
 Aucun LLM dans ce graphe : chaque transition est une règle lisible. Concurrence : un verrou **par
 flux** (attente bornée), jamais de verrou global tenu pendant un appel réseau (revue I1 H2).
 """
@@ -38,6 +43,7 @@ from a5.clock import Clock
 from orchestrator.clients import AgentClient, AgentUnavailableError
 from orchestrator.planner import NoPlan, Proposal, lead_hypothesis, propose
 from orchestrator.policy import REVIEWER_PATTERN, PolicyStore
+from orchestrator.sources import SourceStore
 
 __all__ = [
     "DEFAULT_CATALOG",
@@ -78,23 +84,46 @@ class FlowState(TypedDict, total=False):
     result: dict[str, Any]
     infra_mode: str
     error: str
+    source: dict[str, Any]
+    source_check: dict[str, str]
     events: Annotated[list[dict[str, Any]], operator.add]
 
 
 @dataclass
 class Deps:
-    """Dépendances injectées dans les nœuds (clients HTTP, Policy, catalogue des services, horloge)."""
+    """Dépendances injectées dans les nœuds (clients HTTP, Policy, catalogue des services, horloge, sources)."""
 
     a2: AgentClient
     a5: AgentClient
     policy: PolicyStore
     clock: Clock
     catalog: dict[str, dict[str, str]] = field(default_factory=lambda: dict(DEFAULT_CATALOG))
+    sources: SourceStore | None = None
 
 
 def _short(text: object) -> str:
     """Message d'un agent distant, tronqué avant d'être stocké et affiché."""
     return str(text)[:_MAX_ERR]
+
+
+def check_source(source: dict[str, Any] | None, target: dict[str, str]) -> dict[str, str] | None:
+    """La source déclare-t-elle la cible ? Contrôle d'information seulement : il ne change jamais la cible."""
+    if not source:
+        return None
+    summary = source.get("summary", {})
+    index = summary.get("workload_index") or []
+    if not index:
+        return {"status": "NO_MANIFEST", "detail": "la source ne déclare aucun Deployment/StatefulSet/DaemonSet"}
+    ns, name = target["namespace"], target["deployment"]
+    if f"{ns}/{name}" in index:
+        return {"status": "MATCH", "detail": _short(f"{ns}/{name} déclaré dans la source")}
+    if f"*/{name}" in index:  # manifeste sans namespace : appliqué dans le namespace courant
+        return {"status": "MATCH", "detail": _short(f"{name} déclaré dans la source (sans namespace explicite)")}
+    if summary.get("workload_index_truncated"):
+        return {"status": "UNKNOWN", "detail": "trop de workloads dans la source pour conclure : vérifier à la main"}
+    return {"status": "MISMATCH",
+            "detail": _short(f"la source ne déclare pas {target['namespace']}/{target['deployment']} : "
+                             "vérifier qu'il s'agit du bon dépôt avant d'approuver")}
 
 
 def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver) -> CompiledStateGraph:
@@ -162,16 +191,20 @@ def build_graph(deps: Deps, checkpointer: BaseCheckpointSaver) -> CompiledStateG
     def plan(state: FlowState) -> FlowState:
         # Un incident déjà traité (ou peut-être traité) ne reçoit plus de plan automatique : A2 peut le voir
         # encore ouvert après une remédiation, et revenir une révision de plus serait une erreur (I1, D-043).
+        check = check_source(state.get("source"), state["target"])
+        extra: FlowState = {} if check is None else {"source_check": check}
+        src_ev = [] if check is None else ev("plan", f"source {check['status']} : {check['detail']}")
         if (reason := already_acted(state)) is not None:
-            return {"status": "NO_PLAN", "no_plan_reason": reason, "events": ev("plan", reason)}
+            return {**extra, "status": "NO_PLAN", "no_plan_reason": reason, "events": src_ev + ev("plan", reason)}
         res = propose(state["diagnosis"], state["live"], flow_id=state["flow_id"], incident_id=state["incident_id"],
                       expected_target=state["target"])
         if isinstance(res, NoPlan):
-            return {"status": "NO_PLAN", "no_plan_reason": res.reason, "events": ev("plan", res.reason)}
+            return {**extra, "status": "NO_PLAN", "no_plan_reason": res.reason, "events": src_ev + ev("plan", res.reason)}
         return {
+            **extra,
             "status": "AWAITING_HUMAN",
             "proposal": res.model_dump(),
-            "events": ev("plan", f"A4 provisoire : {res.rationale} En attente de décision humaine."),
+            "events": src_ev + ev("plan", f"A4 provisoire : {res.rationale} En attente de décision humaine."),
         }
 
     def hitl(state: FlowState) -> FlowState:
@@ -311,9 +344,15 @@ class Orchestrator:
         finally:
             lock.release()
 
-    def start(self, incident_id: str) -> dict[str, Any]:
+    def start(self, incident_id: str, source_id: str | None = None) -> dict[str, Any]:
         if not isinstance(incident_id, str) or not _ID.fullmatch(incident_id):
             raise InvalidRequestError("incident_id invalide")
+        initial: FlowState = {}
+        if source_id is not None:
+            source = self.deps.sources.get(source_id) if self.deps.sources is not None else None
+            if source is None:
+                raise InvalidRequestError("source inconnue")
+            initial["source"] = source
         thread_id = f"flow-{incident_id}-{secrets.token_hex(4)}"
         with self._flow_lock(thread_id):
             # Indexé avant l'exécution : un flux interrompu par une panne reste retrouvable.
@@ -322,7 +361,8 @@ class Orchestrator:
                     "INSERT INTO flows (thread_id, incident_id, created_at) VALUES (?, ?, ?)",
                     (thread_id, incident_id, self.deps.clock.now().isoformat()),
                 )
-            self.graph.invoke({"flow_id": thread_id, "incident_id": incident_id, "events": []}, self._cfg(thread_id))
+            self.graph.invoke({**initial, "flow_id": thread_id, "incident_id": incident_id, "events": []},
+                              self._cfg(thread_id))
         return self._require(thread_id)
 
     def _awaiting(self, thread_id: str) -> bool:
@@ -365,9 +405,13 @@ class Orchestrator:
         awaiting = any(t.interrupts for t in snap.tasks)
         incident = values.get("incident") or {}
         diagnosis = values.get("diagnosis") or {}
+        source = values.get("source") or {}
         return {
             "thread_id": thread_id,
             "incident_id": values.get("incident_id"),
+            "source_id": source.get("source_id"),
+            "source": source or None,
+            "source_check": values.get("source_check"),
             "status": values.get("status"),
             "awaiting_human": awaiting,
             "service": incident.get("service"),
@@ -397,6 +441,6 @@ class Orchestrator:
         for tid in tids:
             v = self.view(tid)
             if v is not None:
-                rows.append({k: v[k] for k in ("thread_id", "incident_id", "status", "awaiting_human", "a5_status",
-                                               "infra_mode")})
+                rows.append({k: v[k] for k in ("thread_id", "incident_id", "source_id", "status", "awaiting_human",
+                                               "a5_status", "infra_mode")})
         return rows

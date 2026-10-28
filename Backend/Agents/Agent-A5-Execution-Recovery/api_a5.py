@@ -9,6 +9,8 @@ Variables d'environnement :
 - ``A5_POLICY_URL`` : service Policy/HITL (orchestrateur LangGraph), défaut ``http://127.0.0.1:8605`` ;
   injoignable → toute exécution est refusée sans mutation (fail closed) ;
 - ``A5_DATA_DIR`` : store SQLite + reçus d'audit JSONL, défaut ``data/runtime/service`` ;
+- ``A5_CONSOLE_ORIGINS`` : origines de la console web autorisées en CORS pour les lectures (``GET``) ;
+  défaut : console servie par A6 (8600) ou Vite (5173) en local ; vide → aucune (D-045) ;
 - ``A5_INFRA`` : ``mock`` (défaut, ``infra_mode: SIMULATED``) ou ``kubernetes`` (``infra_mode: REAL``) ;
   pour ``kubernetes`` (I2) : ``A5_K8S_API`` (URL https de l'API), ``A5_K8S_TOKEN_FILE`` (jeton du
   ServiceAccount, fichier), ``A5_K8S_CA_FILE`` (CA du cluster), ``A5_K8S_ENV`` (défaut ``staging``),
@@ -23,6 +25,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import re
 import ssl
 import sys
 from pathlib import Path
@@ -41,6 +44,17 @@ from a5.service import A5Runtime, InfraMode, create_app
 
 ROOT = Path(__file__).resolve().parent
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
+DEFAULT_ORIGINS = "http://127.0.0.1:8600,http://localhost:8600,http://127.0.0.1:5173,http://localhost:5173"
+_ORIGIN = re.compile(r"^https?://[a-z0-9.-]+(:\d{1,5})?$")
+
+
+def console_origins() -> tuple[str, ...]:
+    """Origines de ``A5_CONSOLE_ORIGINS`` ; toute valeur hors motif → ``ValueError`` (démarrage refusé)."""
+    items = tuple(x.strip() for x in os.getenv("A5_CONSOLE_ORIGINS", DEFAULT_ORIGINS).split(",") if x.strip())
+    for x in items:
+        if not _ORIGIN.fullmatch(x):
+            raise ValueError(f"A5_CONSOLE_ORIGINS : valeur invalide {x[:64]!r}")
+    return items
 
 
 def build_infra(clock: Clock) -> tuple[InfraAdapter, InfraMode, str]:
@@ -75,6 +89,7 @@ def main() -> None:
     try:
         secret = load_secret(os.getenv(SECRET_ENV))
         infra, mode, label = build_infra(clock)
+        origins = console_origins()
     except (ValueError, OSError, ssl.SSLError, httpx.InvalidURL) as exc:  # CA illisible, URL invalide, jeton absent…
         sys.exit(f"démarrage refusé : {exc.__class__.__name__} : {exc}")
 
@@ -91,7 +106,7 @@ def main() -> None:
     logging.info("A5 Execution & Recovery : http://%s:%s (docs : /docs) · Policy : %s · infrastructure %s",
                  args.host, args.port, policy_url, label)
     try:
-        uvicorn.run(create_app(runtime), host=args.host, port=args.port, log_level="info")
+        uvicorn.run(create_app(runtime, console_origins=origins), host=args.host, port=args.port, log_level="info")
     finally:
         runtime.close()
 

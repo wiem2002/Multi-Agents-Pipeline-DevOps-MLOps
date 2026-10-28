@@ -1,4 +1,5 @@
-# Démarre toute la plateforme intégrée sur UN ordinateur : API A6 (8600) + API A2 (8601) + API A7 (8602) + API A1 (8603) + frontend.
+# Démarre toute la plateforme intégrée sur UN ordinateur : API A6 (8600) + API A2 (8601) + API A7 (8602) + API A1 (8603)
+# + A5 (8604) + orchestrateur LangGraph (8605) + frontend.
 # À lancer depuis la racine du repo :  .\start_all.ps1        (ajouter -Dev pour le frontend en mode dev)
 param([switch]$Dev)
 $ErrorActionPreference = "Stop"
@@ -27,6 +28,24 @@ if ($a7) {
 }
 if ($a1) {
     Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", "& '$($a1.DirectoryName)\lancer_a1.ps1'"
+}
+
+# A5 (8604) + orchestrateur LangGraph (8605) : secrets aléatoires propres à cette session s'ils ne sont pas fournis.
+$a5 = Get-ChildItem -Path $root -Filter api_a5.py -Recurse -Depth 8 -ErrorAction SilentlyContinue | Select-Object -First 1
+$orchDir = Join-Path $root "Backend\Orchestrator-LangGraph"
+if ($a5 -and (Test-Path (Join-Path $orchDir "api_orchestrator.py"))) {
+    function New-Secret { $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b | ForEach-Object { $_.ToString("x2") }) }
+    if (-not $env:AGENTDEPLOY_POLICY_SECRET) { $env:AGENTDEPLOY_POLICY_SECRET = New-Secret }
+    if (-not $env:ORCH_OPERATOR_TOKEN) { $env:ORCH_OPERATOR_TOKEN = New-Secret }
+    if (-not $env:A5_URL) { $env:A5_URL = "http://127.0.0.1:8604" }
+    Write-Host "A5 : $($a5.DirectoryName)" -ForegroundColor Green
+    Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", "& '$($a5.DirectoryName)\lancer_a5.ps1'"
+    Start-Sleep -Seconds 3
+    Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", "& '$orchDir\lancer_orchestrateur.ps1'"
+    Write-Host ""
+    Write-Host "Jeton operateur de l'orchestrateur (page 'Remediation orchestree' de la console) :" -ForegroundColor Yellow
+    Write-Host "  $($env:ORCH_OPERATOR_TOKEN)" -ForegroundColor Yellow
+    Write-Host ""
 }
 
 $fePkg = Get-ChildItem -Path $root -Filter "package.json" -Recurse -Depth 8 -ErrorAction SilentlyContinue | Where-Object { $_.DirectoryName -match "frontend" } | Select-Object -First 1

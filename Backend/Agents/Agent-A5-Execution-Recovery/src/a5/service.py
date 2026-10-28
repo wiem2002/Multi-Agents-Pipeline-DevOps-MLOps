@@ -13,13 +13,16 @@ comme réel. Une seule exécution à la fois (verrou) ; la lecture de cible rest
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from collections import deque
+from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import Body, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 
 from a5.adapters.base import InfraAdapter, InfraError, TargetNotFoundError
@@ -40,6 +43,7 @@ API_VERSION = "1.0"
 INTENTS = ["execute", "preview", "target_state"]
 InfraMode = Literal["SIMULATED", "REAL"]
 _HISTORY = 50
+_ORIGIN = re.compile(r"^https?://[a-z0-9.-]+(:\d{1,5})?$")
 
 
 class A5Runtime:
@@ -104,12 +108,21 @@ def _target_from(payload: object) -> Target | None:
         return None
 
 
-def create_app(rt: A5Runtime) -> FastAPI:
-    """Application FastAPI du service A5 (aucun état global : tout passe par ``rt``)."""
+def create_app(rt: A5Runtime, *, console_origins: Sequence[str] = ()) -> FastAPI:
+    """Application FastAPI du service A5 (aucun état global : tout passe par ``rt``).
+
+    ``console_origins`` (D-045) : origines explicites de la console web autorisées en CORS pour les
+    **lectures** (``GET``) seulement ; ``POST /request`` reste inaccessible depuis un navigateur.
+    """
+    if not all(_ORIGIN.fullmatch(o) for o in console_origins):
+        raise ValueError("origines de console : schéma://hôte[:port] explicites seulement (jamais « * » ni chemin)")
     app = FastAPI(
         title="AgentDeploy · A5 Execution & Recovery",
         description="Exécution contrôlée d'une ApprovedAction, refus de toute déviation, preuve de rétablissement.",
     )
+    if console_origins:
+        app.add_middleware(CORSMiddleware, allow_origins=list(console_origins), allow_credentials=False,
+                           allow_methods=["GET"], allow_headers=["Content-Type"])
 
     def card() -> dict[str, Any]:
         return {

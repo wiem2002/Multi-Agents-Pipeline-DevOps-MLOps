@@ -10,7 +10,7 @@ export const AGENTS: { id: AgentId; name: string; role: string; port?: number; c
   { id: "A2", name: "Diagnosis & RCA", role: "Corrélation · RAG · causes probables", port: 8601, color: "#0d9488", live: true },
   { id: "A3", name: "Code Repair", role: "Patches · YAML · dépendances · tests", color: "#7c3aed" },
   { id: "A4", name: "Action Planning & Risk", role: "Plan d'action · scoring · rollback plan", color: "#ea580c" },
-  { id: "A5", name: "Execution & Recovery", role: "Canary · rollback · vérification", color: "#2563eb" },
+  { id: "A5", name: "Execution & Recovery", role: "Canary · rollback · vérification", port: 8604, color: "#2563eb", live: true },
   { id: "A6", name: "Reliability & Drift", role: "Drift · prédiction · SLO · résilience", port: 8600, color: "#16a34a", live: true },
   { id: "A7", name: "CI/CD Efficiency & FinOps", role: "Performance · coût · optimisation", port: 8602, color: "#f97316", live: true },
 ];

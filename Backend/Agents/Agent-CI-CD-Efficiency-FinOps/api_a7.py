@@ -20,6 +20,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -724,55 +725,63 @@ def scan_project_dir(proj_dir: Path) -> dict:
     }
 
 
+# Entrée du projet (dépôt Git ou zip) : un seul traitement à la fois, car les deux routes réécrivent un dossier
+# de travail fixe que lisent les modules M1-M7 ; un second appel attend au plus 5 s puis reçoit 429.
+_INGEST_LOCK = threading.Lock()
+
+
+def _ingest(fill, workspace_dir: Path) -> dict:
+    """Vide ``workspace_dir``, le remplit avec ``fill`` (clone ou extraction sûrs), puis l'analyse."""
+    from safe_ingest import IngestError, safe_rmtree
+    if not _INGEST_LOCK.acquire(timeout=5):
+        raise HTTPException(429, "une autre entrée de projet est en cours, réessayer plus tard")
+    try:
+        safe_rmtree(workspace_dir)
+        workspace_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            fill(workspace_dir)
+        except IngestError as exc:
+            safe_rmtree(workspace_dir)
+            raise HTTPException(400, str(exc))
+        return scan_project_dir(workspace_dir)
+    finally:
+        _INGEST_LOCK.release()
+
+
 @app.post("/api/clone-repo")
 def clone_repo(body: dict = Body(...)):
-    url = (body.get("url") or "").strip()
-    if not url:
-        raise HTTPException(400, "URL du dépôt Git manquante")
-    workspace_dir = AGENT_DIR / "data" / "workspaces" / "cloned_repo"
-    import subprocess, shutil
-    if workspace_dir.exists():
-        shutil.rmtree(workspace_dir, ignore_errors=True)
-    workspace_dir.mkdir(parents=True, exist_ok=True)
+    from safe_ingest import IngestError, clone, repo_name as _repo_name, validate_git_url
     try:
-        res = subprocess.run(["git", "clone", "--depth", "1", url, str(workspace_dir)], capture_output=True, text=True, timeout=60)
-        scan = scan_project_dir(workspace_dir)
-        repo_name = url.replace("https://github.com/", "").replace("http://github.com/", "").rstrip(".git")
-        return {
-            "status": "ok" if res.returncode == 0 else "warning",
-            "url": url,
-            "repo_name": repo_name,
-            "scan": scan,
-            "message": f"Dépôt cloné avec succès ({scan.get('total_files', 0)} fichiers analysés)" if res.returncode == 0 else f"Avertissement clone : {res.stderr[:160]}",
-        }
-    except Exception as exc:
-        raise HTTPException(500, f"Erreur lors du clonage Git : {exc}")
+        # URL validée (https://github.com/<owner>/<repo> seulement) : ni file://, ni ssh, ni option injectée.
+        url = validate_git_url((body.get("url") or "").strip())
+    except IngestError as exc:
+        raise HTTPException(400, str(exc))
+    # Clonage surveillé (durée, taille, nombre de fichiers) ; configuration Git, LFS et sous-modules neutralisés.
+    scan = _ingest(lambda d: clone(url, d, timeout_s=60), AGENT_DIR / "data" / "workspaces" / "cloned_repo")
+    return {
+        "status": "ok",
+        "url": url,
+        "repo_name": _repo_name(url),
+        "scan": scan,
+        "message": f"Dépôt cloné avec succès ({scan.get('total_files', 0)} fichiers analysés)",
+    }
 
 
 @app.post("/api/upload-zip")
 async def upload_zip(file: UploadFile = File(...)):
-    if not file.filename.lower().endswith(".zip"):
+    from fastapi.concurrency import run_in_threadpool
+    from safe_ingest import MAX_ARCHIVE_BYTES, safe_extract_zip
+    filename = file.filename or ""
+    if not filename.lower().endswith(".zip"):
         raise HTTPException(400, "Seules les archives .zip sont acceptées")
-    target_dir = AGENT_DIR / "data" / "workspaces" / "uploaded_zip"
-    import zipfile, shutil
-    if target_dir.exists():
-        shutil.rmtree(target_dir, ignore_errors=True)
-    target_dir.mkdir(parents=True, exist_ok=True)
-
-    zip_path = target_dir / "temp_upload.zip"
-    with open(zip_path, "wb") as f:
-        content = await file.read()
-        f.write(content)
-
-    with zipfile.ZipFile(zip_path, "r") as zf:
-        zf.extractall(target_dir)
-    zip_path.unlink(missing_ok=True)
-
-    scan = scan_project_dir(target_dir)
-    repo_name = file.filename.replace(".zip", "")
+    content = await file.read(MAX_ARCHIVE_BYTES + 1)
+    # Extraction sûre (ni « zip slip », ni lien symbolique, ni bombe) hors de la boucle d'événements.
+    scan = await run_in_threadpool(_ingest, lambda d: safe_extract_zip(content, d),
+                                   AGENT_DIR / "data" / "workspaces" / "uploaded_zip")
+    repo_name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(filename).name.removesuffix(".zip"))[:100]
     return {
         "status": "ok",
-        "filename": file.filename,
+        "filename": filename,
         "repo_name": repo_name,
         "scan": scan,
         "message": f"Archive extraite avec succès ({scan.get('total_files', 0)} fichiers analysés)",
