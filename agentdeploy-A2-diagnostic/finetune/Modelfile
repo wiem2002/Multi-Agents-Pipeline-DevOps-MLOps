@@ -1,6 +1,0 @@
-# Ollama — modèle fine-tuné AgentDeploy (après fusion LoRA + conversion GGUF, cf. notebook §8)
-FROM ./agentdeploy-a2a6.gguf
-# Le chat template Qwen2.5 (balises <tool_call>) est lu depuis les métadonnées GGUF ; sinon reprendre celui de
-# `ollama show qwen2.5:1.5b --modelfile`.
-PARAMETER temperature 0
-PARAMETER num_ctx 12288

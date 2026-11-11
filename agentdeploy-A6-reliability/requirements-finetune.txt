@@ -1,5 +1,0 @@
-# Fine-tuning LoRA (GPU recommandé : Colab T4 gratuit suffit pour Qwen2.5-1.5B)
-transformers>=4.51
-peft>=0.13
-accelerate>=1.0
-bitsandbytes>=0.43 ; platform_system == "Linux"    # seulement pour --load-in-4bit (QLoRA)
