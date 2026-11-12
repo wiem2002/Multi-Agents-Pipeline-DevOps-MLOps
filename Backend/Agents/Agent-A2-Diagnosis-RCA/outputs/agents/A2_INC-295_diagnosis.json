@@ -1,0 +1,214 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-295",
+  "status": "HUMAN_REVIEW",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T22:06:58Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-295",
+    "service_id": "ranking-api",
+    "severity": "SEV2",
+    "status": "NEEDS_HUMAN_REVIEW",
+    "summary": "L'incident INC-295 sur ranking-api présente deux causes racines suspectées proches : un conflit de version scikit-learn entre le modèle entraîné (1.1.3) et l'environnement de production (>=1.3) causant des erreurs ModuleNotFoundError et des échecs au démarrage des workers (preuves CI-793, DEP-423, LOG-116, LOG-144, EVT-390), et un épuisement mémoire du conteneur causant des OOMKilled et indisponibilité des workers (preuves MET-104, LOG-086, EVT-245, MET-726). Un changement de configuration batch_size 128 -> 512 pourrait contribuer à l'épuisement mémoire (preuves DEP-553, LOG-086, MET-104). Les preuves collectées ne permettent pas de départager clairement ces hypothèses. Prochaines vérifications recommandées : analyse détaillée des erreurs par worker, événements Kubernetes des pods, historique mémoire sur 7 jours. Runbook RB-DEP-02 pertinent pour le conflit de dépendance.",
+    "timeline": [
+      {
+        "ts": "2026-10-04T17:32:00Z",
+        "source": "ci",
+        "evidence_id": "CI-793",
+        "text": "RUN-629 docker build: Successfully installed scikit-learn-1.4.2 numpy-2.1.1"
+      },
+      {
+        "ts": "2026-10-04T17:45:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-423",
+        "text": "Deployment D-632 commit 7db73c: requirements.txt scikit-learn==1.1.3 -> scikit-learn>=1.3"
+      },
+      {
+        "ts": "2026-10-04T17:48:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-553",
+        "text": "Deployment D-877 config change: batch_size 128 -> 512"
+      },
+      {
+        "ts": "2026-10-04T17:51:00Z",
+        "source": "log",
+        "evidence_id": "LOG-116",
+        "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._hist_gradient_boosting.loss'"
+      },
+      {
+        "ts": "2026-10-04T17:53:00Z",
+        "source": "log",
+        "evidence_id": "LOG-144",
+        "text": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.1.3 when using version 1.4.2"
+      },
+      {
+        "ts": "2026-10-04T17:54:00Z",
+        "source": "metric",
+        "evidence_id": "MET-104",
+        "text": "container memory usage 96% of limit"
+      },
+      {
+        "ts": "2026-10-04T17:56:00Z",
+        "source": "log",
+        "evidence_id": "LOG-188",
+        "text": "ERROR request_id=88217 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-04T17:57:00Z",
+        "source": "log",
+        "evidence_id": "LOG-086",
+        "text": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-04T17:59:00Z",
+        "source": "log",
+        "evidence_id": "EVT-390",
+        "text": "ERROR boot split: all workers fail at import time (cannot import name / ModuleNotFoundError) before serving"
+      },
+      {
+        "ts": "2026-10-04T17:59:00Z",
+        "source": "log",
+        "evidence_id": "EVT-245",
+        "text": "ERROR Pod events ranking-api: worker Killed: container exceeded memory limit (OOMKilled) x4 in 20 min"
+      },
+      {
+        "ts": "2026-10-04T17:59:00Z",
+        "source": "metric",
+        "evidence_id": "MET-726",
+        "text": "jump after the change: memory usage 99% of limit (was 62% the previous week)"
+      },
+      {
+        "ts": "2026-10-04T18:00:00Z",
+        "source": "A1",
+        "evidence_id": "INC-295-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.09 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "DEPENDENCY_CONFLICT",
+        "statement": "Conflit de version scikit-learn entre modèle entraîné (1.1.3) et environnement de production (>=1.3) causant ModuleNotFoundError et erreurs de démarrage des workers (suspecté)",
+        "support_share": 0.43,
+        "evidence_ids": [
+          "CI-793",
+          "DEP-423",
+          "LOG-116",
+          "LOG-144",
+          "LOG-188",
+          "EVT-390"
+        ],
+        "next_checks": [
+          "worker_error_split",
+          "pod_events",
+          "memory_history"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Épuisement mémoire du conteneur causant OOMKilled et indisponibilité des workers (suspecté)",
+        "support_share": 0.37,
+        "evidence_ids": [
+          "MET-104",
+          "LOG-086",
+          "LOG-188",
+          "EVT-245",
+          "MET-726"
+        ],
+        "next_checks": [
+          "worker_error_split",
+          "pod_events",
+          "memory_history"
+        ]
+      },
+      {
+        "rank": 3,
+        "type": "CONFIG_ERROR",
+        "statement": "Changement de configuration batch_size 128 -> 512 pouvant contribuer à l'épuisement mémoire (suspecté)",
+        "support_share": 0.19,
+        "evidence_ids": [
+          "DEP-553",
+          "MET-104",
+          "LOG-086"
+        ],
+        "next_checks": []
+      }
+    ],
+    "similar_incidents": [
+      "CI-087"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "HUMAN_REVIEW",
+    "runbooks": [
+      "RB-DEP-02"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-295",
+    "evidence_collected": [
+      "worker_error_split",
+      "pod_events",
+      "memory_history"
+    ],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H2",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "H2",
+            "EVT-245",
+            "INC-295-ALERT"
+          ],
+          "strength": 0.36,
+          "unproven_links": [],
+          "has_cause_node": false
+        },
+        {
+          "hypothesis": "H1",
+          "type": "DEPENDENCY_CONFLICT",
+          "path": [
+            "DEP-423",
+            "H1",
+            "EVT-390",
+            "INC-295-ALERT"
+          ],
+          "strength": 0.26,
+          "unproven_links": [],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H3",
+          "type": "CONFIG_ERROR",
+          "path": [
+            "DEP-553",
+            "H3",
+            "LOG-086",
+            "INC-295-ALERT"
+          ],
+          "strength": 0.07,
+          "unproven_links": [
+            "DEP-553→H3",
+            "H3→LOG-086"
+          ],
+          "has_cause_node": true
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

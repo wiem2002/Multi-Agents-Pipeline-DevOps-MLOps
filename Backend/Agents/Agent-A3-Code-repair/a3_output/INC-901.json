@@ -1,0 +1,14 @@
+{
+  "incident_id": "INC-901",
+  "status": "needs_human",
+  "iterations": 0,
+  "confidence": 0.0,
+  "files_changed": [],
+  "explanation": "chemin hors du dépôt : ",
+  "tests": {},
+  "diff": "",
+  "applied": false,
+  "branch": null,
+  "rollback_hint": "",
+  "similar_fixes_used": 0
+}

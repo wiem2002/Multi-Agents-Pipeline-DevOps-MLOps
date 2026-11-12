@@ -1,0 +1,345 @@
+{
+ "agent": "A6 · Reliability & Drift Sentinel",
+ "task": "Si la région eu-west-1 tombe, web-checkout peut-il basculer sur la région de secours ?",
+ "brain": "LLM openai:gpt-4.1-mini (function calling natif) → repli expert A6 (procédure d'astreinte fiabilité)",
+ "meta": {
+  "status": "ASSESSMENT_READY",
+  "accepted": true,
+  "agent_id": "A6",
+  "ideas": {
+   "list_services": "S01",
+   "get_service_profile": "S03",
+   "forecast_latency": "S01",
+   "get_error_budget": "S01",
+   "check_drift": "S02",
+   "check_data_freshness": "B02",
+   "get_recent_incidents": "B01",
+   "estimate_recurrence": "B01",
+   "simulate_cascade": "S03",
+   "assess_recovery_readiness": "B03",
+   "get_assessment_history": "mémoire",
+   "search_knowledge": "RAG",
+   "submit_assessment": "S01"
+  }
+ },
+ "events": [
+  {
+   "t": 91.379,
+   "kind": "handoff",
+   "step": 1,
+   "reason": "RateLimitError: Error code: 429 - You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/."
+  },
+  {
+   "t": 91.49,
+   "kind": "thought",
+   "step": 1,
+   "text": "Question de résilience : je lis d'abord le profil et les dépendances de web-checkout.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 91.49,
+   "kind": "tool_call",
+   "step": 1,
+   "name": "get_service_profile",
+   "args": {
+    "service": "web-checkout"
+   },
+   "id": "call_0d1c3285460f"
+  },
+  {
+   "t": 91.492,
+   "kind": "observation",
+   "step": 1,
+   "name": "get_service_profile",
+   "ok": true,
+   "latency_ms": 0.1,
+   "summary": "web-checkout (business-critical, online) · modèle None · amont ['fraud-api', 'prediction-api'] · aval []",
+   "result": {
+    "service": "web-checkout",
+    "criticality": "business-critical",
+    "tier": "online",
+    "owner": "team-checkout",
+    "model": null,
+    "latency_slo_p95_ms": 300,
+    "availability_slo": 0.999,
+    "depends_on": [
+     "fraud-api",
+     "prediction-api"
+    ],
+    "used_by": [],
+    "headline": "web-checkout (business-critical, online) · modèle None · amont ['fraud-api', 'prediction-api'] · aval []"
+   }
+  },
+  {
+   "t": 91.493,
+   "kind": "thought",
+   "step": 2,
+   "text": "J'audite la voie de secours (service + dépendances amont, réplication, capacité, exercices) et je mesure le rayon d'impact.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 91.493,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "assess_recovery_readiness",
+   "args": {
+    "service": "web-checkout"
+   },
+   "id": "call_4c6fd3199ab5"
+  },
+  {
+   "t": 91.496,
+   "kind": "observation",
+   "step": 2,
+   "name": "assess_recovery_readiness",
+   "ok": true,
+   "latency_ms": 0.8,
+   "summary": "web-checkout : RECOVERY_NOT_READY · 7 service(s) vérifiés · bloquants ['redis'] · 3 faiblesse(s) · RTO estimé 34.5 / objectif 15 min",
+   "result": {
+    "signal_id": "A6-S07:web-checkout",
+    "kind": "recovery",
+    "service": "web-checkout",
+    "status": "RECOVERY_NOT_READY",
+    "primary_region": "eu-west-1",
+    "secondary_region": "eu-central-1",
+    "checked_services": [
+     "web-checkout",
+     "feature-store",
+     "fraud-api",
+     "model-registry",
+     "postgres",
+     "prediction-api",
+     "redis"
+    ],
+    "blocking_dependencies": [
+     "redis"
+    ],
+    "degraded_reasons": [
+     "model-registry : dernier exercice de bascule il y a 210 jours (> 90)",
+     "prediction-api : capacité de secours 2/6 réplicas",
+     "RTO estimé 34.5 min > objectif 15 min"
+    ],
+    "est_rto_min": 34.5,
+    "rto_target_min": 15,
+    "worst_replication_lag_s": 3,
+    "region_loss_simulation": {
+     "services_down": [
+      "feature-store",
+      "fraud-api",
+      "prediction-api",
+      "redis",
+      "web-checkout"
+     ],
+     "can_fail_over": false,
+     "platform_services_down": [
+      "feature-store",
+      "fraud-api",
+      "prediction-api",
+      "ranking-api",
+      "reco-batch",
+      "redis",
+      "training-pipeline",
+      "web-checkout"
+     ]
+    },
+    "boundary": "audit en lecture seule : la bascule éventuelle est exécutée par A5 après décision HITL",
+    "headline": "web-checkout : RECOVERY_NOT_READY · 7 service(s) vérifiés · bloquants ['redis'] · 3 faiblesse(s) · RTO estimé 34.5 / objectif 15 min"
+   }
+  },
+  {
+   "t": 91.497,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "simulate_cascade",
+   "args": {
+    "service": "web-checkout",
+    "mode": "blast_radius"
+   },
+   "id": "call_8af37e512d6f"
+  },
+  {
+   "t": 91.498,
+   "kind": "observation",
+   "step": 2,
+   "name": "simulate_cascade",
+   "ok": true,
+   "latency_ms": 0.2,
+   "summary": "blast_radius de web-checkout : 0 service(s) en aval exposé(s) → NO_CASCADE",
+   "result": {
+    "signal_id": "A6-S05:web-checkout",
+    "kind": "cascade",
+    "service": "web-checkout",
+    "status": "NO_CASCADE",
+    "mode": "blast_radius",
+    "at_risk_services": [],
+    "business_critical_exposed": [],
+    "headline": "blast_radius de web-checkout : 0 service(s) en aval exposé(s) → NO_CASCADE"
+   }
+  },
+  {
+   "t": 91.498,
+   "kind": "thought",
+   "step": 3,
+   "text": "1 signal(aux) en alerte : je récupère les runbooks correspondants et la politique applicable.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 91.499,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "search_knowledge",
+   "args": {
+    "query": "préparation de la voie de secours région de secours réplication exercice de bascule",
+    "k": 2,
+    "doc_type": "runbook"
+   },
+   "id": "call_22755159938c"
+  },
+  {
+   "t": 91.542,
+   "kind": "observation",
+   "step": 3,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 42.3,
+   "summary": "documents : RB-DR-01, RB-BUDGET-01",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-DR-01",
+      "type": "runbook",
+      "title": "Préparation de la voie de secours (reprise après sinistre, région de secours)",
+      "section": "Séparation des rôles",
+      "categories": [
+       "RELIABILITY",
+       "INFRA"
+      ],
+      "passage": "A6 audite et simule. Toute bascule réelle, réplication à activer ou exercice à lancer est planifiée par A4 et\nexécutée par A5 après approbation humaine (POL-HITL)."
+     },
+     {
+      "doc_id": "RB-BUDGET-01",
+      "type": "runbook",
+      "title": "Burn rate élevé du budget d'erreur",
+      "section": "Vérifications (lecture seule)",
+      "categories": [
+       "RELIABILITY"
+      ],
+      "passage": "- Identifier les endpoints qui renvoient des 5xx et depuis quand.\n- Rapprocher le début de la consommation d'un déploiement ou d'un incident ouvert (mémoire A2).\n- Appliquer la politique POL-ERROR-BUDGET (gel des déploiements non urgents si budget restant < 25 %)."
+     }
+    ],
+    "headline": "documents : RB-DR-01, RB-BUDGET-01"
+   }
+  },
+  {
+   "t": 91.543,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "search_knowledge",
+   "args": {
+    "query": "grille de niveau de risque fiabilité points par signal",
+    "k": 1,
+    "doc_type": "policy"
+   },
+   "id": "call_44f2a41d8109"
+  },
+  {
+   "t": 91.56,
+   "kind": "observation",
+   "step": 3,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 14.4,
+   "summary": "documents : POL-RISK-SCORING",
+   "result": {
+    "results": [
+     {
+      "doc_id": "POL-RISK-SCORING",
+      "type": "policy",
+      "title": "Grille de niveau de risque fiabilité (A6)",
+      "section": "Niveau",
+      "categories": [
+       "RELIABILITY",
+       "GOVERNANCE"
+      ],
+      "passage": "Niveau = maximum des points : 4 → CRITICAL, 3 → HIGH, 2 → MEDIUM, 0-1 → LOW.\nEscalade : si au moins trois signaux valent 2 points ou plus, le niveau monte d'un cran (plafond CRITICAL)."
+     }
+    ],
+    "headline": "documents : POL-RISK-SCORING"
+   }
+  },
+  {
+   "t": 91.56,
+   "kind": "thought",
+   "step": 4,
+   "text": "Niveau calculé selon POL-RISK-SCORING : MEDIUM (A6-S07:web-checkout = 2 pt).",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 91.561,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "submit_assessment",
+   "args": {
+    "task_type": "resilience_check",
+    "service": "web-checkout",
+    "risk_level": "MEDIUM",
+    "deploy_recommendation": null,
+    "headline": "web-checkout : la bascule ne fonctionnerait pas en l'état ; risque MEDIUM, dépendance(s) bloquante(s) redis",
+    "findings": [
+     {
+      "signal_id": "A6-S07:web-checkout",
+      "status": "RECOVERY_NOT_READY",
+      "summary": "dépendance(s) absente(s) de la région de secours : redis; model-registry : dernier exercice de bascule il y a 210 jours (> 90); prediction-api : capacité de secours 2/6 réplicas",
+      "runbook_id": "RB-DR-01"
+     },
+     {
+      "signal_id": "A6-S05:web-checkout",
+      "status": "NO_CASCADE",
+      "summary": "si le service tombait, services exposés : aucun service",
+      "runbook_id": null
+     }
+    ],
+    "recommended_checks": [
+     "lire l'état de réplication des dépendances bloquantes et le compte rendu du dernier exercice de bascule"
+    ],
+    "audience": "sre"
+   },
+   "id": "call_2976f0f36059"
+  },
+  {
+   "t": 91.571,
+   "kind": "observation",
+   "step": 4,
+   "name": "submit_assessment",
+   "ok": true,
+   "latency_ms": 8.0,
+   "summary": "ASSESSMENT_READY",
+   "result": {
+    "accepted": true,
+    "status": "ASSESSMENT_READY",
+    "risk_level": "MEDIUM",
+    "deploy_recommendation": null,
+    "report_id": "A6_web-checkout_resilience_check"
+   }
+  },
+  {
+   "t": 91.571,
+   "kind": "validation",
+   "step": 4,
+   "accepted": true
+  },
+  {
+   "t": 91.572,
+   "kind": "final",
+   "step": 4,
+   "status": "ASSESSMENT_READY"
+  }
+ ],
+ "artifacts": [],
+ "duration_s": 91.57,
+ "report_md": "# Évaluation de fiabilité — web-checkout (resilience_check)\n**Niveau de risque :** MEDIUM\n**Plancher calculé par la politique :** MEDIUM\n\n**Synthèse.** web-checkout : la bascule ne fonctionnerait pas en l'état ; risque MEDIUM, dépendance(s) bloquante(s) redis\n\n## Constats (signaux calculés par les modèles A6)\n- **A6-S07:web-checkout** · `RECOVERY_NOT_READY` — dépendance(s) absente(s) de la région de secours : redis; model-registry : dernier exercice de bascule il y a 210 jours (> 90); prediction-api : capacité de secours 2/6 réplicas → runbook RB-DR-01\n- **A6-S05:web-checkout** · `NO_CASCADE` — si le service tombait, services exposés : aucun service\n\n## Vérifications recommandées (lecture seule)\n- lire l'état de réplication des dépendances bloquantes et le compte rendu du dernier exercice de bascule\n\n## Limites\n- Données de démonstration synthétiques ; prévisions = estimations, pas des certitudes\n- A6 n'exécute aucune action : décision par l'orchestrateur, A4 et la politique HITL"
+}

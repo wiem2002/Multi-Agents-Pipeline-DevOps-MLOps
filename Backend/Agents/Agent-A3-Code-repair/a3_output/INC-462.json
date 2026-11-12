@@ -1,0 +1,19 @@
+{
+  "incident_id": "INC-462",
+  "status": "success",
+  "iterations": 1,
+  "confidence": 0.77,
+  "files_changed": [
+    ".github/workflows/aws.yaml"
+  ],
+  "explanation": "Mise à niveau sécurisée de l'action de checkout vers actions/checkout@v4 dans .github/workflows/aws.yaml.",
+  "tests": {
+    "yaml:.github/workflows/aws.yaml": true,
+    "pytest": null
+  },
+  "diff": "--- a/.github/workflows/aws.yaml\n+++ b/.github/workflows/aws.yaml\n@@ -11,7 +11,7 @@\n \n     steps:\n       - name: Checkout\n-        uses: actions/checkout@v2\n+        uses: actions/checkout@v4\n \n       - name: Configure AWS credentials\n         uses: aws-actions/configure-aws-credentials@v1\n",
+  "applied": false,
+  "branch": null,
+  "rollback_hint": "",
+  "similar_fixes_used": 2
+}

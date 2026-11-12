@@ -1,0 +1,203 @@
+# ==============================================================================
+# AgentDeploy · Agent A7 (NexOps) — Référentiel Unique des Hypothèses (assumptions.yaml)
+#
+# RÈGLE D'OR : Aucune constante cachée dans le code.
+# Tout nombre ou décision reposant sur une hypothèse DOIT être lu ici,
+# porter le badge 'ESTIMÉ', et afficher sa source, son unité et sa date dans l'UI.
+# ==============================================================================
+
+version: "1.0.0"
+last_updated: "2026-10-15"
+author: "Équipe AgentDeploy (NexOps FinOps & CI/CD)"
+
+# ------------------------------------------------------------------------------
+# M1 : Prédiction de Durée CI/CD (Valeurs Médianes d'Imputation Training)
+# Utilisées uniquement pour les features absentes du dépôt inspecté.
+# ------------------------------------------------------------------------------
+m1_duration:
+  commit_size_median:
+    value: 120
+    unit: "lignes"
+    source: "Médiane empirique du jeu d'entraînement LightGBM (146k runs TravisCI/GHA)"
+    date: "2026-10-15"
+    description: "Taille médiane de commit observée sur les PRs standards"
+  files_changed_median:
+    value: 6
+    unit: "fichiers"
+    source: "Médiane empirique du jeu d'entraînement LightGBM (146k runs TravisCI/GHA)"
+    date: "2026-10-15"
+    description: "Nombre médian de fichiers modifiés par commit"
+  loc_per_file_median:
+    value: 75
+    unit: "lignes/fichier"
+    source: "Benchmark empirique repositories Python/CI"
+    date: "2026-10-15"
+    description: "Densité moyenne de code source par fichier"
+  tests_per_suite_median:
+    value: 8
+    unit: "tests"
+    source: "Jeu de données synthétique & open-source pytest"
+    date: "2026-10-15"
+    description: "Nombre médian de tests unitaires par suite de test"
+  has_cache_default:
+    value: 0
+    unit: "binaire"
+    source: "Hypothèse conservatrice sans cache préalablement configuré"
+    date: "2026-10-15"
+    description: "Présence initiale de directive de cache dans le workflow"
+  runner_vcpus_default:
+    value: 2
+    unit: "vCPUs"
+    source: "Spécification standard GitHub Actions ubuntu-latest"
+    date: "2026-10-15"
+    description: "Nombre de cœurs de calcul du runner par défaut"
+  hist_mean_duration_default:
+    value: 180.0
+    unit: "secondes"
+    source: "Médiane historique pipeline CI (3 min)"
+    date: "2026-10-15"
+    description: "Durée moyenne historique d'un pipeline complet"
+  lag1_duration_default:
+    value: 180.0
+    unit: "secondes"
+    source: "Médiane historique dernier run CI (3 min)"
+    date: "2026-10-15"
+    description: "Durée du run immédiatement précédent"
+
+# ------------------------------------------------------------------------------
+# M2 : Optimiseur FinOps & Cloud Sizing
+# ------------------------------------------------------------------------------
+m2_finops:
+  runs_per_month:
+    value: 1200
+    unit: "runs/mois"
+    source: "DORA State of DevOps Report 2024 (médiane équipes de 10-20 ingénieurs)"
+    date: "2026-10-15"
+    description: "Volume mensuel moyen d'exécutions CI/CD"
+  default_runner:
+    value: "ubuntu-latest"
+    unit: "runner_id"
+    source: "Spécification standard GitHub Actions (runner hébergé par défaut)"
+    date: "2026-10-15"
+    description: "Runner alloué en l'absence de directive runs-on explicite"
+  pricing_catalog_date:
+    value: "2026-10-01"
+    unit: "date"
+    source: "Grille tarifaire publique GitHub Actions & Azure Retail Prices API"
+    date: "2026-10-01"
+    description: "Date d'actualisation de la référence tarifaire des VMs"
+  parallel_fraction_default:
+    value: 0.60
+    unit: "ratio"
+    source: "Loi d'Amdahl : fraction parallélisable médiane des tests et builds"
+    date: "2026-10-15"
+    description: "Part de l'exécution accélérable par l'augmentation des vCPUs"
+  spot_eviction_risk_threshold:
+    value: 0.15
+    unit: "ratio"
+    source: "Politique de risque HITL NexOps pour charges de travail non critiques"
+    date: "2026-10-15"
+    description: "Taux d'éviction Spot maximum acceptable pour les jobs de PR"
+
+# ------------------------------------------------------------------------------
+# M3 : Sélection Intelligente de Tests (Test Impact Analysis)
+# ------------------------------------------------------------------------------
+m3_test_selector:
+  avg_test_duration_seconds:
+    value: 2.5
+    unit: "s/test"
+    source: "Moyenne empirique des suites de tests unitaires pytest Python"
+    date: "2026-10-15"
+    description: "Durée unitaire estimée d'un test quand non mesurée directement"
+  pytest_startup_overhead_seconds:
+    value: 3.0
+    unit: "secondes"
+    source: "Mesure de latence d'initialisation de l'environnement pytest"
+    date: "2026-10-15"
+    description: "Temps d'initialisation fixe du runner de test"
+
+# ------------------------------------------------------------------------------
+# M4 : Optimiseur Dockerfile & Images Conteneurisées
+# ------------------------------------------------------------------------------
+m4_docker:
+  multi_stage_size_reduction_ratio:
+    value: 0.65
+    unit: "ratio"
+    source: "Benchmark officiel Docker Slim vs Full image (réduction ~65%)"
+    date: "2026-10-15"
+    description: "Gain de taille typique par élimination des compilateurs et caches de compilation"
+  rebuild_layer_cache_speedup_ratio:
+    value: 0.50
+    unit: "ratio"
+    source: "Docker Best Practices Guide (réduction ~50% sur les builds incrémentaux)"
+    date: "2026-10-15"
+    description: "Gain de durée lors de l'invalidation isolée du code source sans retéléchargement des dépendances"
+
+# ------------------------------------------------------------------------------
+# M5 : Optimiseur de Cache CI/CD (GitHub Actions)
+# ------------------------------------------------------------------------------
+m5_cache:
+  cache_hit_ratio:
+    value: 0.70
+    unit: "ratio"
+    source: "Télémétrie GitHub Actions Cache pour dépendances pip/npm"
+    date: "2026-10-15"
+    description: "Probabilité moyenne qu'une PR réutilise le cache préexistant"
+  cache_install_speedup_ratio:
+    value: 0.60
+    unit: "ratio"
+    source: "Mesure empirique extraction archive tar gzip vs téléchargement réseau PyPI"
+    date: "2026-10-15"
+    description: "Gain de durée sur l'étape de setup des dépendances lors d'un hit de cache"
+
+# ------------------------------------------------------------------------------
+# M6 : Planificateur Éco-Carbone (Carbon-Aware Scheduler)
+# ------------------------------------------------------------------------------
+m6_carbon:
+  runner_power_watts:
+    value: 250
+    unit: "W"
+    source: "Spécification thermique TDP Intel Xeon Standard 2-cores (serveur rack)"
+    date: "2026-10-15"
+    description: "Consommation électrique moyenne d'une instance hôte en charge"
+  min_carbon_gain_threshold_g:
+    value: 1.0
+    unit: "gCO2"
+    source: "Seuil de significativité environnementale NexOps"
+    date: "2026-10-15"
+    description: "Seuil minimal en-dessous duquel aucun délai n'est proposé (exécution immédiate)"
+  typical_daily_profile:
+    value: [180, 160, 140, 120, 110, 100, 115, 145, 180, 200, 195, 190, 175, 165, 155, 160, 175, 205, 220, 210, 190, 170, 160, 170]
+    unit: "gCO2/kWh"
+    source: "Profil journalier typique sur 24h du réseau électrique britannique NESO UK 2024"
+    date: "2026-10-15"
+    description: "Profil de secours utilisé uniquement si l'API NESO et le cache disque sont indisponibles"
+
+# ------------------------------------------------------------------------------
+# M7 : Dimensionnement Prédictif de l'Autoscaler (Modèle M/M/c)
+# ------------------------------------------------------------------------------
+m7_autoscaler:
+  default_lambda_jobs_per_hour:
+    value: 10.0
+    unit: "jobs/h"
+    source: "Activité moyenne CI d'une équipe agile (15 développeurs, 5 pushes/jour)"
+    date: "2026-10-15"
+    description: "Taux d'arrivée moyen des jobs de build et de test"
+  target_wait_minutes:
+    value: 5.0
+    unit: "minutes"
+    source: "SLA interne de latence maximale de file d'attente CI/CD"
+    date: "2026-10-15"
+    description: "Temps d'attente toléré en file d'attente avant démarrage du job"
+  github_hosted_concurrency_limit:
+    value: 20
+    unit: "runners"
+    source: "Spécification officielle GitHub Actions Plan Team (limite de concurrence 20 jobs)"
+    date: "2026-10-15"
+    description: "Capacité maximale gérée par le fournisseur pour les runners hébergés"
+  traffic_poisson_assumption:
+    value: "Processus d'arrivée de Poisson homogène avec durées de service exponentielles (M/M/c)"
+    unit: "modèle mathématique"
+    source: "Théorie des files d'attente de Kendall-Erlang"
+    date: "2026-10-15"
+    description: "Hypothèse de distribution probabiliste des arrivées et des durées d'exécution"

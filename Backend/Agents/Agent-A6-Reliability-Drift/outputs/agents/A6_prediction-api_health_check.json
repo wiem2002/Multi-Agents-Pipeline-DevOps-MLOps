@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A6",
+  "idea_id": "A6-AGENT",
+  "message_type": "ReliabilityAssessment",
+  "input_id": "prediction-api/health_check",
+  "status": "CRITICAL",
+  "model": "agent A6 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-23T02:40:26Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "task_type": "health_check",
+    "service": "prediction-api",
+    "risk_level": "CRITICAL",
+    "deploy_recommendation": null,
+    "headline": "prediction-api présente un risque critique avec incidents DEPENDENCY récurrents, latence proche du SLO, budget d'erreur consommé, drift suspecté, et préparation au secours insuffisante.",
+    "findings": [
+      {
+        "signal_id": "A6-S01:prediction-api",
+        "status": "SLO_RISK",
+        "summary": "La latence p95 actuelle est à 264.7 ms, proche du SLO à 300 ms, et la prévision à +15 min est à 299.5 ms, indiquant un risque de dépassement du SLO.",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S03:prediction-api",
+        "status": "AT_RISK",
+        "summary": "Le budget d'erreur est consommé à 53.8 %, avec un burn rate élevé sur 1h (4.0), exposant le service à un risque accru d'incident.",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S02:prediction-api",
+        "status": "DRIFT_SUSPECTED",
+        "summary": "Deux features critiques ('age', 'basket_amount') montrent un drift significatif détecté par PSI, Wasserstein et un classifieur RF, pouvant impacter la qualité des prédictions.",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S06:prediction-api",
+        "status": "FRESH",
+        "summary": "Les données d'entrée sont fraîches et sans valeurs figées, ce qui est positif pour la qualité des prédictions.",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S04:prediction-api",
+        "status": "HIGH_RECURRENCE_RISK",
+        "summary": "Trois incidents DEPENDENCY en 30 jours, avec une probabilité de récidive à 50.3 % sous 7 jours, indiquant un risque élevé de répétition.",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S05:prediction-api",
+        "status": "CASCADE_SUSPECTED",
+        "summary": "En cas de panne, deux services en aval sont exposés, dont 'web-checkout' business-critical, augmentant l'impact potentiel.",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S07:prediction-api",
+        "status": "RECOVERY_NOT_READY",
+        "summary": "La préparation au secours est insuffisante, avec dépendances bloquantes ('redis'), capacité limitée et RTO estimé supérieur à l'objectif.",
+        "runbook_id": null
+      }
+    ],
+    "recommended_checks": [
+      "Identifier les endpoints qui renvoient des 5xx et depuis quand",
+      "Rapprocher le début de la consommation d'un déploiement ou d'un incident ouvert",
+      "Appliquer la politique POL-ERROR-BUDGET",
+      "Vérifier la préparation de la voie de secours selon RB-DR-01",
+      "Consulter les postmortems PM-CI-087 et PM-INC-040",
+      "Surveiller le drift des features critiques"
+    ],
+    "audience": "sre",
+    "policy_floors": {
+      "risk_floor": "CRITICAL",
+      "risk_reasons": [
+        "A6-S01:prediction-api = 1 pt",
+        "A6-S03:prediction-api = 2 pt",
+        "A6-S02:prediction-api = 2 pt",
+        "A6-S04:prediction-api = 2 pt",
+        "A6-S05:prediction-api = 3 pt",
+        "A6-S07:prediction-api = 2 pt",
+        "escalade : 5 signaux ≥ 2 pts"
+      ]
+    }
+  }
+}

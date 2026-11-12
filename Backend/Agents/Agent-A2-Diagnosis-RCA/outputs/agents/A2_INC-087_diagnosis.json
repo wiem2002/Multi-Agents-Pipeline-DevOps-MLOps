@@ -1,0 +1,164 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-087",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau expert A2 (procédure v3 + catalogue de signatures) · outils S01-S05 + RAG",
+  "computed_at": "2026-11-04T10:54:39Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-087",
+    "service_id": "fraud-api",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "fraud-api : error_rate_5xx à 0.12 (normal 0.003). Hypothèse principale, à confirmer : Conflit de version entre l'environnement d'entraînement et l'image de service (suspecté) (DEP-402, EVT-874, LOG-305). RESOURCE_EXHAUSTION affaibli par EVT-873, MET-871. Prochaine vérification : comparer `pip freeze` de l'image avec les versions loggées dans MLflow.",
+    "timeline": [
+      {
+        "ts": "2026-10-15T12:45:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-402",
+        "text": "Deployment D-402 commit f00d42: requirements.txt pandas==2.0.3 -> pandas==2.2.3"
+      },
+      {
+        "ts": "2026-10-15T12:50:00Z",
+        "source": "log",
+        "evidence_id": "LOG-301",
+        "text": "ERROR worker 2 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-15T12:52:00Z",
+        "source": "metric",
+        "evidence_id": "MET-31",
+        "text": "container memory usage 98% of limit"
+      },
+      {
+        "ts": "2026-10-15T12:54:00Z",
+        "source": "log",
+        "evidence_id": "LOG-305",
+        "text": "ERROR ImportError: cannot import name 'is_categorical' from 'pandas.api.types'"
+      },
+      {
+        "ts": "2026-10-15T12:59:00Z",
+        "source": "log",
+        "evidence_id": "EVT-874",
+        "text": "ERROR boot split: 6/6 workers raise ImportError: cannot import name 'is_categorical' from 'pandas.api.types' at startup since 12:47"
+      },
+      {
+        "ts": "2026-10-15T13:00:00Z",
+        "source": "A1",
+        "evidence_id": "INC-087-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.12 (baseline 0.003)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "DEPENDENCY_CONFLICT",
+        "statement": "Conflit de version entre l'environnement d'entraînement et l'image de service (suspecté)",
+        "support_share": 0.73,
+        "evidence_ids": [
+          "DEP-402",
+          "EVT-874",
+          "LOG-305"
+        ],
+        "next_checks": [
+          "comparer `pip freeze` de l'image avec les versions loggées dans MLflow",
+          "rejouer le chargement du modèle avec la version d'entraînement épinglée (hors prod)"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "CODE_REGRESSION",
+        "statement": "Régression de code introduite par le dernier déploiement (suspectée)",
+        "support_share": 0.15,
+        "evidence_ids": [
+          "DEP-402"
+        ],
+        "next_checks": [
+          "examiner le diff du commit",
+          "lancer les tests de contrat sur la version précédente"
+        ]
+      },
+      {
+        "rank": 3,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Saturation mémoire du conteneur / GPU (suspectée)",
+        "support_share": 0.12,
+        "evidence_ids": [
+          "LOG-301",
+          "MET-31"
+        ],
+        "next_checks": [
+          "consulter la courbe mémoire du pod sur 1 h",
+          "comparer batch size / limites avant-après"
+        ]
+      }
+    ],
+    "similar_incidents": [],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-DEP-02"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-087",
+    "evidence_collected": [
+      "worker_error_split",
+      "pod_events",
+      "memory_history"
+    ],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "DEPENDENCY_CONFLICT",
+          "path": [
+            "DEP-402",
+            "H1",
+            "EVT-874",
+            "INC-087-ALERT"
+          ],
+          "strength": 0.45,
+          "unproven_links": [],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H2",
+          "type": "CODE_REGRESSION",
+          "path": [
+            "DEP-402",
+            "H2"
+          ],
+          "strength": 0.09,
+          "unproven_links": [],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H3",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "H3",
+            "LOG-301",
+            "INC-087-ALERT"
+          ],
+          "strength": 0.09,
+          "unproven_links": [],
+          "has_cause_node": false
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

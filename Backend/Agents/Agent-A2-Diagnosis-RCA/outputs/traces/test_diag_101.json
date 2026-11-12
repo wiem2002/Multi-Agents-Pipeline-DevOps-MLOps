@@ -1,0 +1,765 @@
+{
+ "agent": "A2 · Diagnostic & Root Cause Analysis",
+ "task": "A1 vient d'ouvrir l'incident INC-101. Diagnostique-le : cause racine probable, preuves, vérifications.",
+ "brain": "expert A2 (procédure v3 + catalogue de signatures)",
+ "meta": {
+  "status": "DIAGNOSIS_PROPOSED",
+  "accepted": true,
+  "agent_id": "A2",
+  "ideas": {
+   "get_incident": "S01",
+   "get_timeline": "S01",
+   "scan_logs": "S01",
+   "build_incident_context": "S03",
+   "classify_error": "S01",
+   "scout_unknown_cause": "B03",
+   "search_incident_memory": "S02",
+   "search_knowledge": "S02",
+   "ask_reliability_agent": "S01",
+   "ask_cicd_finops_agent": "A2A",
+   "rank_hypotheses": "S01",
+   "recommend_next_evidence": "B02",
+   "collect_evidence": "B02",
+   "build_causal_graph": "B01",
+   "submit_diagnosis": "S01"
+  }
+ },
+ "events": [
+  {
+   "t": 0.007,
+   "kind": "thought",
+   "step": 1,
+   "text": "Je lis d'abord l'alerte A1 : service touché, signal, sévérité et sources de preuves disponibles.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.007,
+   "kind": "tool_call",
+   "step": 1,
+   "name": "get_incident",
+   "args": {
+    "incident_id": "INC-101"
+   },
+   "id": "call_8c0a998d11cb"
+  },
+  {
+   "t": 0.008,
+   "kind": "observation",
+   "step": 1,
+   "name": "get_incident",
+   "ok": true,
+   "latency_ms": 0.1,
+   "summary": "prediction-api : error_rate_5xx=0.23 (normal 0.002), SEV3 prod · 4 preuves, 305 lignes de logs",
+   "result": {
+    "incident": {
+     "incident_id": "INC-101",
+     "service_id": "prediction-api",
+     "detected_at": "2026-10-15T16:45:00Z",
+     "signal": "error_rate_5xx",
+     "value": 0.23,
+     "baseline": 0.002,
+     "severity": "SEV3",
+     "environment": "prod"
+    },
+    "available_sources": {
+     "data": 1,
+     "log": 2,
+     "deploy": 1
+    },
+    "log_window_lines": 305,
+    "headline": "prediction-api : error_rate_5xx=0.23 (normal 0.002), SEV3 prod · 4 preuves, 305 lignes de logs"
+   }
+  },
+  {
+   "t": 0.008,
+   "kind": "thought",
+   "step": 2,
+   "text": "prediction-api est en anomalie (error_rate_5xx). Je récupère en parallèle la chronologie des changements et je réduis le bruit des 305 lignes de logs (Drain3 + LSTM).",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.008,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_timeline",
+   "args": {
+    "incident_id": "INC-101"
+   },
+   "id": "call_ce9540cebd0a"
+  },
+  {
+   "t": 0.011,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_timeline",
+   "ok": true,
+   "latency_ms": 1.1,
+   "summary": "3 preuve(s) dans la fenêtre de 60 min, 1 exclue(s)",
+   "result": {
+    "window_min": 60,
+    "n_events": 3,
+    "events": [
+     {
+      "id": "DATA-728",
+      "source": "data",
+      "minutes_before_detection": 30.0,
+      "text": "feature-store schema v30 published: column 'tenure_days' removed from churn-xgb feature view"
+     },
+     {
+      "id": "LOG-104",
+      "source": "log",
+      "minutes_before_detection": 5.0,
+      "text": "ERROR ValueError: X has 57 features, but model is expecting 58 features"
+     },
+     {
+      "id": "LOG-097",
+      "source": "log",
+      "minutes_before_detection": 5.0,
+      "text": "ERROR request_id=22336 POST /predict status=503 upstream worker unavailable"
+     }
+    ],
+    "excluded": [
+     {
+      "id": "DEP-810",
+      "reason": "hors fenêtre (trop ancienne)"
+     }
+    ],
+    "headline": "3 preuve(s) dans la fenêtre de 60 min, 1 exclue(s)"
+   }
+  },
+  {
+   "t": 0.011,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "scan_logs",
+   "args": {
+    "incident_id": "INC-101",
+    "method": "both"
+   },
+   "id": "call_837265fe92ec"
+  },
+  {
+   "t": 2.916,
+   "kind": "observation",
+   "step": 2,
+   "name": "scan_logs",
+   "ok": true,
+   "latency_ms": 2903.4,
+   "summary": "305 lignes → 5 rares (Drain3), 13 anomalies d'ordre (LSTM)",
+   "result": {
+    "lines_in_window": 305,
+    "rare_templates": {
+     "status": "SUSPICIOUS_LINES_FOUND",
+     "lines_to_inspect": 5,
+     "volume_reduction_pct": 98.4,
+     "suspect_lines": [
+      {
+       "evidence_id": "LOG-097",
+       "seen_before": 0,
+       "raw": "ERROR request_id=22336 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-104",
+       "seen_before": 0,
+       "raw": "ERROR ValueError: X has 57 features, but model is expecting 58 features"
+      },
+      {
+       "evidence_id": "LOG-123",
+       "seen_before": 0,
+       "raw": "ERROR ValueError: X has 57 features, but model is expecting 58 features"
+      },
+      {
+       "evidence_id": "LOG-206",
+       "seen_before": 0,
+       "raw": "ERROR ValueError: X has 57 features, but model is expecting 58 features"
+      },
+      {
+       "evidence_id": "LOG-257",
+       "seen_before": 0,
+       "raw": "ERROR request_id=22336 POST /predict status=503 upstream worker unavailable"
+      }
+     ]
+    },
+    "sequence_lstm": {
+     "status": "SEQUENCE_ANOMALIES_FOUND",
+     "anomalies": [
+      {
+       "evidence_id": "LOG-016",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO Starting gunicorn worker pid=2363"
+      },
+      {
+       "evidence_id": "LOG-047",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO Starting gunicorn worker pid=3145"
+      },
+      {
+       "evidence_id": "LOG-058",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO Starting gunicorn worker pid=2643"
+      },
+      {
+       "evidence_id": "LOG-097",
+       "reason": "template jamais vu",
+       "raw": "ERROR request_id=22336 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-104",
+       "reason": "template jamais vu",
+       "raw": "ERROR ValueError: X has 57 features, but model is expecting 58 features"
+      },
+      {
+       "evidence_id": "LOG-123",
+       "reason": "template jamais vu",
+       "raw": "ERROR ValueError: X has 57 features, but model is expecting 58 features"
+      }
+     ],
+     "n_anomalies": 13
+    },
+    "headline": "305 lignes → 5 rares (Drain3), 13 anomalies d'ordre (LSTM)"
+   }
+  },
+  {
+   "t": 2.916,
+   "kind": "thought",
+   "step": 3,
+   "text": "Avant de chercher une cause, j'assemble le dossier d'enquête : faits classés, données manquantes et contradictions.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 2.916,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "build_incident_context",
+   "args": {
+    "incident_id": "INC-101"
+   },
+   "id": "call_aaafc909fcac"
+  },
+  {
+   "t": 2.921,
+   "kind": "observation",
+   "step": 3,
+   "name": "build_incident_context",
+   "ok": true,
+   "latency_ms": 4.0,
+   "summary": "dossier CTX-INC-101 : 6 faits (1 changement(s), 5 symptôme(s), 0 métrique(s)) · 2 manque(s) · 1 point(s) de vigilance · cohérence OK",
+   "result": {
+    "context_id": "CTX-INC-101",
+    "question": "Pourquoi prediction-api présente-t-il error_rate_5xx=0.23 (normal 0.002) ?",
+    "facts": [
+     {
+      "evidence_id": "DATA-728",
+      "minutes_before_detection": 30.0,
+      "source": "data",
+      "role": "changement",
+      "text": "feature-store schema v30 published: column 'tenure_days' removed from churn-xgb feature view"
+     },
+     {
+      "evidence_id": "LOG-104",
+      "minutes_before_detection": 5.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR ValueError: X has 57 features, but model is expecting 58 features"
+     },
+     {
+      "evidence_id": "LOG-097",
+      "minutes_before_detection": 5.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR request_id=22336 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "evidence_id": "LOG-123",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR ValueError: X has 57 features, but model is expecting 58 features"
+     },
+     {
+      "evidence_id": "LOG-206",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR ValueError: X has 57 features, but model is expecting 58 features"
+     },
+     {
+      "evidence_id": "LOG-257",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR request_id=22336 POST /predict status=503 upstream worker unavailable"
+     }
+    ],
+    "counts": {
+     "changes": 1,
+     "symptoms": 5,
+     "metrics": 0
+    },
+    "missing_data": [
+     "aucune métrique de ressources (mémoire, CPU) : impossible de juger une saturation",
+     "lignée du modèle (MLflow) absente : version d'entraînement inconnue"
+    ],
+    "contradictions": [
+     "preuves hors fenêtre écartées (postérieures ou trop anciennes) : DEP-810"
+    ],
+    "coherence": {
+     "ok": true,
+     "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+     }
+    },
+    "headline": "dossier CTX-INC-101 : 6 faits (1 changement(s), 5 symptôme(s), 0 métrique(s)) · 2 manque(s) · 1 point(s) de vigilance · cohérence OK"
+   }
+  },
+  {
+   "t": 2.921,
+   "kind": "thought",
+   "step": 4,
+   "text": "Je qualifie la famille de l'erreur la plus suspecte avec le classifieur ML.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 2.921,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "classify_error",
+   "args": {
+    "text": "ERROR ValueError: X has 57 features, but model is expecting 58 features"
+   },
+   "id": "call_40f3f7184ecc"
+  },
+  {
+   "t": 8.014,
+   "kind": "observation",
+   "step": 4,
+   "name": "classify_error",
+   "ok": true,
+   "latency_ms": 5091.1,
+   "summary": "DATA (CLASSIFIED, score 0.962)",
+   "result": {
+    "status": "CLASSIFIED",
+    "label": "DATA",
+    "score": 0.962,
+    "scores": {
+     "CODE": 0.01,
+     "DATA": 0.962,
+     "DEPENDENCY": 0.018,
+     "INFRA": 0.01
+    },
+    "top_terms": [
+     "features",
+     "valueerror",
+     "expecting",
+     "features model"
+    ],
+    "reason": null,
+    "headline": "DATA (CLASSIFIED, score 0.962)"
+   }
+  },
+  {
+   "t": 8.014,
+   "kind": "thought",
+   "step": 5,
+   "text": "Erreur classée DATA. Je cherche des incidents similaires déjà résolus et les procédures associées.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 8.014,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "search_incident_memory",
+   "args": {
+    "query": "prediction-api ERROR ValueError: X has 57 features, but model is expecting 58 features DATA",
+    "k": 3
+   },
+   "id": "call_81089ec5e8d3"
+  },
+  {
+   "t": 8.021,
+   "kind": "observation",
+   "step": 5,
+   "name": "search_incident_memory",
+   "ok": true,
+   "latency_ms": 5.9,
+   "summary": "similaires : INC-050 (0.689)",
+   "result": {
+    "status": "CONTEXT_FOUND",
+    "incidents": [
+     {
+      "incident_id": "INC-050",
+      "category": "DATA",
+      "service": "prediction-api",
+      "distance": 0.689,
+      "summary_and_fix": "X has 33 features but model expects 34 after feature removal. Feature list drift between training and serving. Fix: shared feature schema. Runbook RB-DATA-03."
+     }
+    ],
+    "headline": "similaires : INC-050 (0.689)"
+   }
+  },
+  {
+   "t": 8.021,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "search_knowledge",
+   "args": {
+    "query": "prediction-api ERROR ValueError: X has 57 features, but model is expecting 58 features DATA",
+    "k": 3
+   },
+   "id": "call_3047a40b3cd5"
+  },
+  {
+   "t": 8.031,
+   "kind": "observation",
+   "step": 5,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 7.6,
+   "summary": "documents : RB-DATA-03, PM-INC-050, PM-INC-040",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-DATA-03",
+      "type": "runbook",
+      "title": "Désalignement du schéma de features entre entraînement et service",
+      "section": "Symptômes",
+      "categories": [
+       "DATA"
+      ],
+      "passage": "`ValueError: X has 33 features, but model is expecting 34 features`, colonnes renommées ou supprimées\ndans le pipeline de features alors que le modèle servi attend l'ancien schéma."
+     },
+     {
+      "doc_id": "PM-INC-050",
+      "type": "postmortem",
+      "title": "Postmortem INC-050 — 33 features au lieu de 34",
+      "section": "Résumé",
+      "categories": [
+       "DATA"
+      ],
+      "passage": "Une feature a été retirée du pipeline de service sans réentraîner le modèle : « X has 33 features, but model\nis expecting 34 features »."
+     },
+     {
+      "doc_id": "PM-INC-040",
+      "type": "postmortem",
+      "title": "Postmortem INC-040 — cascade Redis → feature-store → API d'inférence",
+      "section": "Résumé",
+      "categories": [
+       "INFRA"
+      ],
+      "passage": "Redis a atteint maxclients ; le feature store a renvoyé des timeouts ; prediction-api et fraud-api ont\nproduit des 5xx, puis web-checkout a été dégradé."
+     }
+    ],
+    "headline": "documents : RB-DATA-03, PM-INC-050, PM-INC-040"
+   }
+  },
+  {
+   "t": 8.032,
+   "kind": "thought",
+   "step": 6,
+   "text": "Famille DATA : je demande à A6 si les données d'entrée du modèle ont dérivé.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 8.032,
+   "kind": "tool_call",
+   "step": 6,
+   "name": "ask_reliability_agent",
+   "args": {
+    "service": "prediction-api",
+    "check": "drift"
+   },
+   "id": "call_de004422e756"
+  },
+  {
+   "t": 8.032,
+   "kind": "bus",
+   "step": 6,
+   "src": "A2",
+   "dst": "A6",
+   "intent": "drift"
+  },
+  {
+   "t": 8.033,
+   "kind": "observation",
+   "step": 6,
+   "name": "ask_reliability_agent",
+   "ok": true,
+   "latency_ms": 0.1,
+   "summary": "A6 non joignable (A6_URL non configurée) : poursuis l'enquête sans cette information",
+   "result": {
+    "status": "A6_UNAVAILABLE",
+    "headline": "A6 non joignable (A6_URL non configurée) : poursuis l'enquête sans cette information"
+   }
+  },
+  {
+   "t": 8.033,
+   "kind": "thought",
+   "step": 7,
+   "text": "Le catalogue de signatures propose 1 hypothèse(s) : DATA_ISSUE. Je les fais valider et scorer.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 8.033,
+   "kind": "tool_call",
+   "step": 7,
+   "name": "rank_hypotheses",
+   "args": {
+    "incident_id": "INC-101",
+    "hypotheses": [
+     {
+      "type": "DATA_ISSUE",
+      "statement": "Données d'entrée non conformes au contrat (suspecté)",
+      "evidence_ids": [
+       "DATA-728",
+       "LOG-104",
+       "LOG-123",
+       "LOG-206"
+      ]
+     }
+    ]
+   },
+   "id": "call_d16d172b37ab"
+  },
+  {
+   "t": 8.036,
+   "kind": "observation",
+   "step": 7,
+   "name": "rank_hypotheses",
+   "ok": true,
+   "latency_ms": 0.7,
+   "summary": "CLEAR_LEADER · DATA_ISSUE 1.0",
+   "result": {
+    "verdict": "CLEAR_LEADER",
+    "margin": 1.0,
+    "ranked": [
+     {
+      "rank": 1,
+      "type": "DATA_ISSUE",
+      "statement": "Données d'entrée non conformes au contrat (suspecté)",
+      "support_share": 1.0,
+      "evidence_ids": [
+       "DATA-728",
+       "LOG-104",
+       "LOG-123",
+       "LOG-206"
+      ],
+      "evidence_sources": [
+       "data",
+       "log"
+      ]
+     }
+    ],
+    "rejected": [],
+    "unexplained_error_evidence": [],
+    "note": "support_share = part de soutien observable, PAS une probabilité calibrée",
+    "headline": "CLEAR_LEADER · DATA_ISSUE 1.0"
+   }
+  },
+  {
+   "t": 8.036,
+   "kind": "thought",
+   "step": 8,
+   "text": "Je construis le graphe causal candidat pour expliciter les chaînes changement → cause → symptôme et comparer les branches.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 8.036,
+   "kind": "tool_call",
+   "step": 8,
+   "name": "build_causal_graph",
+   "args": {
+    "incident_id": "INC-101"
+   },
+   "id": "call_1995a15bcc02"
+  },
+  {
+   "t": 8.864,
+   "kind": "observation",
+   "step": 8,
+   "name": "build_causal_graph",
+   "ok": true,
+   "latency_ms": 825.7,
+   "summary": "graphe 6 nœuds / 7 arêtes · branche la plus forte DATA_ISSUE (0.33) : DATA-728 → H1 → LOG-104 → INC-101-ALERT · validateur OK",
+   "result": {
+    "nodes": 6,
+    "edges": [
+     {
+      "from": "H1",
+      "to": "LOG-104",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.85,
+      "why": "motif « expecting \\d+ features » attendu pour DATA_ISSUE"
+     },
+     {
+      "from": "H1",
+      "to": "LOG-123",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.5,
+      "why": "motif « expecting \\d+ features » attendu pour DATA_ISSUE"
+     },
+     {
+      "from": "H1",
+      "to": "LOG-206",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.5,
+      "why": "motif « expecting \\d+ features » attendu pour DATA_ISSUE"
+     },
+     {
+      "from": "DATA-728",
+      "to": "H1",
+      "relation": "pourrait contribuer à",
+      "status": "SOUTENU",
+      "support": 0.33,
+      "why": "motif « schema v\\d+ published » compatible avec DATA_ISSUE ; 30 min avant l'alerte"
+     },
+     {
+      "from": "LOG-104",
+      "to": "INC-101-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "observé avant la détection"
+     },
+     {
+      "from": "LOG-123",
+      "to": "INC-101-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "ligne de la fenêtre d'incident"
+     },
+     {
+      "from": "LOG-206",
+      "to": "INC-101-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "ligne de la fenêtre d'incident"
+     }
+    ],
+    "chains": [
+     {
+      "hypothesis": "H1",
+      "type": "DATA_ISSUE",
+      "path": [
+       "DATA-728",
+       "H1",
+       "LOG-104",
+       "INC-101-ALERT"
+      ],
+      "strength": 0.33,
+      "unproven_links": [],
+      "has_cause_node": true
+     }
+    ],
+    "validator": {
+     "acyclique (DAG)": true,
+     "chaque arête cite une preuve existante": true,
+     "ordre temporel cause → symptôme": true,
+     "aucune arête présentée comme prouvée": true
+    },
+    "temporal_violations": [],
+    "svg_file": "outputs/agents/A2_INC-101_causal_graph.svg",
+    "note": "graphe de CANDIDATS : une arête SOUTENUE reste une hypothèse, pas une causalité démontrée",
+    "headline": "graphe 6 nœuds / 7 arêtes · branche la plus forte DATA_ISSUE (0.33) : DATA-728 → H1 → LOG-104 → INC-101-ALERT · validateur OK"
+   }
+  },
+  {
+   "t": 8.864,
+   "kind": "thought",
+   "step": 9,
+   "text": "Verdict CLEAR_LEADER (DATA_ISSUE 1.0) : je propose ce diagnostic, sans le présenter comme confirmé.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 8.864,
+   "kind": "tool_call",
+   "step": 9,
+   "name": "submit_diagnosis",
+   "args": {
+    "incident_id": "INC-101",
+    "status": "DIAGNOSIS_PROPOSED",
+    "root_cause_type": "DATA_ISSUE",
+    "summary": "prediction-api : error_rate_5xx à 0.23 (normal 0.002). Hypothèse principale, à confirmer : Données d'entrée non conformes au contrat (suspecté) (DATA-728, LOG-104, LOG-123, LOG-206). Incident similaire : INC-050. Prochaine vérification : valider le schéma du dernier lot.",
+    "hypotheses": [
+     {
+      "type": "DATA_ISSUE",
+      "statement": "Données d'entrée non conformes au contrat (suspecté)",
+      "evidence_ids": [
+       "DATA-728",
+       "LOG-104",
+       "LOG-123",
+       "LOG-206"
+      ],
+      "next_checks": [
+       "valider le schéma du dernier lot",
+       "comparer les distributions de features avec l'agent A6 (drift)"
+      ]
+     }
+    ],
+    "similar_incidents": [
+     "INC-050"
+    ],
+    "runbooks": [
+     "RB-DATA-03"
+    ],
+    "audience": "sre"
+   },
+   "id": "call_b4e1c7852c1e"
+  },
+  {
+   "t": 8.87,
+   "kind": "observation",
+   "step": 9,
+   "name": "submit_diagnosis",
+   "ok": true,
+   "latency_ms": 4.7,
+   "summary": "DIAGNOSIS_PROPOSED",
+   "result": {
+    "accepted": true,
+    "status": "DIAGNOSIS_PROPOSED",
+    "report_id": "A2_INC-101",
+    "published_to": "orchestrateur"
+   }
+  },
+  {
+   "t": 8.87,
+   "kind": "validation",
+   "step": 9,
+   "accepted": true
+  },
+  {
+   "t": 8.87,
+   "kind": "final",
+   "step": 9,
+   "status": "DIAGNOSIS_PROPOSED"
+  }
+ ],
+ "artifacts": [
+  {
+   "title": "Idée S03 · Dossier d'incident (IncidentContext)",
+   "md": "**CTX-INC-101** · Pourquoi prediction-api présente-t-il error_rate_5xx=0.23 (normal 0.002) ?\n\n**Faits (du plus ancien au plus récent)**\n- `DATA-728` [changement, data, -30 min] feature-store schema v30 published: column 'tenure_days' removed from churn-xgb feature view\n- `LOG-104` [symptôme, log, -5 min] ERROR ValueError: X has 57 features, but model is expecting 58 features\n- `LOG-097` [symptôme, log, -5 min] ERROR request_id=22336 POST /predict status=503 upstream worker unavailable\n- `LOG-123` [symptôme (ligne rare), log] ERROR ValueError: X has 57 features, but model is expecting 58 features\n- `LOG-206` [symptôme (ligne rare), log] ERROR ValueError: X has 57 features, but model is expecting 58 features\n- `LOG-257` [symptôme (ligne rare), log] ERROR request_id=22336 POST /predict status=503 upstream worker unavailable\n\n**Données manquantes**\n- aucune métrique de ressources (mémoire, CPU) : impossible de juger une saturation\n- lignée du modèle (MLflow) absente : version d'entraînement inconnue\n\n**Points de vigilance / contradictions**\n- preuves hors fenêtre écartées (postérieures ou trop anciennes) : DEP-810\n\n**Test de cohérence :** OK — identifiants existants ✓, aucune preuve postérieure à la détection ✓, fenêtre respectée ✓, aucun doublon ✓"
+  },
+  {
+   "title": "Idée B01 · Graphe causal candidat",
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 282\" width=\"100%\" style=\"font-family:system-ui,sans-serif;max-width:1000px\"><defs><marker id=\"ar\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"9\" markerHeight=\"9\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\"><path d=\"M0,0L10,5L0,10z\" fill=\"#5f6368\"/></marker></defs><text x=\"15\" y=\"22\" font-size=\"15\" font-weight=\"700\" fill=\"#202124\">Graphe causal candidat · INC-101</text><text x=\"15\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Changements</text><text x=\"265\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Hypothèses (score)</text><text x=\"515\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Symptômes / métriques</text><text x=\"765\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Alerte</text><path d=\"M485,162.0 C525,162.0 475,98.0 515,98.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « expecting \\d+ features » attendu pour DATA_ISSUE</title></path><path d=\"M485,162.0 C525,162.0 475,162.0 515,162.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « expecting \\d+ features » attendu pour DATA_ISSUE</title></path><path d=\"M485,162.0 C525,162.0 475,226.0 515,226.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « expecting \\d+ features » attendu pour DATA_ISSUE</title></path><path d=\"M235,162.0 C275,162.0 225,162.0 265,162.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>pourrait contribuer à · SOUTENU · motif « schema v\\d+ published » compatible avec DATA_ISSUE ; 30 min avant l&#x27;alerte</title></path><path d=\"M735,98.0 C775,98.0 725,162.0 765,162.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · observé avant la détection</title></path><path d=\"M735,162.0 C775,162.0 725,162.0 765,162.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · ligne de la fenêtre d&#x27;incident</title></path><path d=\"M735,226.0 C775,226.0 725,162.0 765,162.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · ligne de la fenêtre d&#x27;incident</title></path><g><rect x=\"765\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#ede7f6\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"773\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">Alerte A1 · error_rate_5xx=0.23</text><text x=\"773\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\"></text><title>Alerte A1 · error_rate_5xx=0.23</title></g><g><rect x=\"265\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fef3e2\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"273\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">H1 DATA_ISSUE (1.0)</text><text x=\"273\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\"></text><title>H1 DATA_ISSUE (1.0)</title></g><g><rect x=\"15\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#e8f0fe\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"23\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">DATA-728 · feature-store schema</text><text x=\"23\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\">v30 published: column …</text><title>DATA-728 · feature-store schema v30 published: column &#x27;tenure_days&#x27; r</title></g><g><rect x=\"515\" y=\"75.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"94.0\" font-size=\"11.5\" fill=\"#202124\">LOG-104 · ERROR ValueError: X has</text><text x=\"523\" y=\"110.0\" font-size=\"11.5\" fill=\"#3c4043\">57 features, but model is …</text><title>LOG-104 · ERROR ValueError: X has 57 features, but model is expectin</title></g><g><rect x=\"515\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">LOG-123 · ERROR ValueError: X has</text><text x=\"523\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\">57 features, but model is …</text><title>LOG-123 · ERROR ValueError: X has 57 features, but model is expectin</title></g><g><rect x=\"515\" y=\"203.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"222.0\" font-size=\"11.5\" fill=\"#202124\">LOG-206 · ERROR ValueError: X has</text><text x=\"523\" y=\"238.0\" font-size=\"11.5\" fill=\"#3c4043\">57 features, but model is …</text><title>LOG-206 · ERROR ValueError: X has 57 features, but model is expectin</title></g><line x1=\"15\" y1=\"264\" x2=\"45\" y2=\"264\" stroke=\"#1a73e8\" stroke-width=\"2.5\"/><text x=\"52\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">SOUTENU</text><line x1=\"205\" y1=\"264\" x2=\"235\" y2=\"264\" stroke=\"#9aa0a6\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><text x=\"242\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">NON PROUVÉ</text><line x1=\"395\" y1=\"264\" x2=\"425\" y2=\"264\" stroke=\"#c5221f\" stroke-width=\"2.5\"/><text x=\"432\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">CORRÉLATION</text><line x1=\"585\" y1=\"264\" x2=\"615\" y2=\"264\" stroke=\"#e37400\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><text x=\"622\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">CONTRE-PREUVE</text><text x=\"775\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">trait épais = branche la plus forte</text></svg>"
+  }
+ ],
+ "duration_s": 8.87,
+ "report_md": "# Rapport d'incident INC-101 — prediction-api\n**Sévérité :** SEV3 · **Statut :** ⚠️ UNCONFIRMED (à confirmer par un humain)\n\n**Résumé.** prediction-api : error_rate_5xx à 0.23 (normal 0.002). Hypothèse principale, à confirmer : Données d'entrée non conformes au contrat (suspecté) (DATA-728, LOG-104, LOG-123, LOG-206). Incident similaire : INC-050. Prochaine vérification : valider le schéma du dernier lot.\n\n## Chronologie\n- `2026-10-15T16:15:00Z` [data] **DATA-728** — feature-store schema v30 published: column 'tenure_days' removed from churn-xgb feature view\n- `2026-10-15T16:40:00Z` [log] **LOG-104** — ERROR ValueError: X has 57 features, but model is expecting 58 features\n- `2026-10-15T16:45:00Z` [log (fenêtre)] **LOG-123** — ERROR ValueError: X has 57 features, but model is expecting 58 features\n- `2026-10-15T16:45:00Z` [log (fenêtre)] **LOG-206** — ERROR ValueError: X has 57 features, but model is expecting 58 features\n- `2026-10-15T16:45:00Z` [A1] **INC-101-DETECT** — A1 AnomalyEvent: error_rate_5xx=0.23 (baseline 0.002)\n\n## Hypothèses classées\n1. **DATA_ISSUE** (soutien 1.0) — Données d'entrée non conformes au contrat (suspecté)\n   - Preuves : DATA-728, LOG-104, LOG-123, LOG-206\n   - Vérifications suivantes : valider le schéma du dernier lot; comparer les distributions de features avec l'agent A6 (drift)\n\n**Incidents similaires (mémoire) :** INC-050\n\n## Limites\n- Corrélation temporelle ≠ causalité prouvée\n- support_share n'est pas une probabilité calibrée\n- Données de démonstration synthétiques\n\n**Dossier d'enquête (S03) :** CTX-INC-101 — 6 faits, 2 donnée(s) manquante(s), 1 point(s) de vigilance, cohérence OK\n**Graphe causal candidat (B01) :** branche la plus forte DATA-728 → H1 → LOG-104 → INC-101-ALERT (force 0.33) · fichier outputs/agents/A2_INC-101_causal_graph.svg\n**Procédures à suivre (RAG) :** RB-DATA-03\n**Statut agent :** DIAGNOSIS_PROPOSED · **audience :** sre · **prochain destinataire :** orchestrateur → A3/A4 (aucune action exécutée par A2)"
+}

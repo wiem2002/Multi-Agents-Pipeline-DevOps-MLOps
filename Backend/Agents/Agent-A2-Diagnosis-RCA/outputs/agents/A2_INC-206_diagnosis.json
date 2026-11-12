@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-206",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau expert A2 (procédure v3 + catalogue de signatures) · outils S01-S05 + RAG",
+  "computed_at": "2026-11-10T07:59:33Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-206",
+    "service_id": "fraud-api",
+    "severity": "SEV3",
+    "status": "UNCONFIRMED",
+    "summary": "fraud-api : error_rate_5xx à 0.21 (normal 0.002). Hypothèse principale, à confirmer : Données d'entrée non conformes au contrat (suspecté) (DATA-691, LOG-096, LOG-140). Incident similaire : INC-023. Prochaine vérification : valider le schéma du dernier lot.",
+    "timeline": [
+      {
+        "ts": "2026-10-19T18:24:00Z",
+        "source": "data",
+        "evidence_id": "DATA-691",
+        "text": "New upstream CRM export ingested into feature-store (41k rows)"
+      },
+      {
+        "ts": "2026-10-19T18:56:00Z",
+        "source": "log",
+        "evidence_id": "LOG-096",
+        "text": "ERROR ValueError: Input X contains NaN in column 'income'"
+      },
+      {
+        "ts": "2026-10-19T19:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-140",
+        "text": "ERROR ValueError: Input X contains NaN in column 'income'"
+      },
+      {
+        "ts": "2026-10-19T19:00:00Z",
+        "source": "A1",
+        "evidence_id": "INC-206-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.21 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "DATA_ISSUE",
+        "statement": "Données d'entrée non conformes au contrat (suspecté)",
+        "support_share": 1.0,
+        "evidence_ids": [
+          "DATA-691",
+          "LOG-096",
+          "LOG-140"
+        ],
+        "next_checks": [
+          "valider le schéma du dernier lot",
+          "comparer les distributions de features avec l'agent A6 (drift)"
+        ]
+      }
+    ],
+    "similar_incidents": [
+      "INC-023"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-DATA-01",
+      "RB-DATA-03"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-206",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "DATA_ISSUE",
+          "path": [
+            "DATA-691",
+            "H1",
+            "LOG-096",
+            "INC-206-ALERT"
+          ],
+          "strength": 0.27,
+          "unproven_links": [],
+          "has_cause_node": true
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

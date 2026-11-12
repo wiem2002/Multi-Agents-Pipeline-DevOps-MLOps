@@ -1,0 +1,461 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Trace A2 · Diagnostic &amp; Root Cause Analysis</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1d2433;--muted:#5d6b82;--line:#e3e7ef;--accent:#4f46e5;
+--ok:#0f9d58;--bad:#d93025;--warn:#c77700;--tool:#a15c00;--think:#0b7285;--code:#f1f3f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1320;--card:#171c2c;--ink:#e6e9f2;
+--muted:#9aa5bd;--line:#2a3147;--accent:#8b85ff;--ok:#3ddc84;--bad:#ff6b5e;--warn:#ffb74d;--tool:#ffb74d;
+--think:#5fd3e6;--code:#10162a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,
+"Segoe UI",Roboto,sans-serif}main{max-width:1040px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 12px}.sub{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font-size:20px}.kpi.wide{grid-column:span 2}.kpi span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;font-size:13px;border:1px solid currentColor}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{font:12px ui-monospace,Menlo,monospace;padding:3px 8px;
+border-radius:8px;background:var(--code);border:1px solid var(--line)}
+.tl{position:relative;margin-left:14px;border-left:2px solid var(--line);padding-left:18px}
+.ev{position:relative;margin:10px 0}.ev:before{content:attr(data-icon);position:absolute;left:-31px;top:2px;
+width:24px;height:24px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;
+place-items:center;font-size:13px}.ev .h{font-size:12px;color:var(--muted)}
+.thought{color:var(--think);font-style:italic}.call{font:13px ui-monospace,Menlo,monospace;color:var(--tool);
+word-break:break-word}details{margin-top:4px}summary{cursor:pointer;color:var(--muted);font-size:13px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;
+font:12px/1.45 ui-monospace,Menlo,monospace;max-height:420px;white-space:pre-wrap;word-break:break-word}
+.val{font-weight:600}.report h1{font-size:20px}.report h2{font-size:16px}.report code{background:var(--code);
+padding:1px 5px;border-radius:5px;font-size:13px}.report li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+a{color:var(--accent)}footer{margin-top:40px;color:var(--muted);font-size:12px}
+</style></head><body><main>
+<div class="sub">AgentDeploy · trace d'exécution d'agent</div>
+<h1>A2 · Diagnostic &amp; Root Cause Analysis</h1>
+<div class="sub">Cerveau : <b>LLM openai:gpt-4.1-mini (function calling natif) → repli expert A2 (procédure v3 + catalogue de signatures)</b></div>
+<div class="kpis"><div class="kpi wide"><span>statut</span><b><span class="pill ok">DIAGNOSIS_PROPOSED</span></b></div><div class="kpi"><span>appels d&#x27;outils</span><b>10</b></div><div class="kpi"><span>tours</span><b>8</b></div><div class="kpi"><span>auto-corrections</span><b>0</b></div><div class="kpi"><span>durée</span><b>13.04 s</b></div><div class="kpi"><span>replis</span><b>1</b></div></div>
+<div class="card"><div class="sub">Tâche reçue</div><div>A1 vient d&#x27;ouvrir l&#x27;incident INC-203. Diagnostique-le : cause racine probable, preuves, vérifications.</div>
+<div class="chips"><span class="chip">1. get_incident <b>· S01</b></span><span class="chip">2. get_timeline <b>· S01</b></span><span class="chip">3. scan_logs <b>· S01</b></span><span class="chip">4. build_incident_context <b>· S03</b></span><span class="chip">5. classify_error <b>· S01</b></span><span class="chip">6. search_incident_memory <b>· S02</b></span><span class="chip">7. search_knowledge <b>· S02</b></span><span class="chip">8. rank_hypotheses <b>· S01</b></span><span class="chip">9. build_causal_graph <b>· B01</b></span><span class="chip">10. submit_diagnosis <b>· S01</b></span></div><div class="sub" style="margin-top:8px">Idées mobilisées dans cet épisode : <b>B01, S01, S02, S03</b></div></div>
+<h2>Rapport produit</h2><div class="card report"><h2>Rapport d&#x27;incident INC-203 — prediction-api</h2>
+<p><b>Sévérité :</b> SEV3 · <b>Statut :</b> ⚠️ UNCONFIRMED (à confirmer par un humain)</p>
+<p><b>Résumé.</b> prediction-api : pod_restarts à 24 (normal 0). Hypothèse principale, à confirmer : Régression de code introduite par le dernier déploiement (suspectée) (DEP-486, LOG-087, LOG-136, LOG-211). Prochaine vérification : examiner le diff du commit.</p>
+<h3>Chronologie</h3>
+<ul>
+<li><code>2026-10-12T08:06:00Z</code> [deploy] <b>DEP-486</b> — Deployment D-422 commit 440be6: lazy model loading in postprocess</li>
+<li><code>2026-10-12T08:11:00Z</code> [log] <b>LOG-087</b> — ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()</li>
+<li><code>2026-10-12T08:15:00Z</code> [log (fenêtre)] <b>LOG-136</b> — ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()</li>
+<li><code>2026-10-12T08:15:00Z</code> [log (fenêtre)] <b>LOG-211</b> — ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()</li>
+<li><code>2026-10-12T08:15:00Z</code> [A1] <b>INC-203-DETECT</b> — A1 AnomalyEvent: pod_restarts=24 (baseline 0)</li>
+</ul>
+<h3>Hypothèses classées</h3>
+<ul>
+<li><b>CODE_REGRESSION</b> (soutien 1.0) — Régression de code introduite par le dernier déploiement (suspectée)</li>
+<li>Preuves : DEP-486, LOG-087, LOG-136, LOG-211</li>
+<li>Vérifications suivantes : examiner le diff du commit; lancer les tests de contrat sur la version précédente</li>
+</ul>
+<h3>Limites</h3>
+<ul>
+<li>Corrélation temporelle ≠ causalité prouvée</li>
+<li>support_share n&#x27;est pas une probabilité calibrée</li>
+<li>Données de démonstration synthétiques</li>
+</ul>
+<p><b>Dossier d&#x27;enquête (S03) :</b> CTX-INC-203 — 6 faits, 2 donnée(s) manquante(s), 1 point(s) de vigilance, cohérence OK</p>
+<p><b>Graphe causal candidat (B01) :</b> branche la plus forte DEP-486 → H1 → LOG-087 → INC-203-ALERT (force 0.74) · fichier outputs/agents/A2_INC-203_causal_graph.svg</p>
+<p><b>Procédures à suivre (RAG) :</b> RB-CODE-03</p>
+<p><b>Statut agent :</b> DIAGNOSIS_PROPOSED · <b>audience :</b> sre · <b>prochain destinataire :</b> orchestrateur → A3/A4 (aucune action exécutée par A2)</p></div>
+<h2>Idée S03 · Dossier d&#x27;incident (IncidentContext)</h2><div class="card report" style="overflow:auto"><p><b>CTX-INC-203</b> · Pourquoi prediction-api présente-t-il pod_restarts=24 (normal 0) ?</p>
+<p><b>Faits (du plus ancien au plus récent)</b></p>
+<ul>
+<li><code>DEP-486</code> [changement, deploy, -9 min] Deployment D-422 commit 440be6: lazy model loading in postprocess</li>
+<li><code>LOG-093</code> [symptôme, log, -7 min] ERROR request_id=66005 POST /predict status=503 upstream worker unavailable</li>
+<li><code>LOG-087</code> [symptôme, log, -4 min] ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()</li>
+<li><code>LOG-126</code> [symptôme (ligne rare), log] ERROR request_id=66005 POST /predict status=503 upstream worker unavailable</li>
+<li><code>LOG-136</code> [symptôme (ligne rare), log] ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()</li>
+<li><code>LOG-211</code> [symptôme (ligne rare), log] ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()</li>
+</ul>
+<p><b>Données manquantes</b></p>
+<ul>
+<li>aucune métrique de ressources (mémoire, CPU) : impossible de juger une saturation</li>
+<li>lignée du modèle (MLflow) absente : version d&#x27;entraînement inconnue</li>
+</ul>
+<p><b>Points de vigilance / contradictions</b></p>
+<ul>
+<li>preuves hors fenêtre écartées (postérieures ou trop anciennes) : DEP-534</li>
+</ul>
+<p><b>Test de cohérence :</b> OK — identifiants existants ✓, aucune preuve postérieure à la détection ✓, fenêtre respectée ✓, aucun doublon ✓</p></div><h2>Idée B01 · Graphe causal candidat</h2><div class="card report" style="overflow:auto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 282" width="100%" style="font-family:system-ui,sans-serif;max-width:1000px"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#5f6368"/></marker></defs><text x="15" y="22" font-size="15" font-weight="700" fill="#202124">Graphe causal candidat · INC-203</text><text x="15" y="46" font-size="12" fill="#5f6368">Changements</text><text x="265" y="46" font-size="12" fill="#5f6368">Hypothèses (score)</text><text x="515" y="46" font-size="12" fill="#5f6368">Symptômes / métriques</text><text x="765" y="46" font-size="12" fill="#5f6368">Alerte</text><path d="M485,162.0 C525,162.0 475,98.0 515,98.0" fill="none" stroke="#1a73e8" stroke-width="3.2" marker-end="url(#ar)"><title>expliquerait · SOUTENU · motif « AttributeError » attendu pour CODE_REGRESSION</title></path><path d="M485,162.0 C525,162.0 475,162.0 515,162.0" fill="none" stroke="#1a73e8" stroke-width="1.6" marker-end="url(#ar)"><title>expliquerait · SOUTENU · motif « AttributeError » attendu pour CODE_REGRESSION</title></path><path d="M485,162.0 C525,162.0 475,226.0 515,226.0" fill="none" stroke="#1a73e8" stroke-width="1.6" marker-end="url(#ar)"><title>expliquerait · SOUTENU · motif « AttributeError » attendu pour CODE_REGRESSION</title></path><path d="M235,162.0 C275,162.0 225,162.0 265,162.0" fill="none" stroke="#1a73e8" stroke-width="3.2" marker-end="url(#ar)"><title>pourrait contribuer à · SOUTENU · motif « Deployment D-\d+ commit » compatible avec CODE_REGRESSION ; 9 min avant l&#x27;alerte</title></path><path d="M735,98.0 C775,98.0 725,162.0 765,162.0" fill="none" stroke="#c5221f" stroke-width="3.2" marker-end="url(#ar)"><title>précède · CORRÉLATION · observé avant la détection</title></path><path d="M735,162.0 C775,162.0 725,162.0 765,162.0" fill="none" stroke="#c5221f" stroke-width="1.6" marker-end="url(#ar)"><title>précède · CORRÉLATION · ligne de la fenêtre d&#x27;incident</title></path><path d="M735,226.0 C775,226.0 725,162.0 765,162.0" fill="none" stroke="#c5221f" stroke-width="1.6" marker-end="url(#ar)"><title>précède · CORRÉLATION · ligne de la fenêtre d&#x27;incident</title></path><g><rect x="765" y="139.0" width="220" height="46" rx="9" fill="#ede7f6" stroke="#5f6368" stroke-width="0.8"/><text x="773" y="158.0" font-size="11.5" fill="#202124">Alerte A1 · pod_restarts=24</text><text x="773" y="174.0" font-size="11.5" fill="#3c4043"></text><title>Alerte A1 · pod_restarts=24</title></g><g><rect x="265" y="139.0" width="220" height="46" rx="9" fill="#fef3e2" stroke="#5f6368" stroke-width="0.8"/><text x="273" y="158.0" font-size="11.5" fill="#202124">H1 CODE_REGRESSION (1.0)</text><text x="273" y="174.0" font-size="11.5" fill="#3c4043"></text><title>H1 CODE_REGRESSION (1.0)</title></g><g><rect x="15" y="139.0" width="220" height="46" rx="9" fill="#e8f0fe" stroke="#5f6368" stroke-width="0.8"/><text x="23" y="158.0" font-size="11.5" fill="#202124">DEP-486 · Deployment D-422 commit</text><text x="23" y="174.0" font-size="11.5" fill="#3c4043">440be6: lazy model loading in …</text><title>DEP-486 · Deployment D-422 commit 440be6: lazy model loading in post</title></g><g><rect x="515" y="75.0" width="220" height="46" rx="9" fill="#fde8e8" stroke="#5f6368" stroke-width="0.8"/><text x="523" y="94.0" font-size="11.5" fill="#202124">LOG-087 · ERROR AttributeError:</text><text x="523" y="110.0" font-size="11.5" fill="#3c4043">&#x27;NoneType&#x27; object has no …</text><title>LOG-087 · ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;</title></g><g><rect x="515" y="139.0" width="220" height="46" rx="9" fill="#fde8e8" stroke="#5f6368" stroke-width="0.8"/><text x="523" y="158.0" font-size="11.5" fill="#202124">LOG-136 · ERROR AttributeError:</text><text x="523" y="174.0" font-size="11.5" fill="#3c4043">&#x27;NoneType&#x27; object has no …</text><title>LOG-136 · ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;</title></g><g><rect x="515" y="203.0" width="220" height="46" rx="9" fill="#fde8e8" stroke="#5f6368" stroke-width="0.8"/><text x="523" y="222.0" font-size="11.5" fill="#202124">LOG-211 · ERROR AttributeError:</text><text x="523" y="238.0" font-size="11.5" fill="#3c4043">&#x27;NoneType&#x27; object has no …</text><title>LOG-211 · ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;</title></g><line x1="15" y1="264" x2="45" y2="264" stroke="#1a73e8" stroke-width="2.5"/><text x="52" y="268" font-size="11.5" fill="#3c4043">SOUTENU</text><line x1="205" y1="264" x2="235" y2="264" stroke="#9aa0a6" stroke-width="2.5" stroke-dasharray="6 4"/><text x="242" y="268" font-size="11.5" fill="#3c4043">NON PROUVÉ</text><line x1="395" y1="264" x2="425" y2="264" stroke="#c5221f" stroke-width="2.5"/><text x="432" y="268" font-size="11.5" fill="#3c4043">CORRÉLATION</text><line x1="585" y1="264" x2="615" y2="264" stroke="#e37400" stroke-width="2.5" stroke-dasharray="6 4"/><text x="622" y="268" font-size="11.5" fill="#3c4043">CONTRE-PREUVE</text><text x="775" y="268" font-size="11.5" fill="#3c4043">trait épais = branche la plus forte</text></svg></div>
+<h2>Raisonnement pas à pas</h2><div class="tl"><div class="ev" data-icon="⚠"><div class="h">tour 1 · t+2.6s · handoff</div><div class="val warn">repli sur le cerveau expert : AuthenticationError: Error code: 401 - Incorrect API key provided: sk-proj-**************************************************************************************************************************************************</div></div><div class="ev" data-icon="🧠"><div class="h">tour 1 · t+2.6s · thought</div><div class="thought">Je lis d&#x27;abord l&#x27;alerte A1 : service touché, signal, sévérité et sources de preuves disponibles.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 1 · t+2.6s · tool_call</div><div class="call">get_incident({&quot;incident_id&quot;: &quot;INC-203&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 1 · t+2.6s · observation</div><div class="ok">prediction-api : pod_restarts=24 (normal 0), SEV3 prod · 4 preuves, 305 lignes de logs <span class="sub">(0.2 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;incident&quot;: {
+  &quot;incident_id&quot;: &quot;INC-203&quot;,
+  &quot;service_id&quot;: &quot;prediction-api&quot;,
+  &quot;detected_at&quot;: &quot;2026-10-12T08:15:00Z&quot;,
+  &quot;signal&quot;: &quot;pod_restarts&quot;,
+  &quot;value&quot;: 24,
+  &quot;baseline&quot;: 0,
+  &quot;severity&quot;: &quot;SEV3&quot;,
+  &quot;environment&quot;: &quot;prod&quot;
+ },
+ &quot;available_sources&quot;: {
+  &quot;log&quot;: 2,
+  &quot;deploy&quot;: 2
+ },
+ &quot;log_window_lines&quot;: 305,
+ &quot;headline&quot;: &quot;prediction-api : pod_restarts=24 (normal 0), SEV3 prod · 4 preuves, 305 lignes de logs&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 2 · t+2.6s · thought</div><div class="thought">prediction-api est en anomalie (pod_restarts). Je récupère en parallèle la chronologie des changements et je réduis le bruit des 305 lignes de logs (Drain3 + LSTM).</div></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+2.6s · tool_call</div><div class="call">get_timeline({&quot;incident_id&quot;: &quot;INC-203&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+2.6s · observation</div><div class="ok">3 preuve(s) dans la fenêtre de 60 min, 1 exclue(s) <span class="sub">(0.6 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;window_min&quot;: 60,
+ &quot;n_events&quot;: 3,
+ &quot;events&quot;: [
+  {
+   &quot;id&quot;: &quot;DEP-486&quot;,
+   &quot;source&quot;: &quot;deploy&quot;,
+   &quot;minutes_before_detection&quot;: 9.0,
+   &quot;text&quot;: &quot;Deployment D-422 commit 440be6: lazy model loading in postprocess&quot;
+  },
+  {
+   &quot;id&quot;: &quot;LOG-093&quot;,
+   &quot;source&quot;: &quot;log&quot;,
+   &quot;minutes_before_detection&quot;: 7.0,
+   &quot;text&quot;: &quot;ERROR request_id=66005 POST /predict status=503 upstream worker unavailable&quot;
+  },
+  {
+   &quot;id&quot;: &quot;LOG-087&quot;,
+   &quot;source&quot;: &quot;log&quot;,
+   &quot;minutes_before_detection&quot;: 4.0,
+   &quot;text&quot;: &quot;ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()&quot;
+  }
+ ],
+ &quot;excluded&quot;: [
+  {
+   &quot;id&quot;: &quot;DEP-534&quot;,
+   &quot;reason&quot;: &quot;hors fenêtre (trop ancienne)&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;3 preuve(s) dans la fenêtre de 60 min, 1 exclue(s)&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+2.6s · tool_call</div><div class="call">scan_logs({&quot;incident_id&quot;: &quot;INC-203&quot;, &quot;method&quot;: &quot;both&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+5.7s · observation</div><div class="ok">305 lignes → 5 rares (Drain3), 12 anomalies d&#x27;ordre (LSTM) <span class="sub">(3059.5 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;lines_in_window&quot;: 305,
+ &quot;rare_templates&quot;: {
+  &quot;status&quot;: &quot;SUSPICIOUS_LINES_FOUND&quot;,
+  &quot;lines_to_inspect&quot;: 5,
+  &quot;volume_reduction_pct&quot;: 98.4,
+  &quot;suspect_lines&quot;: [
+   {
+    &quot;evidence_id&quot;: &quot;LOG-087&quot;,
+    &quot;seen_before&quot;: 0,
+    &quot;raw&quot;: &quot;ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()&quot;
+   },
+   {
+    &quot;evidence_id&quot;: &quot;LOG-093&quot;,
+    &quot;seen_before&quot;: 0,
+    &quot;raw&quot;: &quot;ERROR request_id=66005 POST /predict status=503 upstream worker unavailable&quot;
+   },
+   {
+    &quot;evidence_id&quot;: &quot;LOG-126&quot;,
+    &quot;seen_before&quot;: 0,
+    &quot;raw&quot;: &quot;ERROR request_id=66005 POST /predict status=503 upstream worker unavailable&quot;
+   },
+   {
+    &quot;evidence_id&quot;: &quot;LOG-136&quot;,
+    &quot;seen_before&quot;: 0,
+    &quot;raw&quot;: &quot;ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()&quot;
+   },
+   {
+    &quot;evidence_id&quot;: &quot;LOG-211&quot;,
+    &quot;seen_before&quot;: 0,
+    &quot;raw&quot;: &quot;ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()&quot;
+   }
+  ]
+ },
+ &quot;sequence_lstm&quot;: {
+  &quot;status&quot;: &quot;SEQUENCE_ANOMALIES_FOUND&quot;,
+  &quot;anomalies&quot;: [
+   {
+    &quot;evidence_id&quot;: &quot;LOG-087&quot;,
+    &quot;reason&quot;: &quot;template jamais vu&quot;,
+    &quot;raw&quot;: &quot;ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()&quot;
+   },
+   {
+    &quot;evidence_id&quot;: &quot;LOG-088&quot;,
+    &quot;reason&quot;: &quot;ordre inattendu (template connu)&quot;,
+    &quot;raw&quot;: &quot;INFO request_id=78643 POST /predict status=200 latency_ms=138&quot;
+   },
+   {
+    &quot;evidence_id&quot;: &quot;LOG-089&quot;,
+    &quot;reason&quot;: &quot;ordre inattendu (template connu)&quot;,
+    &quot;raw&quot;: &quot;INFO request_id=23451 POST /predict received&quot;
+   },
+   {
+    &quot;evidence_id&quot;: &quot;LOG-093&quot;,
+    &quot;reason&quot;: &quot;template jamais vu&quot;,
+    &quot;raw&quot;: &quot;ERROR request_id=66005 POST /predict status=503 upstream worker unavailable&quot;
+   },
+   {
+    &quot;evidence_id&quot;: &quot;LOG-094&quot;,
+    &quot;reason&quot;: &quot;ordre inattendu (template connu)&quot;,
+    &quot;raw&quot;: &quot;INFO request_id=77824 POST /predict received&quot;
+   },
+   {
+    &quot;evidence_id&quot;: &quot;LOG-126&quot;,
+    &quot;reason&quot;: &quot;template jamais vu&quot;,
+    &quot;raw&quot;: &quot;ERROR request_id=66005 POST /predict status=503 upstream worker unavailable&quot;
+   }
+  ],
+  &quot;n_anomalies&quot;: 12
+ },
+ &quot;headline&quot;: &quot;305 lignes → 5 rares (Drain3), 12 anomalies d&#x27;ordre (LSTM)&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 3 · t+5.7s · thought</div><div class="thought">Avant de chercher une cause, j&#x27;assemble le dossier d&#x27;enquête : faits classés, données manquantes et contradictions.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 3 · t+5.7s · tool_call</div><div class="call">build_incident_context({&quot;incident_id&quot;: &quot;INC-203&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 3 · t+5.7s · observation</div><div class="ok">dossier CTX-INC-203 : 6 faits (1 changement(s), 5 symptôme(s), 0 métrique(s)) · 2 manque(s) · 1 point(s) de vigilance · cohérence OK <span class="sub">(3.9 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;context_id&quot;: &quot;CTX-INC-203&quot;,
+ &quot;question&quot;: &quot;Pourquoi prediction-api présente-t-il pod_restarts=24 (normal 0) ?&quot;,
+ &quot;facts&quot;: [
+  {
+   &quot;evidence_id&quot;: &quot;DEP-486&quot;,
+   &quot;minutes_before_detection&quot;: 9.0,
+   &quot;source&quot;: &quot;deploy&quot;,
+   &quot;role&quot;: &quot;changement&quot;,
+   &quot;text&quot;: &quot;Deployment D-422 commit 440be6: lazy model loading in postprocess&quot;
+  },
+  {
+   &quot;evidence_id&quot;: &quot;LOG-093&quot;,
+   &quot;minutes_before_detection&quot;: 7.0,
+   &quot;source&quot;: &quot;log&quot;,
+   &quot;role&quot;: &quot;symptôme&quot;,
+   &quot;text&quot;: &quot;ERROR request_id=66005 POST /predict status=503 upstream worker unavailable&quot;
+  },
+  {
+   &quot;evidence_id&quot;: &quot;LOG-087&quot;,
+   &quot;minutes_before_detection&quot;: 4.0,
+   &quot;source&quot;: &quot;log&quot;,
+   &quot;role&quot;: &quot;symptôme&quot;,
+   &quot;text&quot;: &quot;ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()&quot;
+  },
+  {
+   &quot;evidence_id&quot;: &quot;LOG-126&quot;,
+   &quot;minutes_before_detection&quot;: null,
+   &quot;source&quot;: &quot;log&quot;,
+   &quot;role&quot;: &quot;symptôme (ligne rare)&quot;,
+   &quot;text&quot;: &quot;ERROR request_id=66005 POST /predict status=503 upstream worker unavailable&quot;
+  },
+  {
+   &quot;evidence_id&quot;: &quot;LOG-136&quot;,
+   &quot;minutes_before_detection&quot;: null,
+   &quot;source&quot;: &quot;log&quot;,
+   &quot;role&quot;: &quot;symptôme (ligne rare)&quot;,
+   &quot;text&quot;: &quot;ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()&quot;
+  },
+  {
+   &quot;evidence_id&quot;: &quot;LOG-211&quot;,
+   &quot;minutes_before_detection&quot;: null,
+   &quot;source&quot;: &quot;log&quot;,
+   &quot;role&quot;: &quot;symptôme (ligne rare)&quot;,
+   &quot;text&quot;: &quot;ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()&quot;
+  }
+ ],
+ &quot;counts&quot;: {
+  &quot;changes&quot;: 1,
+  &quot;symptoms&quot;: 5,
+  &quot;metrics&quot;: 0
+ },
+ &quot;missing_data&quot;: [
+  &quot;aucune métrique de ressources (mémoire, CPU) : impossible de juger une saturation&quot;,
+  &quot;lignée du modèle (MLflow) absente : version d&#x27;entraînement inconnue&quot;
+ ],
+ &quot;contradictions&quot;: [
+  &quot;preuves hors fenêtre écartées (postérieures ou trop anciennes) : DEP-534&quot;
+ ],
+ &quot;coherence&quot;: {
+  &quot;ok&quot;: true,
+  &quot;checks&quot;: {
+   &quot;identifiants existants&quot;: true,
+   &quot;aucune preuve postérieure à la détection&quot;: true,
+   &quot;fenêtre respectée&quot;: true,
+   &quot;aucun doublon&quot;: true
+  }
+ },
+ &quot;headline&quot;: &quot;dossier CTX-INC-203 : 6 faits (1 changement(s), 5 symptôme(s), 0 métrique(s)) · 2 manque(s) · 1 point(s) de vigilance · cohérence OK&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 4 · t+5.7s · thought</div><div class="thought">Je qualifie la famille de l&#x27;erreur la plus suspecte avec le classifieur ML.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 4 · t+5.7s · tool_call</div><div class="call">classify_error({&quot;text&quot;: &quot;ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess()&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 4 · t+12.1s · observation</div><div class="ok">CODE (CLASSIFIED, score 0.957) <span class="sub">(6344.8 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;status&quot;: &quot;CLASSIFIED&quot;,
+ &quot;label&quot;: &quot;CODE&quot;,
+ &quot;score&quot;: 0.957,
+ &quot;scores&quot;: {
+  &quot;CODE&quot;: 0.957,
+  &quot;DATA&quot;: 0.011,
+  &quot;DEPENDENCY&quot;: 0.018,
+  &quot;INFRA&quot;: 0.014
+ },
+ &quot;top_terms&quot;: [
+  &quot;nonetype&quot;,
+  &quot;object attribute&quot;,
+  &quot;nonetype object&quot;,
+  &quot;attributeerror nonetype&quot;
+ ],
+ &quot;reason&quot;: null,
+ &quot;headline&quot;: &quot;CODE (CLASSIFIED, score 0.957)&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 5 · t+12.1s · thought</div><div class="thought">Erreur classée CODE. Je cherche des incidents similaires déjà résolus et les procédures associées.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 5 · t+12.1s · tool_call</div><div class="call">search_incident_memory({&quot;query&quot;: &quot;prediction-api ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess() CODE&quot;, &quot;k&quot;: 3})</div></div><div class="ev" data-icon="📦"><div class="h">tour 5 · t+12.1s · observation</div><div class="ok">similaires : INC-101 (0.721), INC-042 (0.741) <span class="sub">(31.4 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;status&quot;: &quot;CONTEXT_FOUND&quot;,
+ &quot;incidents&quot;: [
+  {
+   &quot;incident_id&quot;: &quot;INC-101&quot;,
+   &quot;category&quot;: &quot;DATA&quot;,
+   &quot;service&quot;: &quot;prediction-api&quot;,
+   &quot;distance&quot;: 0.721,
+   &quot;summary_and_fix&quot;: &quot;prediction-api: Données d&#x27;entrée non conformes au contrat (suspecté). résolution non précisée&quot;
+  },
+  {
+   &quot;incident_id&quot;: &quot;INC-042&quot;,
+   &quot;category&quot;: &quot;DEPENDENCY&quot;,
+   &quot;service&quot;: &quot;prediction-api&quot;,
+   &quot;distance&quot;: 0.741,
+   &quot;summary_and_fix&quot;: &quot;prediction-api: Conflit de version entre l&#x27;environnement d&#x27;entraînement et l&#x27;image de service (suspecté). résolution non précisée&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;similaires : INC-101 (0.721), INC-042 (0.741)&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 5 · t+12.1s · tool_call</div><div class="call">search_knowledge({&quot;query&quot;: &quot;prediction-api ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;predict_proba&#x27; in postprocess() CODE&quot;, &quot;k&quot;: 3})</div></div><div class="ev" data-icon="📦"><div class="h">tour 5 · t+12.1s · observation</div><div class="ok">documents : RB-CODE-03, PM-INC-040, PM-CI-087 <span class="sub">(9.9 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;results&quot;: [
+  {
+   &quot;doc_id&quot;: &quot;RB-CODE-03&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Régression de code introduite par un déploiement&quot;,
+   &quot;section&quot;: &quot;Symptômes&quot;,
+   &quot;categories&quot;: [
+    &quot;CODE&quot;
+   ],
+   &quot;passage&quot;: &quot;`TypeError: … got an unexpected keyword argument`, `AttributeError: &#x27;NoneType&#x27; object has no attribute`,\n`KeyError` dans une fonction applicative, juste après un déploiement de code (refactor, changement de signature).&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;PM-INC-040&quot;,
+   &quot;type&quot;: &quot;postmortem&quot;,
+   &quot;title&quot;: &quot;Postmortem INC-040 — cascade Redis → feature-store → API d&#x27;inférence&quot;,
+   &quot;section&quot;: &quot;Résumé&quot;,
+   &quot;categories&quot;: [
+    &quot;INFRA&quot;
+   ],
+   &quot;passage&quot;: &quot;Redis a atteint maxclients ; le feature store a renvoyé des timeouts ; prediction-api et fraud-api ont\nproduit des 5xx, puis web-checkout a été dégradé.&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;PM-CI-087&quot;,
+   &quot;type&quot;: &quot;postmortem&quot;,
+   &quot;title&quot;: &quot;Postmortem CI-087 — modèle illisible après reconstruction de l&#x27;image&quot;,
+   &quot;section&quot;: &quot;Résumé&quot;,
+   &quot;categories&quot;: [
+    &quot;DEPENDENCY&quot;
+   ],
+   &quot;passage&quot;: &quot;Après une reconstruction d&#x27;image, prediction-api ne chargeait plus le modèle : ModuleNotFoundError sur un\nmodule privé de scikit-learn. Le modèle avait été picklé avec scikit-learn 1.0 et chargé avec 1.3.&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;documents : RB-CODE-03, PM-INC-040, PM-CI-087&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 6 · t+12.1s · thought</div><div class="thought">Le catalogue de signatures propose 1 hypothèse(s) : CODE_REGRESSION. Je les fais valider et scorer.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 6 · t+12.1s · tool_call</div><div class="call">rank_hypotheses({&quot;incident_id&quot;: &quot;INC-203&quot;, &quot;hypotheses&quot;: [{&quot;type&quot;: &quot;CODE_REGRESSION&quot;, &quot;statement&quot;: &quot;Régression de code introduite par le dernier déploiement (suspectée)&quot;, &quot;evidence_ids&quot;: [&quot;DEP-486&quot;, &quot;LOG-087&quot;, &quot;LOG-136&quot;, &quot;LOG-211&quot;]}]})</div></div><div class="ev" data-icon="📦"><div class="h">tour 6 · t+12.1s · observation</div><div class="ok">CLEAR_LEADER · CODE_REGRESSION 1.0 <span class="sub">(0.5 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;verdict&quot;: &quot;CLEAR_LEADER&quot;,
+ &quot;margin&quot;: 1.0,
+ &quot;ranked&quot;: [
+  {
+   &quot;rank&quot;: 1,
+   &quot;type&quot;: &quot;CODE_REGRESSION&quot;,
+   &quot;statement&quot;: &quot;Régression de code introduite par le dernier déploiement (suspectée)&quot;,
+   &quot;support_share&quot;: 1.0,
+   &quot;evidence_ids&quot;: [
+    &quot;DEP-486&quot;,
+    &quot;LOG-087&quot;,
+    &quot;LOG-136&quot;,
+    &quot;LOG-211&quot;
+   ],
+   &quot;evidence_sources&quot;: [
+    &quot;deploy&quot;,
+    &quot;log&quot;
+   ]
+  }
+ ],
+ &quot;rejected&quot;: [],
+ &quot;unexplained_error_evidence&quot;: [],
+ &quot;note&quot;: &quot;support_share = part de soutien observable, PAS une probabilité calibrée&quot;,
+ &quot;headline&quot;: &quot;CLEAR_LEADER · CODE_REGRESSION 1.0&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 7 · t+12.1s · thought</div><div class="thought">Je construis le graphe causal candidat pour expliciter les chaînes changement → cause → symptôme et comparer les branches.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 7 · t+12.1s · tool_call</div><div class="call">build_causal_graph({&quot;incident_id&quot;: &quot;INC-203&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 7 · t+13.0s · observation</div><div class="ok">graphe 6 nœuds / 7 arêtes · branche la plus forte CODE_REGRESSION (0.74) : DEP-486 → H1 → LOG-087 → INC-203-ALERT · validateur OK <span class="sub">(908.3 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;nodes&quot;: 6,
+ &quot;edges&quot;: [
+  {
+   &quot;from&quot;: &quot;H1&quot;,
+   &quot;to&quot;: &quot;LOG-087&quot;,
+   &quot;relation&quot;: &quot;expliquerait&quot;,
+   &quot;status&quot;: &quot;SOUTENU&quot;,
+   &quot;support&quot;: 0.88,
+   &quot;why&quot;: &quot;motif « AttributeError » attendu pour CODE_REGRESSION&quot;
+  },
+  {
+   &quot;from&quot;: &quot;H1&quot;,
+   &quot;to&quot;: &quot;LOG-136&quot;,
+   &quot;relation&quot;: &quot;expliquerait&quot;,
+   &quot;status&quot;: &quot;SOUTENU&quot;,
+   &quot;support&quot;: 0.5,
+   &quot;why&quot;: &quot;motif « AttributeError » attendu pour CODE_REGRESSION&quot;
+  },
+  {
+   &quot;from&quot;: &quot;H1&quot;,
+   &quot;to&quot;: &quot;LOG-211&quot;,
+   &quot;relation&quot;: &quot;expliquerait&quot;,
+   &quot;status&quot;: &quot;SOUTENU&quot;,
+   &quot;support&quot;: 0.5,
+   &quot;why&quot;: &quot;motif « AttributeError » attendu pour CODE_REGRESSION&quot;
+  },
+  {
+   &quot;from&quot;: &quot;DEP-486&quot;,
+   &quot;to&quot;: &quot;H1&quot;,
+   &quot;relation&quot;: &quot;pourrait contribuer à&quot;,
+   &quot;status&quot;: &quot;SOUTENU&quot;,
+   &quot;support&quot;: 0.74,
+   &quot;why&quot;: &quot;motif « Deployment D-\\d+ commit » compatible avec CODE_REGRESSION ; 9 min avant l&#x27;alerte&quot;
+  },
+  {
+   &quot;from&quot;: &quot;LOG-087&quot;,
+   &quot;to&quot;: &quot;INC-203-ALERT&quot;,
+   &quot;relation&quot;: &quot;précède&quot;,
+   &quot;status&quot;: &quot;CORRÉLATION&quot;,
+   &quot;support&quot;: 1.0,
+   &quot;why&quot;: &quot;observé avant la détection&quot;
+  },
+  {
+   &quot;from&quot;: &quot;LOG-136&quot;,
+   &quot;to&quot;: &quot;INC-203-ALERT&quot;,
+   &quot;relation&quot;: &quot;précède&quot;,
+   &quot;status&quot;: &quot;CORRÉLATION&quot;,
+   &quot;support&quot;: 1.0,
+   &quot;why&quot;: &quot;ligne de la fenêtre d&#x27;incident&quot;
+  },
+  {
+   &quot;from&quot;: &quot;LOG-211&quot;,
+   &quot;to&quot;: &quot;INC-203-ALERT&quot;,
+   &quot;relation&quot;: &quot;précède&quot;,
+   &quot;status&quot;: &quot;CORRÉLATION&quot;,
+   &quot;support&quot;: 1.0,
+   &quot;why&quot;: &quot;ligne de la fenêtre d&#x27;incident&quot;
+  }
+ ],
+ &quot;chains&quot;: [
+  {
+   &quot;hypothesis&quot;: &quot;H1&quot;,
+   &quot;type&quot;: &quot;CODE_REGRESSION&quot;,
+   &quot;path&quot;: [
+    &quot;DEP-486&quot;,
+    &quot;H1&quot;,
+    &quot;LOG-087&quot;,
+    &quot;INC-203-ALERT&quot;
+   ],
+   &quot;strength&quot;: 0.74,
+   &quot;unproven_links&quot;: [],
+   &quot;has_cause_node&quot;: true
+  }
+ ],
+ &quot;validator&quot;: {
+  &quot;acyclique (DAG)&quot;: true,
+  &quot;chaque arête cite une preuve existante&quot;: true,
+  &quot;ordre temporel cause → symptôme&quot;: true,
+  &quot;aucune arête présentée comme prouvée&quot;: true
+ },
+ &quot;temporal_violations&quot;: [],
+ &quot;svg_file&quot;: &quot;outputs/agents/A2_INC-203_causal_graph.svg&quot;,
+ &quot;note&quot;: &quot;graphe de CANDIDATS : une arête SOUTENUE reste une hypothèse, pas une causalité démontrée&quot;,
+ &quot;headline&quot;: &quot;graphe 6 nœuds / 7 arêtes · branche la plus forte CODE_REGRESSION (0.74) : DEP-486 → H1 → LOG-087 → INC-203-ALERT · validateur OK&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 8 · t+13.0s · thought</div><div class="thought">Verdict CLEAR_LEADER (CODE_REGRESSION 1.0) : je propose ce diagnostic, sans le présenter comme confirmé.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 8 · t+13.0s · tool_call</div><div class="call">submit_diagnosis({&quot;incident_id&quot;: &quot;INC-203&quot;, &quot;status&quot;: &quot;DIAGNOSIS_PROPOSED&quot;, &quot;root_cause_type&quot;: &quot;CODE_REGRESSION&quot;, &quot;summary&quot;: &quot;prediction-api : pod_restarts à 24 (normal 0). Hypothèse principale, à confirmer : Régression de code introduite par le dernier déploiement (suspectée) (DEP-486, LOG-087, LOG-136, LOG-211). Prochaine vérification : examiner le diff du commit.&quot;, &quot;hypotheses&quot;: [{&quot;type&quot;: &quot;CODE_REGRESSION&quot;, &quot;statement&quot;: &quot;Régression de code introduite par le dernier déploiement (suspectée)&quot;, &quot;evidence_ids&quot;: [&quot;DEP-486&quot;, &quot;LOG-087&quot;, &quot;LOG-136&quot;, &quot;LOG-211&quot;], &quot;next_checks&quot;: [&quot;examiner le diff du commit&quot;, &quot;lancer les tests de contrat sur la version précédente&quot;]}], &quot;similar_incidents&quot;: [], &quot;runbooks&quot;: [&quot;RB-CODE-03&quot;], &quot;audience&quot;: &quot;sre&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 8 · t+13.0s · observation</div><div class="ok">DIAGNOSIS_PROPOSED <span class="sub">(17.9 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;accepted&quot;: true,
+ &quot;status&quot;: &quot;DIAGNOSIS_PROPOSED&quot;,
+ &quot;report_id&quot;: &quot;A2_INC-203&quot;,
+ &quot;published_to&quot;: &quot;orchestrateur&quot;
+}</pre></details></div><div class="ev" data-icon="🛡"><div class="h">tour 8 · t+13.0s · validation</div><div class="val ok">validateur : ACCEPTÉ</div></div><div class="ev" data-icon="✅"><div class="h">tour 8 · t+13.0s · final</div><div class="val ok">fin de l'épisode : DIAGNOSIS_PROPOSED</div></div></div>
+<footer>Données SYNTHÉTIQUES · aucun outil n'a modifié la production (lecture seule) · trace JSON à côté de ce fichier.</footer>
+</main></body></html>

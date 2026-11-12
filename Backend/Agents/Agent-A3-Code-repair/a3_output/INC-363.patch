@@ -1,0 +1,11 @@
+--- a/.github/workflows/aws.yaml
++++ b/.github/workflows/aws.yaml
+@@ -11,7 +11,7 @@
+ 
+     steps:
+       - name: Checkout
+-        uses: actions/checkout@v2
++        uses: actions/checkout@v4
+ 
+       - name: Configure AWS credentials
+         uses: aws-actions/configure-aws-credentials@v1

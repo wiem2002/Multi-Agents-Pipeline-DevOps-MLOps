@@ -1,0 +1,45 @@
+{
+  "slug": "workflow_wf_fb5ba926",
+  "aid": "A7",
+  "agent": "A7",
+  "task": "Workflow complet multi-agents sur MLOps-Recommendation-main",
+  "status": "WAITING_HITL",
+  "accepted": true,
+  "duration_s": 4.2,
+  "tool_calls": 7,
+  "bus": 5,
+  "mtime": "2026-11-05 20:30",
+  "brain": "LangGraph Multi-Agent Orchestrator",
+  "events": [
+    {
+      "kind": "step",
+      "step": 1,
+      "text": "A1 : Détection OTel et télémétrie sur MLOps-Recommendation-main"
+    },
+    {
+      "kind": "bus",
+      "step": 2,
+      "text": "A6 : Évaluation fiabilité et drift"
+    },
+    {
+      "kind": "bus",
+      "step": 3,
+      "text": "A2 : Diagnostic incident INC-112"
+    },
+    {
+      "kind": "bus",
+      "step": 4,
+      "text": "A3 : Réparation de code et validation sandbox"
+    },
+    {
+      "kind": "step",
+      "step": 5,
+      "text": "A7 : Optimisation FinOps M1-M7"
+    },
+    {
+      "kind": "step",
+      "step": 6,
+      "text": "Orchestrateur : Validation Policy/HITL"
+    }
+  ]
+}

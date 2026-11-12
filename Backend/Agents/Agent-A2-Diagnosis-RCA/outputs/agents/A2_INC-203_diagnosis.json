@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-203",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-11-05T22:27:16Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-203",
+    "service_id": "prediction-api",
+    "severity": "SEV3",
+    "status": "UNCONFIRMED",
+    "summary": "prediction-api : pod_restarts à 24 (normal 0). Hypothèse principale, à confirmer : Régression de code introduite par le dernier déploiement (suspectée) (DEP-486, LOG-087, LOG-136, LOG-211). Prochaine vérification : examiner le diff du commit.",
+    "timeline": [
+      {
+        "ts": "2026-10-12T08:06:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-486",
+        "text": "Deployment D-422 commit 440be6: lazy model loading in postprocess"
+      },
+      {
+        "ts": "2026-10-12T08:11:00Z",
+        "source": "log",
+        "evidence_id": "LOG-087",
+        "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+      },
+      {
+        "ts": "2026-10-12T08:15:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-136",
+        "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+      },
+      {
+        "ts": "2026-10-12T08:15:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-211",
+        "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+      },
+      {
+        "ts": "2026-10-12T08:15:00Z",
+        "source": "A1",
+        "evidence_id": "INC-203-DETECT",
+        "text": "A1 AnomalyEvent: pod_restarts=24 (baseline 0)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "CODE_REGRESSION",
+        "statement": "Régression de code introduite par le dernier déploiement (suspectée)",
+        "support_share": 1.0,
+        "evidence_ids": [
+          "DEP-486",
+          "LOG-087",
+          "LOG-136",
+          "LOG-211"
+        ],
+        "next_checks": [
+          "examiner le diff du commit",
+          "lancer les tests de contrat sur la version précédente"
+        ]
+      }
+    ],
+    "similar_incidents": [],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-CODE-03"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-203",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "CODE_REGRESSION",
+          "path": [
+            "DEP-486",
+            "H1",
+            "LOG-087",
+            "INC-203-ALERT"
+          ],
+          "strength": 0.74,
+          "unproven_links": [],
+          "has_cause_node": true
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "static_rule": {
+    "total_latency_s": 0.009,
+    "avg_latency_per_module_ms": 0.43,
+    "tokens_generated": 4602,
+    "validation_rate_pct": 100.0,
+    "valid_citations_rate_pct": 100.0,
+    "grounded_numbers_rate_pct": 100.0,
+    "total_explanations_evaluated": 21
+  },
+  "zero_shot_sans_rag": {
+    "total_latency_s": 45.451,
+    "avg_latency_per_module_ms": 2164.33,
+    "tokens_generated": 4405,
+    "validation_rate_pct": 100.0,
+    "valid_citations_rate_pct": 100.0,
+    "grounded_numbers_rate_pct": 100.0,
+    "total_explanations_evaluated": 21
+  },
+  "zero_shot_rag": {
+    "total_latency_s": 47.399,
+    "avg_latency_per_module_ms": 2257.12,
+    "tokens_generated": 4653,
+    "validation_rate_pct": 100.0,
+    "valid_citations_rate_pct": 100.0,
+    "grounded_numbers_rate_pct": 100.0,
+    "total_explanations_evaluated": 21
+  },
+  "few_shot_rag": {
+    "total_latency_s": 45.354,
+    "avg_latency_per_module_ms": 2159.7,
+    "tokens_generated": 4653,
+    "validation_rate_pct": 100.0,
+    "valid_citations_rate_pct": 100.0,
+    "grounded_numbers_rate_pct": 100.0,
+    "total_explanations_evaluated": 21
+  }
+}

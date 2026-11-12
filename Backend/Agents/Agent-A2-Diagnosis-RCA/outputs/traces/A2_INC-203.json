@@ -1,0 +1,735 @@
+{
+ "agent": "A2 · Diagnostic & Root Cause Analysis",
+ "task": "A1 vient d'ouvrir l'incident INC-203. Diagnostique-le : cause racine probable, preuves, vérifications.",
+ "brain": "LLM openai:gpt-4.1-mini (function calling natif) → repli expert A2 (procédure v3 + catalogue de signatures)",
+ "meta": {
+  "status": "DIAGNOSIS_PROPOSED",
+  "accepted": true,
+  "agent_id": "A2",
+  "ideas": {
+   "get_incident": "S01",
+   "get_timeline": "S01",
+   "scan_logs": "S01",
+   "build_incident_context": "S03",
+   "classify_error": "S01",
+   "scout_unknown_cause": "B03",
+   "search_incident_memory": "S02",
+   "search_knowledge": "S02",
+   "ask_reliability_agent": "S01",
+   "ask_cicd_finops_agent": "A2A",
+   "rank_hypotheses": "S01",
+   "recommend_next_evidence": "B02",
+   "collect_evidence": "B02",
+   "build_causal_graph": "B01",
+   "submit_diagnosis": "S01"
+  }
+ },
+ "events": [
+  {
+   "t": 2.625,
+   "kind": "handoff",
+   "step": 1,
+   "reason": "AuthenticationError: Error code: 401 - Incorrect API key provided: sk-proj-**************************************************************************************************************************************************"
+  },
+  {
+   "t": 2.632,
+   "kind": "thought",
+   "step": 1,
+   "text": "Je lis d'abord l'alerte A1 : service touché, signal, sévérité et sources de preuves disponibles.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 2.632,
+   "kind": "tool_call",
+   "step": 1,
+   "name": "get_incident",
+   "args": {
+    "incident_id": "INC-203"
+   },
+   "id": "call_bdee842283cc"
+  },
+  {
+   "t": 2.634,
+   "kind": "observation",
+   "step": 1,
+   "name": "get_incident",
+   "ok": true,
+   "latency_ms": 0.2,
+   "summary": "prediction-api : pod_restarts=24 (normal 0), SEV3 prod · 4 preuves, 305 lignes de logs",
+   "result": {
+    "incident": {
+     "incident_id": "INC-203",
+     "service_id": "prediction-api",
+     "detected_at": "2026-10-12T08:15:00Z",
+     "signal": "pod_restarts",
+     "value": 24,
+     "baseline": 0,
+     "severity": "SEV3",
+     "environment": "prod"
+    },
+    "available_sources": {
+     "log": 2,
+     "deploy": 2
+    },
+    "log_window_lines": 305,
+    "headline": "prediction-api : pod_restarts=24 (normal 0), SEV3 prod · 4 preuves, 305 lignes de logs"
+   }
+  },
+  {
+   "t": 2.635,
+   "kind": "thought",
+   "step": 2,
+   "text": "prediction-api est en anomalie (pod_restarts). Je récupère en parallèle la chronologie des changements et je réduis le bruit des 305 lignes de logs (Drain3 + LSTM).",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 2.635,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_timeline",
+   "args": {
+    "incident_id": "INC-203"
+   },
+   "id": "call_7df544a145ec"
+  },
+  {
+   "t": 2.637,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_timeline",
+   "ok": true,
+   "latency_ms": 0.6,
+   "summary": "3 preuve(s) dans la fenêtre de 60 min, 1 exclue(s)",
+   "result": {
+    "window_min": 60,
+    "n_events": 3,
+    "events": [
+     {
+      "id": "DEP-486",
+      "source": "deploy",
+      "minutes_before_detection": 9.0,
+      "text": "Deployment D-422 commit 440be6: lazy model loading in postprocess"
+     },
+     {
+      "id": "LOG-093",
+      "source": "log",
+      "minutes_before_detection": 7.0,
+      "text": "ERROR request_id=66005 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "id": "LOG-087",
+      "source": "log",
+      "minutes_before_detection": 4.0,
+      "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+     }
+    ],
+    "excluded": [
+     {
+      "id": "DEP-534",
+      "reason": "hors fenêtre (trop ancienne)"
+     }
+    ],
+    "headline": "3 preuve(s) dans la fenêtre de 60 min, 1 exclue(s)"
+   }
+  },
+  {
+   "t": 2.638,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "scan_logs",
+   "args": {
+    "incident_id": "INC-203",
+    "method": "both"
+   },
+   "id": "call_a51c08a88b1b"
+  },
+  {
+   "t": 5.698,
+   "kind": "observation",
+   "step": 2,
+   "name": "scan_logs",
+   "ok": true,
+   "latency_ms": 3059.5,
+   "summary": "305 lignes → 5 rares (Drain3), 12 anomalies d'ordre (LSTM)",
+   "result": {
+    "lines_in_window": 305,
+    "rare_templates": {
+     "status": "SUSPICIOUS_LINES_FOUND",
+     "lines_to_inspect": 5,
+     "volume_reduction_pct": 98.4,
+     "suspect_lines": [
+      {
+       "evidence_id": "LOG-087",
+       "seen_before": 0,
+       "raw": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+      },
+      {
+       "evidence_id": "LOG-093",
+       "seen_before": 0,
+       "raw": "ERROR request_id=66005 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-126",
+       "seen_before": 0,
+       "raw": "ERROR request_id=66005 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-136",
+       "seen_before": 0,
+       "raw": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+      },
+      {
+       "evidence_id": "LOG-211",
+       "seen_before": 0,
+       "raw": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+      }
+     ]
+    },
+    "sequence_lstm": {
+     "status": "SEQUENCE_ANOMALIES_FOUND",
+     "anomalies": [
+      {
+       "evidence_id": "LOG-087",
+       "reason": "template jamais vu",
+       "raw": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+      },
+      {
+       "evidence_id": "LOG-088",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO request_id=78643 POST /predict status=200 latency_ms=138"
+      },
+      {
+       "evidence_id": "LOG-089",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO request_id=23451 POST /predict received"
+      },
+      {
+       "evidence_id": "LOG-093",
+       "reason": "template jamais vu",
+       "raw": "ERROR request_id=66005 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-094",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO request_id=77824 POST /predict received"
+      },
+      {
+       "evidence_id": "LOG-126",
+       "reason": "template jamais vu",
+       "raw": "ERROR request_id=66005 POST /predict status=503 upstream worker unavailable"
+      }
+     ],
+     "n_anomalies": 12
+    },
+    "headline": "305 lignes → 5 rares (Drain3), 12 anomalies d'ordre (LSTM)"
+   }
+  },
+  {
+   "t": 5.699,
+   "kind": "thought",
+   "step": 3,
+   "text": "Avant de chercher une cause, j'assemble le dossier d'enquête : faits classés, données manquantes et contradictions.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 5.699,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "build_incident_context",
+   "args": {
+    "incident_id": "INC-203"
+   },
+   "id": "call_45ad4e901955"
+  },
+  {
+   "t": 5.704,
+   "kind": "observation",
+   "step": 3,
+   "name": "build_incident_context",
+   "ok": true,
+   "latency_ms": 3.9,
+   "summary": "dossier CTX-INC-203 : 6 faits (1 changement(s), 5 symptôme(s), 0 métrique(s)) · 2 manque(s) · 1 point(s) de vigilance · cohérence OK",
+   "result": {
+    "context_id": "CTX-INC-203",
+    "question": "Pourquoi prediction-api présente-t-il pod_restarts=24 (normal 0) ?",
+    "facts": [
+     {
+      "evidence_id": "DEP-486",
+      "minutes_before_detection": 9.0,
+      "source": "deploy",
+      "role": "changement",
+      "text": "Deployment D-422 commit 440be6: lazy model loading in postprocess"
+     },
+     {
+      "evidence_id": "LOG-093",
+      "minutes_before_detection": 7.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR request_id=66005 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "evidence_id": "LOG-087",
+      "minutes_before_detection": 4.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+     },
+     {
+      "evidence_id": "LOG-126",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR request_id=66005 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "evidence_id": "LOG-136",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+     },
+     {
+      "evidence_id": "LOG-211",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+     }
+    ],
+    "counts": {
+     "changes": 1,
+     "symptoms": 5,
+     "metrics": 0
+    },
+    "missing_data": [
+     "aucune métrique de ressources (mémoire, CPU) : impossible de juger une saturation",
+     "lignée du modèle (MLflow) absente : version d'entraînement inconnue"
+    ],
+    "contradictions": [
+     "preuves hors fenêtre écartées (postérieures ou trop anciennes) : DEP-534"
+    ],
+    "coherence": {
+     "ok": true,
+     "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+     }
+    },
+    "headline": "dossier CTX-INC-203 : 6 faits (1 changement(s), 5 symptôme(s), 0 métrique(s)) · 2 manque(s) · 1 point(s) de vigilance · cohérence OK"
+   }
+  },
+  {
+   "t": 5.705,
+   "kind": "thought",
+   "step": 4,
+   "text": "Je qualifie la famille de l'erreur la plus suspecte avec le classifieur ML.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 5.705,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "classify_error",
+   "args": {
+    "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+   },
+   "id": "call_82da8dd7a8b6"
+  },
+  {
+   "t": 12.051,
+   "kind": "observation",
+   "step": 4,
+   "name": "classify_error",
+   "ok": true,
+   "latency_ms": 6344.8,
+   "summary": "CODE (CLASSIFIED, score 0.957)",
+   "result": {
+    "status": "CLASSIFIED",
+    "label": "CODE",
+    "score": 0.957,
+    "scores": {
+     "CODE": 0.957,
+     "DATA": 0.011,
+     "DEPENDENCY": 0.018,
+     "INFRA": 0.014
+    },
+    "top_terms": [
+     "nonetype",
+     "object attribute",
+     "nonetype object",
+     "attributeerror nonetype"
+    ],
+    "reason": null,
+    "headline": "CODE (CLASSIFIED, score 0.957)"
+   }
+  },
+  {
+   "t": 12.052,
+   "kind": "thought",
+   "step": 5,
+   "text": "Erreur classée CODE. Je cherche des incidents similaires déjà résolus et les procédures associées.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 12.052,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "search_incident_memory",
+   "args": {
+    "query": "prediction-api ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess() CODE",
+    "k": 3
+   },
+   "id": "call_c44244d7145e"
+  },
+  {
+   "t": 12.085,
+   "kind": "observation",
+   "step": 5,
+   "name": "search_incident_memory",
+   "ok": true,
+   "latency_ms": 31.4,
+   "summary": "similaires : INC-101 (0.721), INC-042 (0.741)",
+   "result": {
+    "status": "CONTEXT_FOUND",
+    "incidents": [
+     {
+      "incident_id": "INC-101",
+      "category": "DATA",
+      "service": "prediction-api",
+      "distance": 0.721,
+      "summary_and_fix": "prediction-api: Données d'entrée non conformes au contrat (suspecté). résolution non précisée"
+     },
+     {
+      "incident_id": "INC-042",
+      "category": "DEPENDENCY",
+      "service": "prediction-api",
+      "distance": 0.741,
+      "summary_and_fix": "prediction-api: Conflit de version entre l'environnement d'entraînement et l'image de service (suspecté). résolution non précisée"
+     }
+    ],
+    "headline": "similaires : INC-101 (0.721), INC-042 (0.741)"
+   }
+  },
+  {
+   "t": 12.085,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "search_knowledge",
+   "args": {
+    "query": "prediction-api ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess() CODE",
+    "k": 3
+   },
+   "id": "call_b9da5a256c59"
+  },
+  {
+   "t": 12.096,
+   "kind": "observation",
+   "step": 5,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 9.9,
+   "summary": "documents : RB-CODE-03, PM-INC-040, PM-CI-087",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-CODE-03",
+      "type": "runbook",
+      "title": "Régression de code introduite par un déploiement",
+      "section": "Symptômes",
+      "categories": [
+       "CODE"
+      ],
+      "passage": "`TypeError: … got an unexpected keyword argument`, `AttributeError: 'NoneType' object has no attribute`,\n`KeyError` dans une fonction applicative, juste après un déploiement de code (refactor, changement de signature)."
+     },
+     {
+      "doc_id": "PM-INC-040",
+      "type": "postmortem",
+      "title": "Postmortem INC-040 — cascade Redis → feature-store → API d'inférence",
+      "section": "Résumé",
+      "categories": [
+       "INFRA"
+      ],
+      "passage": "Redis a atteint maxclients ; le feature store a renvoyé des timeouts ; prediction-api et fraud-api ont\nproduit des 5xx, puis web-checkout a été dégradé."
+     },
+     {
+      "doc_id": "PM-CI-087",
+      "type": "postmortem",
+      "title": "Postmortem CI-087 — modèle illisible après reconstruction de l'image",
+      "section": "Résumé",
+      "categories": [
+       "DEPENDENCY"
+      ],
+      "passage": "Après une reconstruction d'image, prediction-api ne chargeait plus le modèle : ModuleNotFoundError sur un\nmodule privé de scikit-learn. Le modèle avait été picklé avec scikit-learn 1.0 et chargé avec 1.3."
+     }
+    ],
+    "headline": "documents : RB-CODE-03, PM-INC-040, PM-CI-087"
+   }
+  },
+  {
+   "t": 12.098,
+   "kind": "thought",
+   "step": 6,
+   "text": "Le catalogue de signatures propose 1 hypothèse(s) : CODE_REGRESSION. Je les fais valider et scorer.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 12.098,
+   "kind": "tool_call",
+   "step": 6,
+   "name": "rank_hypotheses",
+   "args": {
+    "incident_id": "INC-203",
+    "hypotheses": [
+     {
+      "type": "CODE_REGRESSION",
+      "statement": "Régression de code introduite par le dernier déploiement (suspectée)",
+      "evidence_ids": [
+       "DEP-486",
+       "LOG-087",
+       "LOG-136",
+       "LOG-211"
+      ]
+     }
+    ]
+   },
+   "id": "call_e4b7929ebe82"
+  },
+  {
+   "t": 12.1,
+   "kind": "observation",
+   "step": 6,
+   "name": "rank_hypotheses",
+   "ok": true,
+   "latency_ms": 0.5,
+   "summary": "CLEAR_LEADER · CODE_REGRESSION 1.0",
+   "result": {
+    "verdict": "CLEAR_LEADER",
+    "margin": 1.0,
+    "ranked": [
+     {
+      "rank": 1,
+      "type": "CODE_REGRESSION",
+      "statement": "Régression de code introduite par le dernier déploiement (suspectée)",
+      "support_share": 1.0,
+      "evidence_ids": [
+       "DEP-486",
+       "LOG-087",
+       "LOG-136",
+       "LOG-211"
+      ],
+      "evidence_sources": [
+       "deploy",
+       "log"
+      ]
+     }
+    ],
+    "rejected": [],
+    "unexplained_error_evidence": [],
+    "note": "support_share = part de soutien observable, PAS une probabilité calibrée",
+    "headline": "CLEAR_LEADER · CODE_REGRESSION 1.0"
+   }
+  },
+  {
+   "t": 12.101,
+   "kind": "thought",
+   "step": 7,
+   "text": "Je construis le graphe causal candidat pour expliciter les chaînes changement → cause → symptôme et comparer les branches.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 12.101,
+   "kind": "tool_call",
+   "step": 7,
+   "name": "build_causal_graph",
+   "args": {
+    "incident_id": "INC-203"
+   },
+   "id": "call_70504a1bb5c3"
+  },
+  {
+   "t": 13.012,
+   "kind": "observation",
+   "step": 7,
+   "name": "build_causal_graph",
+   "ok": true,
+   "latency_ms": 908.3,
+   "summary": "graphe 6 nœuds / 7 arêtes · branche la plus forte CODE_REGRESSION (0.74) : DEP-486 → H1 → LOG-087 → INC-203-ALERT · validateur OK",
+   "result": {
+    "nodes": 6,
+    "edges": [
+     {
+      "from": "H1",
+      "to": "LOG-087",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.88,
+      "why": "motif « AttributeError » attendu pour CODE_REGRESSION"
+     },
+     {
+      "from": "H1",
+      "to": "LOG-136",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.5,
+      "why": "motif « AttributeError » attendu pour CODE_REGRESSION"
+     },
+     {
+      "from": "H1",
+      "to": "LOG-211",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.5,
+      "why": "motif « AttributeError » attendu pour CODE_REGRESSION"
+     },
+     {
+      "from": "DEP-486",
+      "to": "H1",
+      "relation": "pourrait contribuer à",
+      "status": "SOUTENU",
+      "support": 0.74,
+      "why": "motif « Deployment D-\\d+ commit » compatible avec CODE_REGRESSION ; 9 min avant l'alerte"
+     },
+     {
+      "from": "LOG-087",
+      "to": "INC-203-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "observé avant la détection"
+     },
+     {
+      "from": "LOG-136",
+      "to": "INC-203-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "ligne de la fenêtre d'incident"
+     },
+     {
+      "from": "LOG-211",
+      "to": "INC-203-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "ligne de la fenêtre d'incident"
+     }
+    ],
+    "chains": [
+     {
+      "hypothesis": "H1",
+      "type": "CODE_REGRESSION",
+      "path": [
+       "DEP-486",
+       "H1",
+       "LOG-087",
+       "INC-203-ALERT"
+      ],
+      "strength": 0.74,
+      "unproven_links": [],
+      "has_cause_node": true
+     }
+    ],
+    "validator": {
+     "acyclique (DAG)": true,
+     "chaque arête cite une preuve existante": true,
+     "ordre temporel cause → symptôme": true,
+     "aucune arête présentée comme prouvée": true
+    },
+    "temporal_violations": [],
+    "svg_file": "outputs/agents/A2_INC-203_causal_graph.svg",
+    "note": "graphe de CANDIDATS : une arête SOUTENUE reste une hypothèse, pas une causalité démontrée",
+    "headline": "graphe 6 nœuds / 7 arêtes · branche la plus forte CODE_REGRESSION (0.74) : DEP-486 → H1 → LOG-087 → INC-203-ALERT · validateur OK"
+   }
+  },
+  {
+   "t": 13.014,
+   "kind": "thought",
+   "step": 8,
+   "text": "Verdict CLEAR_LEADER (CODE_REGRESSION 1.0) : je propose ce diagnostic, sans le présenter comme confirmé.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 13.014,
+   "kind": "tool_call",
+   "step": 8,
+   "name": "submit_diagnosis",
+   "args": {
+    "incident_id": "INC-203",
+    "status": "DIAGNOSIS_PROPOSED",
+    "root_cause_type": "CODE_REGRESSION",
+    "summary": "prediction-api : pod_restarts à 24 (normal 0). Hypothèse principale, à confirmer : Régression de code introduite par le dernier déploiement (suspectée) (DEP-486, LOG-087, LOG-136, LOG-211). Prochaine vérification : examiner le diff du commit.",
+    "hypotheses": [
+     {
+      "type": "CODE_REGRESSION",
+      "statement": "Régression de code introduite par le dernier déploiement (suspectée)",
+      "evidence_ids": [
+       "DEP-486",
+       "LOG-087",
+       "LOG-136",
+       "LOG-211"
+      ],
+      "next_checks": [
+       "examiner le diff du commit",
+       "lancer les tests de contrat sur la version précédente"
+      ]
+     }
+    ],
+    "similar_incidents": [],
+    "runbooks": [
+     "RB-CODE-03"
+    ],
+    "audience": "sre"
+   },
+   "id": "call_02a9cee80695"
+  },
+  {
+   "t": 13.034,
+   "kind": "observation",
+   "step": 8,
+   "name": "submit_diagnosis",
+   "ok": true,
+   "latency_ms": 17.9,
+   "summary": "DIAGNOSIS_PROPOSED",
+   "result": {
+    "accepted": true,
+    "status": "DIAGNOSIS_PROPOSED",
+    "report_id": "A2_INC-203",
+    "published_to": "orchestrateur"
+   }
+  },
+  {
+   "t": 13.035,
+   "kind": "validation",
+   "step": 8,
+   "accepted": true
+  },
+  {
+   "t": 13.038,
+   "kind": "final",
+   "step": 8,
+   "status": "DIAGNOSIS_PROPOSED"
+  }
+ ],
+ "artifacts": [
+  {
+   "title": "Idée S03 · Dossier d'incident (IncidentContext)",
+   "md": "**CTX-INC-203** · Pourquoi prediction-api présente-t-il pod_restarts=24 (normal 0) ?\n\n**Faits (du plus ancien au plus récent)**\n- `DEP-486` [changement, deploy, -9 min] Deployment D-422 commit 440be6: lazy model loading in postprocess\n- `LOG-093` [symptôme, log, -7 min] ERROR request_id=66005 POST /predict status=503 upstream worker unavailable\n- `LOG-087` [symptôme, log, -4 min] ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()\n- `LOG-126` [symptôme (ligne rare), log] ERROR request_id=66005 POST /predict status=503 upstream worker unavailable\n- `LOG-136` [symptôme (ligne rare), log] ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()\n- `LOG-211` [symptôme (ligne rare), log] ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()\n\n**Données manquantes**\n- aucune métrique de ressources (mémoire, CPU) : impossible de juger une saturation\n- lignée du modèle (MLflow) absente : version d'entraînement inconnue\n\n**Points de vigilance / contradictions**\n- preuves hors fenêtre écartées (postérieures ou trop anciennes) : DEP-534\n\n**Test de cohérence :** OK — identifiants existants ✓, aucune preuve postérieure à la détection ✓, fenêtre respectée ✓, aucun doublon ✓"
+  },
+  {
+   "title": "Idée B01 · Graphe causal candidat",
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 282\" width=\"100%\" style=\"font-family:system-ui,sans-serif;max-width:1000px\"><defs><marker id=\"ar\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"9\" markerHeight=\"9\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\"><path d=\"M0,0L10,5L0,10z\" fill=\"#5f6368\"/></marker></defs><text x=\"15\" y=\"22\" font-size=\"15\" font-weight=\"700\" fill=\"#202124\">Graphe causal candidat · INC-203</text><text x=\"15\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Changements</text><text x=\"265\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Hypothèses (score)</text><text x=\"515\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Symptômes / métriques</text><text x=\"765\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Alerte</text><path d=\"M485,162.0 C525,162.0 475,98.0 515,98.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « AttributeError » attendu pour CODE_REGRESSION</title></path><path d=\"M485,162.0 C525,162.0 475,162.0 515,162.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « AttributeError » attendu pour CODE_REGRESSION</title></path><path d=\"M485,162.0 C525,162.0 475,226.0 515,226.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « AttributeError » attendu pour CODE_REGRESSION</title></path><path d=\"M235,162.0 C275,162.0 225,162.0 265,162.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>pourrait contribuer à · SOUTENU · motif « Deployment D-\\d+ commit » compatible avec CODE_REGRESSION ; 9 min avant l&#x27;alerte</title></path><path d=\"M735,98.0 C775,98.0 725,162.0 765,162.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · observé avant la détection</title></path><path d=\"M735,162.0 C775,162.0 725,162.0 765,162.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · ligne de la fenêtre d&#x27;incident</title></path><path d=\"M735,226.0 C775,226.0 725,162.0 765,162.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · ligne de la fenêtre d&#x27;incident</title></path><g><rect x=\"765\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#ede7f6\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"773\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">Alerte A1 · pod_restarts=24</text><text x=\"773\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\"></text><title>Alerte A1 · pod_restarts=24</title></g><g><rect x=\"265\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fef3e2\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"273\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">H1 CODE_REGRESSION (1.0)</text><text x=\"273\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\"></text><title>H1 CODE_REGRESSION (1.0)</title></g><g><rect x=\"15\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#e8f0fe\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"23\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">DEP-486 · Deployment D-422 commit</text><text x=\"23\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\">440be6: lazy model loading in …</text><title>DEP-486 · Deployment D-422 commit 440be6: lazy model loading in post</title></g><g><rect x=\"515\" y=\"75.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"94.0\" font-size=\"11.5\" fill=\"#202124\">LOG-087 · ERROR AttributeError:</text><text x=\"523\" y=\"110.0\" font-size=\"11.5\" fill=\"#3c4043\">&#x27;NoneType&#x27; object has no …</text><title>LOG-087 · ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;</title></g><g><rect x=\"515\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">LOG-136 · ERROR AttributeError:</text><text x=\"523\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\">&#x27;NoneType&#x27; object has no …</text><title>LOG-136 · ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;</title></g><g><rect x=\"515\" y=\"203.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"222.0\" font-size=\"11.5\" fill=\"#202124\">LOG-211 · ERROR AttributeError:</text><text x=\"523\" y=\"238.0\" font-size=\"11.5\" fill=\"#3c4043\">&#x27;NoneType&#x27; object has no …</text><title>LOG-211 · ERROR AttributeError: &#x27;NoneType&#x27; object has no attribute &#x27;</title></g><line x1=\"15\" y1=\"264\" x2=\"45\" y2=\"264\" stroke=\"#1a73e8\" stroke-width=\"2.5\"/><text x=\"52\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">SOUTENU</text><line x1=\"205\" y1=\"264\" x2=\"235\" y2=\"264\" stroke=\"#9aa0a6\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><text x=\"242\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">NON PROUVÉ</text><line x1=\"395\" y1=\"264\" x2=\"425\" y2=\"264\" stroke=\"#c5221f\" stroke-width=\"2.5\"/><text x=\"432\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">CORRÉLATION</text><line x1=\"585\" y1=\"264\" x2=\"615\" y2=\"264\" stroke=\"#e37400\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><text x=\"622\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">CONTRE-PREUVE</text><text x=\"775\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">trait épais = branche la plus forte</text></svg>"
+  }
+ ],
+ "duration_s": 13.04,
+ "report_md": "# Rapport d'incident INC-203 — prediction-api\n**Sévérité :** SEV3 · **Statut :** ⚠️ UNCONFIRMED (à confirmer par un humain)\n\n**Résumé.** prediction-api : pod_restarts à 24 (normal 0). Hypothèse principale, à confirmer : Régression de code introduite par le dernier déploiement (suspectée) (DEP-486, LOG-087, LOG-136, LOG-211). Prochaine vérification : examiner le diff du commit.\n\n## Chronologie\n- `2026-10-12T08:06:00Z` [deploy] **DEP-486** — Deployment D-422 commit 440be6: lazy model loading in postprocess\n- `2026-10-12T08:11:00Z` [log] **LOG-087** — ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()\n- `2026-10-12T08:15:00Z` [log (fenêtre)] **LOG-136** — ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()\n- `2026-10-12T08:15:00Z` [log (fenêtre)] **LOG-211** — ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()\n- `2026-10-12T08:15:00Z` [A1] **INC-203-DETECT** — A1 AnomalyEvent: pod_restarts=24 (baseline 0)\n\n## Hypothèses classées\n1. **CODE_REGRESSION** (soutien 1.0) — Régression de code introduite par le dernier déploiement (suspectée)\n   - Preuves : DEP-486, LOG-087, LOG-136, LOG-211\n   - Vérifications suivantes : examiner le diff du commit; lancer les tests de contrat sur la version précédente\n\n## Limites\n- Corrélation temporelle ≠ causalité prouvée\n- support_share n'est pas une probabilité calibrée\n- Données de démonstration synthétiques\n\n**Dossier d'enquête (S03) :** CTX-INC-203 — 6 faits, 2 donnée(s) manquante(s), 1 point(s) de vigilance, cohérence OK\n**Graphe causal candidat (B01) :** branche la plus forte DEP-486 → H1 → LOG-087 → INC-203-ALERT (force 0.74) · fichier outputs/agents/A2_INC-203_causal_graph.svg\n**Procédures à suivre (RAG) :** RB-CODE-03\n**Statut agent :** DIAGNOSIS_PROPOSED · **audience :** sre · **prochain destinataire :** orchestrateur → A3/A4 (aucune action exécutée par A2)"
+}

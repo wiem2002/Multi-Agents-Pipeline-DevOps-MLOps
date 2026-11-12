@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-205",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau expert A2 (procédure v3 + catalogue de signatures) · outils S01-S05 + RAG",
+  "computed_at": "2026-11-06T11:01:09Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-205",
+    "service_id": "ranking-api",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "ranking-api : error_rate_5xx à 0.16 (normal 0.002). Hypothèse principale, à confirmer : Saturation mémoire du conteneur / GPU (suspectée) (DEP-426, LOG-145, LOG-157, LOG-201). Incident similaire : INC-019. Prochaine vérification : consulter la courbe mémoire du pod sur 1 h.",
+    "timeline": [
+      {
+        "ts": "2026-10-07T07:57:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-426",
+        "text": "Deployment D-137 config change: model ranking-lambdamart v16 size 180MB -> 1.4GB loaded per worker"
+      },
+      {
+        "ts": "2026-10-07T08:10:00Z",
+        "source": "log",
+        "evidence_id": "LOG-145",
+        "text": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-07T08:12:00Z",
+        "source": "metric",
+        "evidence_id": "MET-150",
+        "text": "container memory usage 99% of limit"
+      },
+      {
+        "ts": "2026-10-07T08:15:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-157",
+        "text": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-07T08:15:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-201",
+        "text": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-07T08:15:00Z",
+        "source": "A1",
+        "evidence_id": "INC-205-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.16 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Saturation mémoire du conteneur / GPU (suspectée)",
+        "support_share": 1.0,
+        "evidence_ids": [
+          "DEP-426",
+          "LOG-145",
+          "LOG-157",
+          "LOG-201",
+          "MET-150"
+        ],
+        "next_checks": [
+          "consulter la courbe mémoire du pod sur 1 h",
+          "comparer batch size / limites avant-après"
+        ]
+      }
+    ],
+    "similar_incidents": [
+      "INC-019"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-INF-04",
+      "RB-INF-02"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-205",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "DEP-426",
+            "H1",
+            "LOG-145",
+            "INC-205-ALERT"
+          ],
+          "strength": 0.55,
+          "unproven_links": [],
+          "has_cause_node": true
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

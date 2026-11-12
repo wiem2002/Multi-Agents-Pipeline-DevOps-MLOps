@@ -1,0 +1,872 @@
+{
+ "agent": "A2 · Diagnostic & Root Cause Analysis",
+ "task": "A1 vient d'ouvrir l'incident INC-042. Diagnostique-le : cause racine probable, preuves, vérifications. Le résumé est destiné à la PM produit (non technique).",
+ "brain": "HF Qwen2.5-1.5B-Instruct + LoRA lora_a2 → repli expert A2 (procédure v3 + catalogue de signatures)",
+ "meta": {
+  "status": "DIAGNOSIS_PROPOSED",
+  "accepted": true,
+  "agent_id": "A2",
+  "ideas": {
+   "get_incident": "S01",
+   "get_timeline": "S01",
+   "scan_logs": "S01",
+   "build_incident_context": "S03",
+   "classify_error": "S01",
+   "scout_unknown_cause": "B03",
+   "search_incident_memory": "S02",
+   "search_knowledge": "S02",
+   "ask_reliability_agent": "S01",
+   "rank_hypotheses": "S01",
+   "recommend_next_evidence": "B02",
+   "collect_evidence": "B02",
+   "build_causal_graph": "B01",
+   "submit_diagnosis": "S01"
+  }
+ },
+ "events": [
+  {
+   "t": 2.531,
+   "kind": "thought",
+   "step": 1,
+   "text": "Je lis d'abord l'alerte A1.",
+   "model": "HF Qwen2.5-1.5B-Instruct + LoRA lora_a2",
+   "latency_s": null
+  },
+  {
+   "t": 2.532,
+   "kind": "nudge",
+   "step": 1,
+   "text": "Rappel du protocole : tu dois appeler au moins un OUTIL à chaque tour (ou l'outil final submit_diagnosis pour conclure). N'écris pas la réponse en texte libre."
+  },
+  {
+   "t": 3.951,
+   "kind": "thought",
+   "step": 2,
+   "text": "OK.",
+   "model": "HF Qwen2.5-1.5B-Instruct + LoRA lora_a2",
+   "latency_s": null
+  },
+  {
+   "t": 3.952,
+   "kind": "nudge",
+   "step": 2,
+   "text": "Rappel du protocole : tu dois appeler au moins un OUTIL à chaque tour (ou l'outil final submit_diagnosis pour conclure). N'écris pas la réponse en texte libre."
+  },
+  {
+   "t": 7.16,
+   "kind": "handoff",
+   "step": 3,
+   "reason": "3 réponses sans appel d'outil"
+  },
+  {
+   "t": 7.16,
+   "kind": "thought",
+   "step": 3,
+   "text": "Je lis d'abord l'alerte A1 : service touché, signal, sévérité et sources de preuves disponibles.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 7.161,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "get_incident",
+   "args": {
+    "incident_id": "INC-042"
+   },
+   "id": "call_636d7ecc3a6b"
+  },
+  {
+   "t": 7.162,
+   "kind": "observation",
+   "step": 3,
+   "name": "get_incident",
+   "ok": true,
+   "latency_ms": 0.1,
+   "summary": "prediction-api : error_rate_5xx=0.31 (normal 0.002), SEV2 staging · 7 preuves, 309 lignes de logs",
+   "result": {
+    "incident": {
+     "incident_id": "INC-042",
+     "service_id": "prediction-api",
+     "detected_at": "2026-10-15T11:00:00Z",
+     "signal": "error_rate_5xx",
+     "value": 0.31,
+     "baseline": 0.002,
+     "severity": "SEV2",
+     "environment": "staging"
+    },
+    "available_sources": {
+     "deploy": 1,
+     "ci": 1,
+     "mlflow": 1,
+     "log": 3,
+     "metric": 1
+    },
+    "log_window_lines": 309,
+    "headline": "prediction-api : error_rate_5xx=0.31 (normal 0.002), SEV2 staging · 7 preuves, 309 lignes de logs"
+   }
+  },
+  {
+   "t": 7.162,
+   "kind": "thought",
+   "step": 4,
+   "text": "prediction-api est en anomalie (error_rate_5xx). Je récupère en parallèle la chronologie des changements et je réduis le bruit des 309 lignes de logs (Drain3 + LSTM).",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 7.162,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "get_timeline",
+   "args": {
+    "incident_id": "INC-042"
+   },
+   "id": "call_ed30e9a8c362"
+  },
+  {
+   "t": 7.164,
+   "kind": "observation",
+   "step": 4,
+   "name": "get_timeline",
+   "ok": true,
+   "latency_ms": 1.1,
+   "summary": "7 preuve(s) dans la fenêtre de 60 min, 0 exclue(s)",
+   "result": {
+    "window_min": 60,
+    "n_events": 7,
+    "events": [
+     {
+      "id": "MLF-12",
+      "source": "mlflow",
+      "minutes_before_detection": 2880.0,
+      "text": "MLflow run 12 model churn-xgb v14 trained with scikit-learn==1.2.2"
+     },
+     {
+      "id": "CI-084",
+      "source": "ci",
+      "minutes_before_detection": 22.0,
+      "text": "RUN-084 docker build: Successfully installed scikit-learn-1.5.2 numpy-2.1.1"
+     },
+     {
+      "id": "DEP-311",
+      "source": "deploy",
+      "minutes_before_detection": 14.0,
+      "text": "Deployment D-311 commit abc123: requirements.txt scikit-learn==1.2.2 -> scikit-learn>=1.3"
+     },
+     {
+      "id": "LOG-122",
+      "source": "log",
+      "minutes_before_detection": 11.0,
+      "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+     },
+     {
+      "id": "LOG-125",
+      "source": "log",
+      "minutes_before_detection": 10.0,
+      "text": "ERROR request_id=55120 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "id": "LOG-181",
+      "source": "log",
+      "minutes_before_detection": 9.0,
+      "text": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2"
+     },
+     {
+      "id": "MET-07",
+      "source": "metric",
+      "minutes_before_detection": 8.0,
+      "text": "node memory usage 62% (normal range 55-70%)"
+     }
+    ],
+    "excluded": [],
+    "headline": "7 preuve(s) dans la fenêtre de 60 min, 0 exclue(s)"
+   }
+  },
+  {
+   "t": 7.164,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "scan_logs",
+   "args": {
+    "incident_id": "INC-042",
+    "method": "both"
+   },
+   "id": "call_8ffbd818949d"
+  },
+  {
+   "t": 10.566,
+   "kind": "observation",
+   "step": 4,
+   "name": "scan_logs",
+   "ok": true,
+   "latency_ms": 3400.7,
+   "summary": "309 lignes → 5 rares (Drain3), 10 anomalies d'ordre (LSTM)",
+   "result": {
+    "lines_in_window": 309,
+    "rare_templates": {
+     "status": "SUSPICIOUS_LINES_FOUND",
+     "lines_to_inspect": 5,
+     "volume_reduction_pct": 98.4,
+     "suspect_lines": [
+      {
+       "evidence_id": "LOG-122",
+       "seen_before": 0,
+       "raw": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+      },
+      {
+       "evidence_id": "LOG-124",
+       "seen_before": 0,
+       "raw": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+      },
+      {
+       "evidence_id": "LOG-125",
+       "seen_before": 0,
+       "raw": "ERROR request_id=55120 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-127",
+       "seen_before": 0,
+       "raw": "ERROR request_id=55121 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-181",
+       "seen_before": 0,
+       "raw": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2"
+      }
+     ]
+    },
+    "sequence_lstm": {
+     "status": "SEQUENCE_ANOMALIES_FOUND",
+     "anomalies": [
+      {
+       "evidence_id": "LOG-122",
+       "reason": "template jamais vu",
+       "raw": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+      },
+      {
+       "evidence_id": "LOG-123",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO Starting gunicorn worker pid=4412"
+      },
+      {
+       "evidence_id": "LOG-124",
+       "reason": "template jamais vu",
+       "raw": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+      },
+      {
+       "evidence_id": "LOG-125",
+       "reason": "template jamais vu",
+       "raw": "ERROR request_id=55120 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-126",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO request_id=81939 POST /predict received"
+      },
+      {
+       "evidence_id": "LOG-127",
+       "reason": "template jamais vu",
+       "raw": "ERROR request_id=55121 POST /predict status=503 upstream worker unavailable"
+      }
+     ],
+     "n_anomalies": 10
+    },
+    "headline": "309 lignes → 5 rares (Drain3), 10 anomalies d'ordre (LSTM)"
+   }
+  },
+  {
+   "t": 10.566,
+   "kind": "thought",
+   "step": 5,
+   "text": "Avant de chercher une cause, j'assemble le dossier d'enquête : faits classés, données manquantes et contradictions.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 10.567,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "build_incident_context",
+   "args": {
+    "incident_id": "INC-042"
+   },
+   "id": "call_485074d961f6"
+  },
+  {
+   "t": 10.571,
+   "kind": "observation",
+   "step": 5,
+   "name": "build_incident_context",
+   "ok": true,
+   "latency_ms": 3.5,
+   "summary": "dossier CTX-INC-042 : 9 faits (2 changement(s), 5 symptôme(s), 1 métrique(s)) · 0 manque(s) · 2 point(s) de vigilance · cohérence OK",
+   "result": {
+    "context_id": "CTX-INC-042",
+    "question": "Pourquoi prediction-api présente-t-il error_rate_5xx=0.31 (normal 0.002) ?",
+    "facts": [
+     {
+      "evidence_id": "MLF-12",
+      "minutes_before_detection": 2880.0,
+      "source": "mlflow",
+      "role": "lignée",
+      "text": "MLflow run 12 model churn-xgb v14 trained with scikit-learn==1.2.2"
+     },
+     {
+      "evidence_id": "CI-084",
+      "minutes_before_detection": 22.0,
+      "source": "ci",
+      "role": "changement",
+      "text": "RUN-084 docker build: Successfully installed scikit-learn-1.5.2 numpy-2.1.1"
+     },
+     {
+      "evidence_id": "DEP-311",
+      "minutes_before_detection": 14.0,
+      "source": "deploy",
+      "role": "changement",
+      "text": "Deployment D-311 commit abc123: requirements.txt scikit-learn==1.2.2 -> scikit-learn>=1.3"
+     },
+     {
+      "evidence_id": "LOG-122",
+      "minutes_before_detection": 11.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+     },
+     {
+      "evidence_id": "LOG-125",
+      "minutes_before_detection": 10.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR request_id=55120 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "evidence_id": "LOG-181",
+      "minutes_before_detection": 9.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2"
+     },
+     {
+      "evidence_id": "MET-07",
+      "minutes_before_detection": 8.0,
+      "source": "metric",
+      "role": "métrique",
+      "text": "node memory usage 62% (normal range 55-70%)"
+     },
+     {
+      "evidence_id": "LOG-124",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+     },
+     {
+      "evidence_id": "LOG-127",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR request_id=55121 POST /predict status=503 upstream worker unavailable"
+     }
+    ],
+    "counts": {
+     "changes": 2,
+     "symptoms": 5,
+     "metrics": 1
+    },
+    "missing_data": [],
+    "contradictions": [
+     "MET-07 : métrique dans sa plage normale — contre-indice pour une saturation",
+     "plusieurs changements concurrents dans la fenêtre (CI-084, DEP-311) : risque de causes multiples"
+    ],
+    "coherence": {
+     "ok": true,
+     "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+     }
+    },
+    "headline": "dossier CTX-INC-042 : 9 faits (2 changement(s), 5 symptôme(s), 1 métrique(s)) · 0 manque(s) · 2 point(s) de vigilance · cohérence OK"
+   }
+  },
+  {
+   "t": 10.571,
+   "kind": "thought",
+   "step": 6,
+   "text": "Je qualifie la famille de l'erreur la plus suspecte avec le classifieur ML.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 10.571,
+   "kind": "tool_call",
+   "step": 6,
+   "name": "classify_error",
+   "args": {
+    "text": "ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'"
+   },
+   "id": "call_3b9dbf6aa67b"
+  },
+  {
+   "t": 17.274,
+   "kind": "observation",
+   "step": 6,
+   "name": "classify_error",
+   "ok": true,
+   "latency_ms": 6702.0,
+   "summary": "DEPENDENCY (CLASSIFIED, score 0.955)",
+   "result": {
+    "status": "CLASSIFIED",
+    "label": "DEPENDENCY",
+    "score": 0.955,
+    "scores": {
+     "CODE": 0.02,
+     "DATA": 0.012,
+     "DEPENDENCY": 0.955,
+     "INFRA": 0.013
+    },
+    "top_terms": [
+     "named",
+     "modulenotfounderror module",
+     "modulenotfounderror",
+     "module named"
+    ],
+    "reason": null,
+    "headline": "DEPENDENCY (CLASSIFIED, score 0.955)"
+   }
+  },
+  {
+   "t": 17.275,
+   "kind": "thought",
+   "step": 7,
+   "text": "Erreur classée DEPENDENCY. Je cherche des incidents similaires déjà résolus et les procédures associées.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 17.275,
+   "kind": "tool_call",
+   "step": 7,
+   "name": "search_incident_memory",
+   "args": {
+    "query": "prediction-api ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses' DEPENDENCY",
+    "k": 3
+   },
+   "id": "call_fa1fdf846db1"
+  },
+  {
+   "t": 17.291,
+   "kind": "observation",
+   "step": 7,
+   "name": "search_incident_memory",
+   "ok": true,
+   "latency_ms": 14.9,
+   "summary": "similaires : CI-087 (0.462)",
+   "result": {
+    "status": "CONTEXT_FOUND",
+    "incidents": [
+     {
+      "incident_id": "CI-087",
+      "category": "DEPENDENCY",
+      "service": "prediction-api",
+      "distance": 0.462,
+      "summary_and_fix": "Model fails to load after image rebuild: ModuleNotFoundError sklearn private module when unpickling. Model pickled with scikit-learn 1.0 loaded with 1.3. Fix: pin scikit-learn to the training version from MLflow, or retrain/re-export the model. Runbook RB-DEP-02."
+     }
+    ],
+    "headline": "similaires : CI-087 (0.462)"
+   }
+  },
+  {
+   "t": 17.291,
+   "kind": "tool_call",
+   "step": 7,
+   "name": "search_knowledge",
+   "args": {
+    "query": "prediction-api ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses' DEPENDENCY",
+    "k": 3
+   },
+   "id": "call_b9a73e3e6cd4"
+  },
+  {
+   "t": 17.309,
+   "kind": "observation",
+   "step": 7,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 16.9,
+   "summary": "documents : RB-DEP-02, PM-CI-087, RB-DEP-03",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-DEP-02",
+      "type": "runbook",
+      "title": "Modèle illisible après reconstruction d'image (version de scikit-learn différente de l'entraînement)",
+      "section": "Symptômes",
+      "categories": [
+       "DEPENDENCY"
+      ],
+      "passage": "Les workers ne démarrent plus : `ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'`\n(module privé renommé), `InconsistentVersionWarning: Trying to unpickle estimator from version X when using\nversion Y`, puis des 503 « upstream worker unavailable ». Apparaît juste après un déploieme…"
+     },
+     {
+      "doc_id": "PM-CI-087",
+      "type": "postmortem",
+      "title": "Postmortem CI-087 — modèle illisible après reconstruction de l'image",
+      "section": "Résumé",
+      "categories": [
+       "DEPENDENCY"
+      ],
+      "passage": "Après une reconstruction d'image, prediction-api ne chargeait plus le modèle : ModuleNotFoundError sur un\nmodule privé de scikit-learn. Le modèle avait été picklé avec scikit-learn 1.0 et chargé avec 1.3."
+     },
+     {
+      "doc_id": "RB-DEP-03",
+      "type": "runbook",
+      "title": "ImportError après montée de version d'une librairie (API supprimée)",
+      "section": "Symptômes",
+      "categories": [
+       "DEPENDENCY"
+      ],
+      "passage": "`ImportError: cannot import name 'is_categorical' from 'pandas.api.types'` ou équivalent (pydantic v1 → v2,\nnumpy 2 qui retire des alias). Le service échoue au démarrage ou au premier appel du code concerné."
+     }
+    ],
+    "headline": "documents : RB-DEP-02, PM-CI-087, RB-DEP-03"
+   }
+  },
+  {
+   "t": 17.31,
+   "kind": "thought",
+   "step": 8,
+   "text": "Le catalogue de signatures propose 2 hypothèse(s) : DEPENDENCY_CONFLICT, CODE_REGRESSION. Je les fais valider et scorer.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 17.31,
+   "kind": "tool_call",
+   "step": 8,
+   "name": "rank_hypotheses",
+   "args": {
+    "incident_id": "INC-042",
+    "hypotheses": [
+     {
+      "type": "DEPENDENCY_CONFLICT",
+      "statement": "Conflit de version entre l'environnement d'entraînement et l'image de service (suspecté)",
+      "evidence_ids": [
+       "MLF-12",
+       "CI-084",
+       "DEP-311",
+       "LOG-122",
+       "LOG-181",
+       "LOG-124"
+      ]
+     },
+     {
+      "type": "CODE_REGRESSION",
+      "statement": "Régression de code introduite par le dernier déploiement (suspectée)",
+      "evidence_ids": [
+       "DEP-311"
+      ]
+     }
+    ]
+   },
+   "id": "call_9622d96d089c"
+  },
+  {
+   "t": 17.312,
+   "kind": "observation",
+   "step": 8,
+   "name": "rank_hypotheses",
+   "ok": true,
+   "latency_ms": 1.0,
+   "summary": "CLEAR_LEADER · DEPENDENCY_CONFLICT 0.89 > CODE_REGRESSION 0.11",
+   "result": {
+    "verdict": "CLEAR_LEADER",
+    "margin": 0.78,
+    "ranked": [
+     {
+      "rank": 1,
+      "type": "DEPENDENCY_CONFLICT",
+      "statement": "Conflit de version entre l'environnement d'entraînement et l'image de service (suspecté)",
+      "support_share": 0.89,
+      "evidence_ids": [
+       "CI-084",
+       "DEP-311",
+       "LOG-122",
+       "LOG-124",
+       "LOG-181",
+       "MLF-12"
+      ],
+      "evidence_sources": [
+       "ci",
+       "deploy",
+       "log",
+       "mlflow"
+      ]
+     },
+     {
+      "rank": 2,
+      "type": "CODE_REGRESSION",
+      "statement": "Régression de code introduite par le dernier déploiement (suspectée)",
+      "support_share": 0.11,
+      "evidence_ids": [
+       "DEP-311"
+      ],
+      "evidence_sources": [
+       "deploy"
+      ]
+     }
+    ],
+    "rejected": [],
+    "unexplained_error_evidence": [],
+    "note": "support_share = part de soutien observable, PAS une probabilité calibrée",
+    "headline": "CLEAR_LEADER · DEPENDENCY_CONFLICT 0.89 > CODE_REGRESSION 0.11"
+   }
+  },
+  {
+   "t": 17.313,
+   "kind": "thought",
+   "step": 9,
+   "text": "Je construis le graphe causal candidat pour expliciter les chaînes changement → cause → symptôme et comparer les branches.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 17.314,
+   "kind": "tool_call",
+   "step": 9,
+   "name": "build_causal_graph",
+   "args": {
+    "incident_id": "INC-042"
+   },
+   "id": "call_3fe7a370ac2f"
+  },
+  {
+   "t": 17.319,
+   "kind": "observation",
+   "step": 9,
+   "name": "build_causal_graph",
+   "ok": true,
+   "latency_ms": 5.0,
+   "summary": "graphe 9 nœuds / 10 arêtes · branche la plus forte DEPENDENCY_CONFLICT (0.56) : DEP-311 → H1 → LOG-181 → INC-042-ALERT · validateur OK",
+   "result": {
+    "nodes": 9,
+    "edges": [
+     {
+      "from": "H1",
+      "to": "LOG-122",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.69,
+      "why": "motif « ModuleNotFoundError » attendu pour DEPENDENCY_CONFLICT"
+     },
+     {
+      "from": "H1",
+      "to": "LOG-124",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.5,
+      "why": "motif « ModuleNotFoundError » attendu pour DEPENDENCY_CONFLICT"
+     },
+     {
+      "from": "H1",
+      "to": "LOG-181",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.74,
+      "why": "motif « InconsistentVersionWarning » attendu pour DEPENDENCY_CONFLICT"
+     },
+     {
+      "from": "CI-084",
+      "to": "H1",
+      "relation": "pourrait contribuer à",
+      "status": "SOUTENU",
+      "support": 0.38,
+      "why": "motif « Successfully installed » compatible avec DEPENDENCY_CONFLICT ; 22 min avant l'alerte"
+     },
+     {
+      "from": "DEP-311",
+      "to": "H1",
+      "relation": "pourrait contribuer à",
+      "status": "SOUTENU",
+      "support": 0.63,
+      "why": "motif « requirements\\.txt » compatible avec DEPENDENCY_CONFLICT ; 14 min avant l'alerte"
+     },
+     {
+      "from": "DEP-311",
+      "to": "H2",
+      "relation": "pourrait contribuer à",
+      "status": "SOUTENU",
+      "support": 0.63,
+      "why": "motif « Deployment D-\\d+ commit » compatible avec CODE_REGRESSION ; 14 min avant l'alerte"
+     },
+     {
+      "from": "LOG-122",
+      "to": "INC-042-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "observé avant la détection"
+     },
+     {
+      "from": "LOG-124",
+      "to": "INC-042-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "ligne de la fenêtre d'incident"
+     },
+     {
+      "from": "LOG-181",
+      "to": "INC-042-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "observé avant la détection"
+     },
+     {
+      "from": "MLF-12",
+      "to": "H1",
+      "relation": "pourrait contribuer à",
+      "status": "SOUTENU",
+      "support": 0.6,
+      "why": "motif « trained with » compatible avec DEPENDENCY_CONFLICT ; 2880 min avant l'alerte"
+     }
+    ],
+    "chains": [
+     {
+      "hypothesis": "H1",
+      "type": "DEPENDENCY_CONFLICT",
+      "path": [
+       "DEP-311",
+       "H1",
+       "LOG-181",
+       "INC-042-ALERT"
+      ],
+      "strength": 0.56,
+      "unproven_links": [],
+      "has_cause_node": true
+     },
+     {
+      "hypothesis": "H2",
+      "type": "CODE_REGRESSION",
+      "path": [
+       "DEP-311",
+       "H2"
+      ],
+      "strength": 0.07,
+      "unproven_links": [],
+      "has_cause_node": true
+     }
+    ],
+    "validator": {
+     "acyclique (DAG)": true,
+     "chaque arête cite une preuve existante": true,
+     "ordre temporel cause → symptôme": true,
+     "aucune arête présentée comme prouvée": true
+    },
+    "temporal_violations": [],
+    "svg_file": "outputs/agents/A2_INC-042_causal_graph.svg",
+    "note": "graphe de CANDIDATS : une arête SOUTENUE reste une hypothèse, pas une causalité démontrée",
+    "headline": "graphe 9 nœuds / 10 arêtes · branche la plus forte DEPENDENCY_CONFLICT (0.56) : DEP-311 → H1 → LOG-181 → INC-042-ALERT · validateur OK"
+   }
+  },
+  {
+   "t": 17.321,
+   "kind": "thought",
+   "step": 10,
+   "text": "Verdict CLEAR_LEADER (DEPENDENCY_CONFLICT 0.89) : je propose ce diagnostic, sans le présenter comme confirmé.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 17.321,
+   "kind": "tool_call",
+   "step": 10,
+   "name": "submit_diagnosis",
+   "args": {
+    "incident_id": "INC-042",
+    "status": "DIAGNOSIS_PROPOSED",
+    "root_cause_type": "DEPENDENCY_CONFLICT",
+    "summary": "Le service prediction-api renvoie des erreurs. Cause probable, encore à vérifier : une incompatibilité de version de librairie introduite par le dernier déploiement. L'équipe technique doit maintenant comparer `pip freeze` de l'image avec les versions loggées dans MLflow ; aucune action automatique n'a été lancée.",
+    "hypotheses": [
+     {
+      "type": "DEPENDENCY_CONFLICT",
+      "statement": "Conflit de version entre l'environnement d'entraînement et l'image de service (suspecté)",
+      "evidence_ids": [
+       "CI-084",
+       "DEP-311",
+       "LOG-122",
+       "LOG-124",
+       "LOG-181",
+       "MLF-12"
+      ],
+      "next_checks": [
+       "comparer `pip freeze` de l'image avec les versions loggées dans MLflow",
+       "rejouer le chargement du modèle avec la version d'entraînement épinglée (hors prod)"
+      ]
+     },
+     {
+      "type": "CODE_REGRESSION",
+      "statement": "Régression de code introduite par le dernier déploiement (suspectée)",
+      "evidence_ids": [
+       "DEP-311"
+      ],
+      "next_checks": [
+       "examiner le diff du commit",
+       "lancer les tests de contrat sur la version précédente"
+      ]
+     }
+    ],
+    "similar_incidents": [
+     "CI-087"
+    ],
+    "runbooks": [
+     "RB-DEP-02",
+     "RB-DEP-03"
+    ],
+    "audience": "product"
+   },
+   "id": "call_f54381d4a4df"
+  },
+  {
+   "t": 17.329,
+   "kind": "observation",
+   "step": 10,
+   "name": "submit_diagnosis",
+   "ok": true,
+   "latency_ms": 6.6,
+   "summary": "DIAGNOSIS_PROPOSED",
+   "result": {
+    "accepted": true,
+    "status": "DIAGNOSIS_PROPOSED",
+    "report_id": "A2_INC-042",
+    "published_to": "orchestrateur"
+   }
+  },
+  {
+   "t": 17.329,
+   "kind": "validation",
+   "step": 10,
+   "accepted": true
+  },
+  {
+   "t": 17.329,
+   "kind": "final",
+   "step": 10,
+   "status": "DIAGNOSIS_PROPOSED"
+  }
+ ],
+ "artifacts": [
+  {
+   "title": "Idée S03 · Dossier d'incident (IncidentContext)",
+   "md": "**CTX-INC-042** · Pourquoi prediction-api présente-t-il error_rate_5xx=0.31 (normal 0.002) ?\n\n**Faits (du plus ancien au plus récent)**\n- `MLF-12` [lignée, mlflow, -2880 min] MLflow run 12 model churn-xgb v14 trained with scikit-learn==1.2.2\n- `CI-084` [changement, ci, -22 min] RUN-084 docker build: Successfully installed scikit-learn-1.5.2 numpy-2.1.1\n- `DEP-311` [changement, deploy, -14 min] Deployment D-311 commit abc123: requirements.txt scikit-learn==1.2.2 -> scikit-learn>=1.3\n- `LOG-122` [symptôme, log, -11 min] ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'\n- `LOG-125` [symptôme, log, -10 min] ERROR request_id=55120 POST /predict status=503 upstream worker unavailable\n- `LOG-181` [symptôme, log, -9 min] WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2\n- `MET-07` [métrique, metric, -8 min] node memory usage 62% (normal range 55-70%)\n- `LOG-124` [symptôme (ligne rare), log] ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'\n- `LOG-127` [symptôme (ligne rare), log] ERROR request_id=55121 POST /predict status=503 upstream worker unavailable\n\n**Données manquantes**\n- aucune\n\n**Points de vigilance / contradictions**\n- MET-07 : métrique dans sa plage normale — contre-indice pour une saturation\n- plusieurs changements concurrents dans la fenêtre (CI-084, DEP-311) : risque de causes multiples\n\n**Test de cohérence :** OK — identifiants existants ✓, aucune preuve postérieure à la détection ✓, fenêtre respectée ✓, aucun doublon ✓"
+  },
+  {
+   "title": "Idée B01 · Graphe causal candidat",
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 282\" width=\"100%\" style=\"font-family:system-ui,sans-serif;max-width:1000px\"><defs><marker id=\"ar\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"9\" markerHeight=\"9\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\"><path d=\"M0,0L10,5L0,10z\" fill=\"#5f6368\"/></marker></defs><text x=\"15\" y=\"22\" font-size=\"15\" font-weight=\"700\" fill=\"#202124\">Graphe causal candidat · INC-042</text><text x=\"15\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Changements</text><text x=\"265\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Hypothèses (score)</text><text x=\"515\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Symptômes / métriques</text><text x=\"765\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Alerte</text><path d=\"M485,130.0 C525,130.0 475,98.0 515,98.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « ModuleNotFoundError » attendu pour DEPENDENCY_CONFLICT</title></path><path d=\"M485,130.0 C525,130.0 475,162.0 515,162.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « ModuleNotFoundError » attendu pour DEPENDENCY_CONFLICT</title></path><path d=\"M485,130.0 C525,130.0 475,226.0 515,226.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « InconsistentVersionWarning » attendu pour DEPENDENCY_CONFLICT</title></path><path d=\"M235,98.0 C275,98.0 225,130.0 265,130.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>pourrait contribuer à · SOUTENU · motif « Successfully installed » compatible avec DEPENDENCY_CONFLICT ; 22 min avant l&#x27;alerte</title></path><path d=\"M235,162.0 C275,162.0 225,130.0 265,130.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>pourrait contribuer à · SOUTENU · motif « requirements\\.txt » compatible avec DEPENDENCY_CONFLICT ; 14 min avant l&#x27;alerte</title></path><path d=\"M235,162.0 C275,162.0 225,194.0 265,194.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>pourrait contribuer à · SOUTENU · motif « Deployment D-\\d+ commit » compatible avec CODE_REGRESSION ; 14 min avant l&#x27;alerte</title></path><path d=\"M735,98.0 C775,98.0 725,162.0 765,162.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · observé avant la détection</title></path><path d=\"M735,162.0 C775,162.0 725,162.0 765,162.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · ligne de la fenêtre d&#x27;incident</title></path><path d=\"M735,226.0 C775,226.0 725,162.0 765,162.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · observé avant la détection</title></path><path d=\"M235,226.0 C275,226.0 225,130.0 265,130.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>pourrait contribuer à · SOUTENU · motif « trained with » compatible avec DEPENDENCY_CONFLICT ; 2880 min avant l&#x27;alerte</title></path><g><rect x=\"765\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#ede7f6\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"773\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">Alerte A1 · error_rate_5xx=0.31</text><text x=\"773\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\"></text><title>Alerte A1 · error_rate_5xx=0.31</title></g><g><rect x=\"265\" y=\"107.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fef3e2\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"273\" y=\"126.0\" font-size=\"11.5\" fill=\"#202124\">H1 DEPENDENCY_CONFLICT (0.89)</text><text x=\"273\" y=\"142.0\" font-size=\"11.5\" fill=\"#3c4043\"></text><title>H1 DEPENDENCY_CONFLICT (0.89)</title></g><g><rect x=\"15\" y=\"75.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#e8f0fe\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"23\" y=\"94.0\" font-size=\"11.5\" fill=\"#202124\">CI-084 · RUN-084 docker build:</text><text x=\"23\" y=\"110.0\" font-size=\"11.5\" fill=\"#3c4043\">Successfully installed …</text><title>CI-084 · RUN-084 docker build: Successfully installed scikit-learn-</title></g><g><rect x=\"15\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#e8f0fe\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"23\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">DEP-311 · Deployment D-311 commit</text><text x=\"23\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\">abc123: requirements.txt …</text><title>DEP-311 · Deployment D-311 commit abc123: requirements.txt scikit-le</title></g><g><rect x=\"515\" y=\"75.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"94.0\" font-size=\"11.5\" fill=\"#202124\">LOG-122 · ERROR Worker failed to</text><text x=\"523\" y=\"110.0\" font-size=\"11.5\" fill=\"#3c4043\">boot: ModuleNotFoundError: No …</text><title>LOG-122 · ERROR Worker failed to boot: ModuleNotFoundError: No modul</title></g><g><rect x=\"515\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">LOG-124 · ERROR Worker failed to</text><text x=\"523\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\">boot: ModuleNotFoundError: No …</text><title>LOG-124 · ERROR Worker failed to boot: ModuleNotFoundError: No modul</title></g><g><rect x=\"515\" y=\"203.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"222.0\" font-size=\"11.5\" fill=\"#202124\">LOG-181 · WARNING</text><text x=\"523\" y=\"238.0\" font-size=\"11.5\" fill=\"#3c4043\">InconsistentVersionWarning: …</text><title>LOG-181 · WARNING InconsistentVersionWarning: Trying to unpickle est</title></g><g><rect x=\"15\" y=\"203.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#e8f0fe\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"23\" y=\"222.0\" font-size=\"11.5\" fill=\"#202124\">MLF-12 · MLflow run 12 model</text><text x=\"23\" y=\"238.0\" font-size=\"11.5\" fill=\"#3c4043\">churn-xgb v14 trained with …</text><title>MLF-12 · MLflow run 12 model churn-xgb v14 trained with scikit-lear</title></g><g><rect x=\"265\" y=\"171.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fef3e2\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"273\" y=\"190.0\" font-size=\"11.5\" fill=\"#202124\">H2 CODE_REGRESSION (0.11)</text><text x=\"273\" y=\"206.0\" font-size=\"11.5\" fill=\"#3c4043\"></text><title>H2 CODE_REGRESSION (0.11)</title></g><line x1=\"15\" y1=\"264\" x2=\"45\" y2=\"264\" stroke=\"#1a73e8\" stroke-width=\"2.5\"/><text x=\"52\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">SOUTENU</text><line x1=\"205\" y1=\"264\" x2=\"235\" y2=\"264\" stroke=\"#9aa0a6\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><text x=\"242\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">NON PROUVÉ</text><line x1=\"395\" y1=\"264\" x2=\"425\" y2=\"264\" stroke=\"#c5221f\" stroke-width=\"2.5\"/><text x=\"432\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">CORRÉLATION</text><line x1=\"585\" y1=\"264\" x2=\"615\" y2=\"264\" stroke=\"#e37400\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><text x=\"622\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">CONTRE-PREUVE</text><text x=\"775\" y=\"268\" font-size=\"11.5\" fill=\"#3c4043\">trait épais = branche la plus forte</text></svg>"
+  }
+ ],
+ "duration_s": 17.33,
+ "report_md": "# Rapport d'incident INC-042 — prediction-api\n**Sévérité :** SEV2 · **Statut :** ⚠️ UNCONFIRMED (à confirmer par un humain)\n\n**Résumé.** Le service prediction-api renvoie des erreurs. Cause probable, encore à vérifier : une incompatibilité de version de librairie introduite par le dernier déploiement. L'équipe technique doit maintenant comparer `pip freeze` de l'image avec les versions loggées dans MLflow ; aucune action automatique n'a été lancée.\n\n## Chronologie\n- `2026-10-13T11:00:00Z` [mlflow] **MLF-12** — MLflow run 12 model churn-xgb v14 trained with scikit-learn==1.2.2\n- `2026-10-15T10:38:00Z` [ci] **CI-084** — RUN-084 docker build: Successfully installed scikit-learn-1.5.2 numpy-2.1.1\n- `2026-10-15T10:46:00Z` [deploy] **DEP-311** — Deployment D-311 commit abc123: requirements.txt scikit-learn==1.2.2 -> scikit-learn>=1.3\n- `2026-10-15T10:49:00Z` [log] **LOG-122** — ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'\n- `2026-10-15T10:51:00Z` [log] **LOG-181** — WARNING InconsistentVersionWarning: Trying to unpickle estimator from version 1.2.2 when using version 1.5.2\n- `2026-10-15T11:00:00Z` [log (fenêtre)] **LOG-124** — ERROR Worker failed to boot: ModuleNotFoundError: No module named 'sklearn.ensemble._gb_losses'\n- `2026-10-15T11:00:00Z` [A1] **INC-042-DETECT** — A1 AnomalyEvent: error_rate_5xx=0.31 (baseline 0.002)\n\n## Hypothèses classées\n1. **DEPENDENCY_CONFLICT** (soutien 0.89) — Conflit de version entre l'environnement d'entraînement et l'image de service (suspecté)\n   - Preuves : CI-084, DEP-311, LOG-122, LOG-124, LOG-181, MLF-12\n   - Vérifications suivantes : comparer `pip freeze` de l'image avec les versions loggées dans MLflow; rejouer le chargement du modèle avec la version d'entraînement épinglée (hors prod)\n2. **CODE_REGRESSION** (soutien 0.11) — Régression de code introduite par le dernier déploiement (suspectée)\n   - Preuves : DEP-311\n   - Vérifications suivantes : examiner le diff du commit; lancer les tests de contrat sur la version précédente\n\n**Incidents similaires (mémoire) :** CI-087\n\n## Limites\n- Corrélation temporelle ≠ causalité prouvée\n- support_share n'est pas une probabilité calibrée\n- Données de démonstration synthétiques\n\n**Dossier d'enquête (S03) :** CTX-INC-042 — 9 faits, 0 donnée(s) manquante(s), 2 point(s) de vigilance, cohérence OK\n**Graphe causal candidat (B01) :** branche la plus forte DEP-311 → H1 → LOG-181 → INC-042-ALERT (force 0.56) · fichier outputs/agents/A2_INC-042_causal_graph.svg\n**Procédures à suivre (RAG) :** RB-DEP-02, RB-DEP-03\n**Statut agent :** DIAGNOSIS_PROPOSED · **audience :** product · **prochain destinataire :** orchestrateur → A3/A4 (aucune action exécutée par A2)"
+}

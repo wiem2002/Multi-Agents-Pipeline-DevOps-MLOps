@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A6",
+  "idea_id": "A6-AGENT",
+  "message_type": "ReliabilityAssessment",
+  "input_id": "web-checkout/resilience_check",
+  "status": "MEDIUM",
+  "model": "agent A6 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-11-05T22:40:07Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "task_type": "resilience_check",
+    "service": "web-checkout",
+    "risk_level": "MEDIUM",
+    "deploy_recommendation": null,
+    "headline": "web-checkout : la bascule ne fonctionnerait pas en l'état ; risque MEDIUM, dépendance(s) bloquante(s) redis",
+    "findings": [
+      {
+        "signal_id": "A6-S07:web-checkout",
+        "status": "RECOVERY_NOT_READY",
+        "summary": "dépendance(s) absente(s) de la région de secours : redis; model-registry : dernier exercice de bascule il y a 210 jours (> 90); prediction-api : capacité de secours 2/6 réplicas",
+        "runbook_id": "RB-DR-01"
+      },
+      {
+        "signal_id": "A6-S05:web-checkout",
+        "status": "NO_CASCADE",
+        "summary": "si le service tombait, services exposés : aucun service",
+        "runbook_id": null
+      }
+    ],
+    "recommended_checks": [
+      "lire l'état de réplication des dépendances bloquantes et le compte rendu du dernier exercice de bascule"
+    ],
+    "audience": "sre",
+    "policy_floors": {
+      "risk_floor": "MEDIUM",
+      "risk_reasons": [
+        "A6-S07:web-checkout = 2 pt"
+      ]
+    }
+  }
+}

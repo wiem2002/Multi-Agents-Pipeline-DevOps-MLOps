@@ -1,0 +1,174 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-888",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T22:00:10Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-888",
+    "service_id": "prediction-api",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "L'incident INC-888 sur prediction-api est très probablement dû à une régression de code introduite par un refactor du déploiement DEP-919 qui a modifié la signature de la fonction postprocess (renommage de l'argument window en lookback) sans mise à jour complète, causant un TypeError (LOG-096, LOG-167, EVT-222). Les erreurs 503 observées (LOG-130, LOG-191) sont secondaires et liées à l'indisponibilité des workers, mais ne sont pas la cause principale. Prochaine vérification recommandée : lire le diff complet du déploiement pour confirmer la modification de signature.",
+    "timeline": [
+      {
+        "ts": "2026-10-10T18:20:00Z",
+        "source": "log",
+        "evidence_id": "LOG-096",
+        "text": "ERROR TypeError: postprocess() got an unexpected keyword argument 'window'"
+      },
+      {
+        "ts": "2026-10-10T18:22:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-919",
+        "text": "Deployment D-950 commit 9c36b0: refactor postprocess signature (rename window -> lookback)"
+      },
+      {
+        "ts": "2026-10-10T18:28:00Z",
+        "source": "log",
+        "evidence_id": "LOG-130",
+        "text": "ERROR request_id=27944 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-10T18:29:00Z",
+        "source": "log",
+        "evidence_id": "EVT-222",
+        "text": "ERROR TypeError / AttributeError only on the request path, all workers boot normally"
+      },
+      {
+        "ts": "2026-10-10T18:30:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-167",
+        "text": "ERROR TypeError: postprocess() got an unexpected keyword argument 'window'"
+      },
+      {
+        "ts": "2026-10-10T18:30:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-191",
+        "text": "ERROR request_id=27944 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-10T18:30:00Z",
+        "source": "A1",
+        "evidence_id": "INC-888-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.39 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "CODE_REGRESSION",
+        "statement": "Un refactor du code a modifié la signature de la fonction postprocess sans mise à jour complète, causant un TypeError (suspecté)",
+        "support_share": 0.8,
+        "evidence_ids": [
+          "DEP-919",
+          "LOG-096",
+          "LOG-167",
+          "EVT-222"
+        ],
+        "next_checks": [
+          "code_diff"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "CONFIG_ERROR",
+        "statement": "Une erreur de configuration pourrait causer l'échec des workers et les erreurs 503 (suspecté)",
+        "support_share": 0.13,
+        "evidence_ids": [
+          "LOG-130",
+          "LOG-191"
+        ],
+        "next_checks": [
+          "pod_events"
+        ]
+      },
+      {
+        "rank": 3,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Les erreurs 503 sont causées par une indisponibilité des workers liée à une saturation des ressources (suspecté)",
+        "support_share": 0.07,
+        "evidence_ids": [
+          "LOG-130",
+          "LOG-191"
+        ],
+        "next_checks": [
+          "pod_events"
+        ]
+      }
+    ],
+    "similar_incidents": [
+      "INC-034"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-CODE-03"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-888",
+    "evidence_collected": [
+      "worker_error_split"
+    ],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "CODE_REGRESSION",
+          "path": [
+            "DEP-919",
+            "H1",
+            "LOG-096",
+            "INC-888-ALERT"
+          ],
+          "strength": 0.49,
+          "unproven_links": [],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H2",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "H2",
+            "LOG-130",
+            "INC-888-ALERT"
+          ],
+          "strength": 0.06,
+          "unproven_links": [
+            "H2→LOG-130"
+          ],
+          "has_cause_node": false
+        },
+        {
+          "hypothesis": "H3",
+          "type": "CONFIG_ERROR",
+          "path": [
+            "H3",
+            "LOG-130",
+            "INC-888-ALERT"
+          ],
+          "strength": 0.06,
+          "unproven_links": [
+            "H3→LOG-130"
+          ],
+          "has_cause_node": false
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": false,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

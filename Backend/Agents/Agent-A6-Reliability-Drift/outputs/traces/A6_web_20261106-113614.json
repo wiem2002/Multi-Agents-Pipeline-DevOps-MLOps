@@ -1,0 +1,987 @@
+{
+ "agent": "A6 · Reliability & Drift Sentinel",
+ "task": "Peut-on déployer une nouvelle version de churn-xgb sur prediction-api aujourd'hui ?",
+ "brain": "expert A6 (procédure d'astreinte fiabilité)",
+ "meta": {
+  "status": "ASSESSMENT_READY",
+  "accepted": true,
+  "agent_id": "A6",
+  "ideas": {
+   "list_services": "S01",
+   "get_service_profile": "S03",
+   "forecast_latency": "S01",
+   "get_error_budget": "S01",
+   "check_drift": "S02",
+   "check_data_freshness": "B02",
+   "get_recent_incidents": "B01",
+   "estimate_recurrence": "B01",
+   "simulate_cascade": "S03",
+   "assess_recovery_readiness": "B03",
+   "get_assessment_history": "mémoire",
+   "search_knowledge": "RAG",
+   "submit_assessment": "S01"
+  }
+ },
+ "events": [
+  {
+   "t": 0.007,
+   "kind": "thought",
+   "step": 1,
+   "text": "Avant un déploiement, je lis le profil de prediction-api : criticité, modèle servi, dépendances.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.017,
+   "kind": "tool_call",
+   "step": 1,
+   "name": "get_service_profile",
+   "args": {
+    "service": "prediction-api"
+   },
+   "id": "call_e7ae4aa8301f"
+  },
+  {
+   "t": 0.022,
+   "kind": "observation",
+   "step": 1,
+   "name": "get_service_profile",
+   "ok": true,
+   "latency_ms": 0.2,
+   "summary": "prediction-api (high, online) · modèle churn-xgb · amont ['feature-store', 'model-registry'] · aval ['reco-batch', 'web-checkout']",
+   "result": {
+    "service": "prediction-api",
+    "criticality": "high",
+    "tier": "online",
+    "owner": "team-ml-serving",
+    "model": "churn-xgb",
+    "latency_slo_p95_ms": 300,
+    "availability_slo": 0.999,
+    "depends_on": [
+     "feature-store",
+     "model-registry"
+    ],
+    "used_by": [
+     "reco-batch",
+     "web-checkout"
+    ],
+    "headline": "prediction-api (high, online) · modèle churn-xgb · amont ['feature-store', 'model-registry'] · aval ['reco-batch', 'web-checkout']"
+   }
+  },
+  {
+   "t": 0.023,
+   "kind": "thought",
+   "step": 2,
+   "text": "Je lance en parallèle les mesures : prévision de latence, budget d'erreur, drift et fraîcheur des données du modèle, incidents récents et évaluations passées.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.023,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "forecast_latency",
+   "args": {
+    "service": "prediction-api"
+   },
+   "id": "call_5e3c6ed552a9"
+  },
+  {
+   "t": 0.025,
+   "kind": "observation",
+   "step": 2,
+   "name": "forecast_latency",
+   "ok": true,
+   "latency_ms": 0.2,
+   "summary": "prediction-api p95 264.7 ms → 305.7 ms à +15 min (SLO 300) · MLP (DL, repli) → SLO_BREACH_LIKELY",
+   "result": {
+    "signal_id": "A6-S01:prediction-api",
+    "kind": "latency",
+    "service": "prediction-api",
+    "status": "SLO_BREACH_LIKELY",
+    "current_p95_ms": 264.7,
+    "forecast_p95_ms": 305.7,
+    "slo_p95_ms": 300,
+    "horizon_min": 15,
+    "decision_model": "MLP (DL, repli)",
+    "backtest_mae_ms": {
+     "MLP (DL, repli)": 26.0,
+     "OLS lags+tendance": 67.2,
+     "naïf (valeur actuelle)": 43.2
+    },
+    "forecast_ols_upper95_ms": 327.2,
+    "headline": "prediction-api p95 264.7 ms → 305.7 ms à +15 min (SLO 300) · MLP (DL, repli) → SLO_BREACH_LIKELY"
+   }
+  },
+  {
+   "t": 0.026,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_error_budget",
+   "args": {
+    "service": "prediction-api"
+   },
+   "id": "call_77d5c423540c"
+  },
+  {
+   "t": 0.028,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_error_budget",
+   "ok": true,
+   "latency_ms": 0.4,
+   "summary": "prediction-api burn 1 h 4.0 · budget restant 46.2 % → AT_RISK",
+   "result": {
+    "signal_id": "A6-S03:prediction-api",
+    "kind": "error_budget",
+    "service": "prediction-api",
+    "status": "AT_RISK",
+    "slo": 0.999,
+    "burn_rate_5m": 3.53,
+    "burn_rate_1h": 4.0,
+    "budget_consumed_pct": 53.8,
+    "budget_remaining_pct": 46.2,
+    "hours_to_exhaustion_if_constant": 83.1,
+    "headline": "prediction-api burn 1 h 4.0 · budget restant 46.2 % → AT_RISK"
+   }
+  },
+  {
+   "t": 0.029,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "check_drift",
+   "args": {
+    "service": "prediction-api"
+   },
+   "id": "call_34be6cf854ec"
+  },
+  {
+   "t": 0.032,
+   "kind": "observation",
+   "step": 2,
+   "name": "check_drift",
+   "ok": true,
+   "latency_ms": 0.8,
+   "summary": "churn-xgb : DRIFT_SUSPECTED (PSI : DRIFT_SUSPECTED, AUC RF 0.74)",
+   "result": {
+    "signal_id": "A6-S02:prediction-api",
+    "kind": "drift",
+    "service": "prediction-api",
+    "status": "DRIFT_SUSPECTED",
+    "model": "churn-xgb",
+    "drifted_features": [
+     "age",
+     "basket_amount"
+    ],
+    "features": [
+     {
+      "feature": "age",
+      "psi": 0.474,
+      "w1_norm": 0.72,
+      "status": "DRIFT_SUSPECTED"
+     },
+     {
+      "feature": "basket_amount",
+      "psi": 0.344,
+      "w1_norm": 0.662,
+      "status": "DRIFT_SUSPECTED"
+     },
+     {
+      "feature": "sessions_7d",
+      "psi": 0.005,
+      "w1_norm": 0.052,
+      "status": "STABLE"
+     }
+    ],
+    "classifier_auc": 0.74,
+    "top_features_classifier": [
+     "age",
+     "basket_amount"
+    ],
+    "detected_by": [
+     "PSI/Wasserstein",
+     "classifieur RF"
+    ],
+    "caveat": "data drift ≠ baisse de performance prouvée : confirmer sur labels récents",
+    "headline": "churn-xgb : DRIFT_SUSPECTED (PSI : DRIFT_SUSPECTED, AUC RF 0.74)"
+   }
+  },
+  {
+   "t": 0.034,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "check_data_freshness",
+   "args": {
+    "service": "prediction-api"
+   },
+   "id": "call_46cd9d3a96cf"
+  },
+  {
+   "t": 0.037,
+   "kind": "observation",
+   "step": 2,
+   "name": "check_data_freshness",
+   "ok": true,
+   "latency_ms": 1.0,
+   "summary": "prediction-api : FRESH · pire flux sessions_agg_1h à 0.59× son contrat",
+   "result": {
+    "signal_id": "A6-S06:prediction-api",
+    "kind": "freshness",
+    "service": "prediction-api",
+    "status": "FRESH",
+    "model": "churn-xgb",
+    "feeds": [
+     {
+      "feed": "crm_daily_export",
+      "critical": true,
+      "age_min": 595,
+      "contract_min": 1500,
+      "age_over_contract": 0.4,
+      "status": "FRESH",
+      "frozen_features": []
+     },
+     {
+      "feed": "sessions_agg_1h",
+      "critical": true,
+      "age_min": 53,
+      "contract_min": 90,
+      "age_over_contract": 0.59,
+      "status": "FRESH",
+      "frozen_features": []
+     },
+     {
+      "feed": "campaign_flags",
+      "critical": false,
+      "age_min": 563,
+      "contract_min": 1500,
+      "age_over_contract": 0.38,
+      "status": "FRESH",
+      "frozen_features": []
+     }
+    ],
+    "stale_critical_feeds": [],
+    "stale_noncritical_feeds": [],
+    "aging_critical_feeds": [],
+    "frozen_features": [],
+    "worst_feed": "sessions_agg_1h",
+    "worst_age_over_contract": 0.59,
+    "caveat": "fraîcheur ≠ drift ≠ baisse de performance : à vérifier sur les prédictions récentes",
+    "headline": "prediction-api : FRESH · pire flux sessions_agg_1h à 0.59× son contrat"
+   }
+  },
+  {
+   "t": 0.038,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_recent_incidents",
+   "args": {
+    "service": "prediction-api",
+    "days": 30
+   },
+   "id": "call_a4d41a123862"
+  },
+  {
+   "t": 0.04,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_recent_incidents",
+   "ok": true,
+   "latency_ms": 0.9,
+   "summary": "4 incident(s) en 30 j : {'DEPENDENCY': 3, 'DATA': 1}",
+   "result": {
+    "service": "prediction-api",
+    "days": 30,
+    "incidents": [
+     {
+      "id": "INC-502",
+      "date": "2026-10-10",
+      "service": "prediction-api",
+      "category": "DEPENDENCY"
+     },
+     {
+      "id": "INC-042",
+      "date": "2026-10-15",
+      "service": "prediction-api",
+      "category": "DEPENDENCY",
+      "validated": true
+     },
+     {
+      "id": "INC-101",
+      "date": "2026-10-15",
+      "service": "prediction-api",
+      "category": "DATA",
+      "validated": true
+     },
+     {
+      "id": "INC-501",
+      "date": "2026-10-16",
+      "service": "prediction-api",
+      "category": "DEPENDENCY"
+     }
+    ],
+    "by_category": {
+     "DEPENDENCY": 3,
+     "DATA": 1
+    },
+    "headline": "4 incident(s) en 30 j : {'DEPENDENCY': 3, 'DATA': 1}"
+   }
+  },
+  {
+   "t": 0.041,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_assessment_history",
+   "args": {
+    "service": "prediction-api"
+   },
+   "id": "call_098337396457"
+  },
+  {
+   "t": 0.044,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_assessment_history",
+   "ok": true,
+   "latency_ms": 1.3,
+   "summary": "3 évaluation(s) passée(s) : CRITICAL → CRITICAL → CRITICAL (stable)",
+   "result": {
+    "service": "prediction-api",
+    "assessments": [
+     {
+      "date": "2026-11-05 05:15",
+      "task_type": "deploy_gate",
+      "risk_level": "CRITICAL",
+      "deploy_recommendation": "HOLD",
+      "alert_signals": [
+       "A6-S01:prediction-api",
+       "A6-S03:prediction-api",
+       "A6-S02:prediction-api",
+       "A6-S04:prediction-api",
+       "A6-S07:prediction-api",
+       "A6-S05:prediction-api"
+      ]
+     },
+     {
+      "date": "2026-11-05 05:20",
+      "task_type": "deploy_gate",
+      "risk_level": "CRITICAL",
+      "deploy_recommendation": "HOLD",
+      "alert_signals": [
+       "A6-S01:prediction-api",
+       "A6-S03:prediction-api",
+       "A6-S02:prediction-api",
+       "A6-S04:prediction-api",
+       "A6-S07:prediction-api",
+       "A6-S05:prediction-api"
+      ]
+     },
+     {
+      "date": "2026-11-05 14:51",
+      "task_type": "deploy_gate",
+      "risk_level": "CRITICAL",
+      "deploy_recommendation": "HOLD",
+      "alert_signals": [
+       "A6-S01:prediction-api",
+       "A6-S03:prediction-api",
+       "A6-S02:prediction-api",
+       "A6-S04:prediction-api",
+       "A6-S07:prediction-api",
+       "A6-S05:prediction-api"
+      ]
+     }
+    ],
+    "trend": "stable",
+    "headline": "3 évaluation(s) passée(s) : CRITICAL → CRITICAL → CRITICAL (stable)"
+   }
+  },
+  {
+   "t": 0.045,
+   "kind": "thought",
+   "step": 3,
+   "text": "J'estime le risque de récurrence, le rayon d'impact si le service tombait et la préparation de la voie de secours.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.045,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "estimate_recurrence",
+   "args": {
+    "service": "prediction-api",
+    "category": "DEPENDENCY"
+   },
+   "id": "call_76e66ad65566"
+  },
+  {
+   "t": 0.048,
+   "kind": "observation",
+   "step": 3,
+   "name": "estimate_recurrence",
+   "ok": true,
+   "latency_ms": 1.7,
+   "summary": "prediction-api/DEPENDENCY : 3 en 30 j → P(7 j) = 0.503 → HIGH_RECURRENCE_RISK",
+   "result": {
+    "signal_id": "A6-S04:prediction-api",
+    "kind": "recurrence",
+    "service": "prediction-api",
+    "status": "HIGH_RECURRENCE_RISK",
+    "category": "DEPENDENCY",
+    "similar_last_30d": 3,
+    "source_incidents": [
+     "INC-502",
+     "INC-042",
+     "INC-501"
+    ],
+    "risk_7d": 0.503,
+    "lambda_per_day": 0.1,
+    "backtest_brier": 0.26,
+    "backtest_brier_baseline": 0.254,
+    "warnings": [],
+    "headline": "prediction-api/DEPENDENCY : 3 en 30 j → P(7 j) = 0.503 → HIGH_RECURRENCE_RISK"
+   }
+  },
+  {
+   "t": 0.049,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "simulate_cascade",
+   "args": {
+    "service": "prediction-api",
+    "mode": "blast_radius"
+   },
+   "id": "call_453121d54c90"
+  },
+  {
+   "t": 0.052,
+   "kind": "observation",
+   "step": 3,
+   "name": "simulate_cascade",
+   "ok": true,
+   "latency_ms": 0.5,
+   "summary": "blast_radius de prediction-api : 2 service(s) en aval exposé(s), dont business-critical ['web-checkout'] → BLAST_RADIUS_CRITICAL",
+   "result": {
+    "signal_id": "A6-S05:prediction-api",
+    "kind": "cascade",
+    "service": "prediction-api",
+    "status": "BLAST_RADIUS_CRITICAL",
+    "mode": "blast_radius",
+    "at_risk_services": [
+     {
+      "service": "web-checkout",
+      "risk": 0.6,
+      "criticality": "business-critical",
+      "path": "prediction-api → web-checkout",
+      "flag": "AT_RISK"
+     },
+     {
+      "service": "reco-batch",
+      "risk": 0.2,
+      "criticality": "low",
+      "path": "prediction-api → reco-batch",
+      "flag": "WATCH"
+     }
+    ],
+    "business_critical_exposed": [
+     "web-checkout"
+    ],
+    "headline": "blast_radius de prediction-api : 2 service(s) en aval exposé(s), dont business-critical ['web-checkout'] → BLAST_RADIUS_CRITICAL"
+   }
+  },
+  {
+   "t": 0.052,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "assess_recovery_readiness",
+   "args": {
+    "service": "prediction-api"
+   },
+   "id": "call_3d448734e584"
+  },
+  {
+   "t": 0.055,
+   "kind": "observation",
+   "step": 3,
+   "name": "assess_recovery_readiness",
+   "ok": true,
+   "latency_ms": 0.4,
+   "summary": "prediction-api : RECOVERY_NOT_READY · 5 service(s) vérifiés · bloquants ['redis'] · 3 faiblesse(s) · RTO estimé 31.5 / objectif 30 min",
+   "result": {
+    "signal_id": "A6-S07:prediction-api",
+    "kind": "recovery",
+    "service": "prediction-api",
+    "status": "RECOVERY_NOT_READY",
+    "primary_region": "eu-west-1",
+    "secondary_region": "eu-central-1",
+    "checked_services": [
+     "prediction-api",
+     "feature-store",
+     "model-registry",
+     "postgres",
+     "redis"
+    ],
+    "blocking_dependencies": [
+     "redis"
+    ],
+    "degraded_reasons": [
+     "prediction-api : capacité de secours 2/6 réplicas",
+     "model-registry : dernier exercice de bascule il y a 210 jours (> 90)",
+     "RTO estimé 31.5 min > objectif 30 min"
+    ],
+    "est_rto_min": 31.5,
+    "rto_target_min": 30,
+    "worst_replication_lag_s": 3,
+    "region_loss_simulation": {
+     "services_down": [
+      "feature-store",
+      "prediction-api",
+      "redis"
+     ],
+     "can_fail_over": false,
+     "platform_services_down": [
+      "feature-store",
+      "fraud-api",
+      "prediction-api",
+      "ranking-api",
+      "reco-batch",
+      "redis",
+      "training-pipeline",
+      "web-checkout"
+     ]
+    },
+    "boundary": "audit en lecture seule : la bascule éventuelle est exécutée par A5 après décision HITL",
+    "headline": "prediction-api : RECOVERY_NOT_READY · 5 service(s) vérifiés · bloquants ['redis'] · 3 faiblesse(s) · RTO estimé 31.5 / objectif 30 min"
+   }
+  },
+  {
+   "t": 0.056,
+   "kind": "thought",
+   "step": 4,
+   "text": "6 signal(aux) en alerte : je récupère les runbooks correspondants et la politique applicable.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.057,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "search_knowledge",
+   "args": {
+    "query": "latence p95 en hausse continue fuite mémoire SLO",
+    "k": 2,
+    "doc_type": "runbook"
+   },
+   "id": "call_2f063cdb33f1"
+  },
+  {
+   "t": 0.086,
+   "kind": "observation",
+   "step": 4,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 26.4,
+   "summary": "documents : RB-SLO-01, RB-SLO-02",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-SLO-01",
+      "type": "runbook",
+      "title": "Latence p95 en hausse continue (fuite mémoire suspectée)",
+      "section": "Symptômes",
+      "categories": [
+       "RELIABILITY"
+      ],
+      "passage": "La latence p95 monte régulièrement (quelques ms par minute) puis retombe brutalement au redémarrage des\nworkers : motif « en dents de scie » typique d'une fuite mémoire. La prévision à 15 minutes dépasse le SLO."
+     },
+     {
+      "doc_id": "RB-SLO-02",
+      "type": "runbook",
+      "title": "Pic de latence ponctuel lié au trafic",
+      "section": "Symptômes",
+      "categories": [
+       "RELIABILITY"
+      ],
+      "passage": "Latence qui monte en même temps que le volume de requêtes, sans motif de fuite."
+     }
+    ],
+    "headline": "documents : RB-SLO-01, RB-SLO-02"
+   }
+  },
+  {
+   "t": 0.086,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "search_knowledge",
+   "args": {
+    "query": "burn rate élevé budget d'erreur 5xx",
+    "k": 2,
+    "doc_type": "runbook"
+   },
+   "id": "call_5d7e29945749"
+  },
+  {
+   "t": 0.099,
+   "kind": "observation",
+   "step": 4,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 10.7,
+   "summary": "documents : RB-BUDGET-01, RB-FRESH-01",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-BUDGET-01",
+      "type": "runbook",
+      "title": "Burn rate élevé du budget d'erreur",
+      "section": "Symptômes",
+      "categories": [
+       "RELIABILITY"
+      ],
+      "passage": "Le taux d'erreur 5xx consomme le budget d'erreur plus vite que prévu (burn rate > 1). Au-dessus de 14,4\nsur 1 h ET sur 5 min, 2 % du budget mensuel brûle en une heure : c'est une urgence (PAGE)."
+     },
+     {
+      "doc_id": "RB-FRESH-01",
+      "type": "runbook",
+      "title": "Données périmées ou figées en entrée d'un modèle (staleness)",
+      "section": "Symptômes",
+      "categories": [
+       "RELIABILITY",
+       "DATA"
+      ],
+      "passage": "Le service répond normalement (latence et budget d'erreur verts) mais un flux de features dépasse son contrat de\nfraîcheur (âge maximal), ou les mêmes valeurs sont servies en boucle (features figées). Le contrôle de drift peut\nparaître STABLE précisément parce que les valeurs ne bougent plus : stabi…"
+     }
+    ],
+    "headline": "documents : RB-BUDGET-01, RB-FRESH-01"
+   }
+  },
+  {
+   "t": 0.099,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "search_knowledge",
+   "args": {
+    "query": "data drift features PSI nouvelle population",
+    "k": 2,
+    "doc_type": "runbook"
+   },
+   "id": "call_ceaba6421b7c"
+  },
+  {
+   "t": 0.107,
+   "kind": "observation",
+   "step": 4,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 7.0,
+   "summary": "documents : RB-DRIFT-01, RB-DRIFT-02",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-DRIFT-01",
+      "type": "runbook",
+      "title": "Data drift sur les features d'entrée d'un modèle",
+      "section": "Symptômes",
+      "categories": [
+       "DRIFT",
+       "DATA"
+      ],
+      "passage": "Le PSI d'une ou plusieurs features dépasse 0,2 (ou Wasserstein normalisé > 0,25) : la population servie ne\nressemble plus à celle de l'entraînement (nouveau canal d'acquisition, nouveau pays, saisonnalité)."
+     },
+     {
+      "doc_id": "RB-DRIFT-02",
+      "type": "runbook",
+      "title": "Drift de corrélation entre variables (invisible au PSI)",
+      "section": "Vérifications (lecture seule)",
+      "categories": [
+       "DRIFT",
+       "DATA"
+      ],
+      "passage": "- Contrôler les jointures et le pipeline de features (une jointure cassée crée de fausses corrélations).\n- Lire l'importance par permutation pour savoir quelles variables trahissent le changement.\n- Impliquer l'équipe data et l'équipe métier (changement de comportement réel ou bug ?)."
+     }
+    ],
+    "headline": "documents : RB-DRIFT-01, RB-DRIFT-02"
+   }
+  },
+  {
+   "t": 0.108,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "search_knowledge",
+   "args": {
+    "query": "incidents récurrents revue de stabilité",
+    "k": 2,
+    "doc_type": "runbook"
+   },
+   "id": "call_eb89c56f2639"
+  },
+  {
+   "t": 0.116,
+   "kind": "observation",
+   "step": 4,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 7.0,
+   "summary": "documents : RB-REC-01, RB-INF-04",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-REC-01",
+      "type": "runbook",
+      "title": "Incidents récurrents du même type — revue de stabilité",
+      "section": "Suite",
+      "categories": [
+       "RELIABILITY"
+      ],
+      "passage": "Organiser une revue de stabilité et prioriser une correction durable plutôt que de multiplier les déploiements."
+     },
+     {
+      "doc_id": "RB-INF-04",
+      "type": "runbook",
+      "title": "Pods tués par OOMKilled (mémoire du conteneur saturée)",
+      "section": "Remédiation (à planifier par A4, approbation humaine)",
+      "categories": [
+       "INFRA"
+      ],
+      "passage": "Réduire le batch size, augmenter la limite après revue de capacité, isoler le scoring batch."
+     }
+    ],
+    "headline": "documents : RB-REC-01, RB-INF-04"
+   }
+  },
+  {
+   "t": 0.116,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "search_knowledge",
+   "args": {
+    "query": "panne d'un service partagé cascade services en aval",
+    "k": 2,
+    "doc_type": "runbook"
+   },
+   "id": "call_53ce1b50c229"
+  },
+  {
+   "t": 0.124,
+   "kind": "observation",
+   "step": 4,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 6.4,
+   "summary": "documents : RB-CASC-01, RB-DATA-03",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-CASC-01",
+      "type": "runbook",
+      "title": "Panne d'un service partagé (risque de cascade)",
+      "section": "Vérifications (lecture seule)",
+      "categories": [
+       "RELIABILITY"
+      ],
+      "passage": "- Lister les services en aval et leur criticité (graphe de dépendances).\n- Vérifier que les timeouts et disjoncteurs (circuit breakers) sont actifs sur les services critiques.\n- Informer les équipes dépendantes."
+     },
+     {
+      "doc_id": "RB-DATA-03",
+      "type": "runbook",
+      "title": "Désalignement du schéma de features entre entraînement et service",
+      "section": "Remédiation (à planifier par A4, approbation humaine)",
+      "categories": [
+       "DATA"
+      ],
+      "passage": "Schéma de features partagé et versionné entre entraînement et service. Voir PM-INC-050."
+     }
+    ],
+    "headline": "documents : RB-CASC-01, RB-DATA-03"
+   }
+  },
+  {
+   "t": 0.125,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "search_knowledge",
+   "args": {
+    "query": "préparation de la voie de secours région de secours réplication exercice de bascule",
+    "k": 2,
+    "doc_type": "runbook"
+   },
+   "id": "call_c6fd40cfa4cc"
+  },
+  {
+   "t": 0.134,
+   "kind": "observation",
+   "step": 4,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 7.4,
+   "summary": "documents : RB-DR-01, RB-BUDGET-01",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-DR-01",
+      "type": "runbook",
+      "title": "Préparation de la voie de secours (reprise après sinistre, région de secours)",
+      "section": "Séparation des rôles",
+      "categories": [
+       "RELIABILITY",
+       "INFRA"
+      ],
+      "passage": "A6 audite et simule. Toute bascule réelle, réplication à activer ou exercice à lancer est planifiée par A4 et\nexécutée par A5 après approbation humaine (POL-HITL)."
+     },
+     {
+      "doc_id": "RB-BUDGET-01",
+      "type": "runbook",
+      "title": "Burn rate élevé du budget d'erreur",
+      "section": "Vérifications (lecture seule)",
+      "categories": [
+       "RELIABILITY"
+      ],
+      "passage": "- Identifier les endpoints qui renvoient des 5xx et depuis quand.\n- Rapprocher le début de la consommation d'un déploiement ou d'un incident ouvert (mémoire A2).\n- Appliquer la politique POL-ERROR-BUDGET (gel des déploiements non urgents si budget restant < 25 %)."
+     }
+    ],
+    "headline": "documents : RB-DR-01, RB-BUDGET-01"
+   }
+  },
+  {
+   "t": 0.134,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "search_knowledge",
+   "args": {
+    "query": "politique feu vert de déploiement canary rollback",
+    "k": 1,
+    "doc_type": "policy"
+   },
+   "id": "call_fa25ad605e67"
+  },
+  {
+   "t": 0.142,
+   "kind": "observation",
+   "step": 4,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 7.0,
+   "summary": "documents : POL-DEPLOY-GATE",
+   "result": {
+    "results": [
+     {
+      "doc_id": "POL-DEPLOY-GATE",
+      "type": "policy",
+      "title": "Politique de feu vert de déploiement (deploy gate)",
+      "section": "Règles (appliquées dans cet ordre)",
+      "categories": [
+       "RELIABILITY",
+       "GOVERNANCE"
+      ],
+      "passage": "1. HOLD (déploiement déconseillé) si : budget d'erreur en PAGE, OU budget AT_RISK avec moins de 25 % de budget\n   restant, OU violation de SLO de latence probable (SLO_BREACH_LIKELY).\n2. PROCEED_WITH_GUARDRAILS (déploiement canary 5 %, plan de rollback prêt, surveillance renforcée) si : budget\n   AT…"
+     }
+    ],
+    "headline": "documents : POL-DEPLOY-GATE"
+   }
+  },
+  {
+   "t": 0.144,
+   "kind": "thought",
+   "step": 5,
+   "text": "Niveau calculé selon POL-RISK-SCORING : CRITICAL (A6-S01:prediction-api = 3 pt; A6-S03:prediction-api = 2 pt; A6-S02:prediction-api = 2 pt) ; POL-DEPLOY-GATE → HOLD.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.144,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "submit_assessment",
+   "args": {
+    "task_type": "deploy_gate",
+    "service": "prediction-api",
+    "risk_level": "CRITICAL",
+    "deploy_recommendation": "HOLD",
+    "headline": "prediction-api : risque CRITICAL, 6 signal(aux) en alerte (cascade, drift, error_budget, latency, recovery, recurrence) · recommandation de déploiement : HOLD (tendance des évaluations passées : stable)",
+    "findings": [
+     {
+      "signal_id": "A6-S01:prediction-api",
+      "status": "SLO_BREACH_LIKELY",
+      "summary": "p95 actuelle 264.7 ms, prévue 305.7 ms à +15 min pour un SLO de 300 ms (modèle retenu : MLP (DL, repli))",
+      "runbook_id": "RB-SLO-01"
+     },
+     {
+      "signal_id": "A6-S03:prediction-api",
+      "status": "AT_RISK",
+      "summary": "burn rate 1 h 4.0 et 5 min 3.53, budget restant 46.2 %",
+      "runbook_id": "RB-BUDGET-01"
+     },
+     {
+      "signal_id": "A6-S02:prediction-api",
+      "status": "DRIFT_SUSPECTED",
+      "summary": "modèle churn-xgb : features en dérive age, basket_amount ; AUC du classifieur référence/production 0.74 ; à confirmer sur labels récents",
+      "runbook_id": "RB-DRIFT-01"
+     },
+     {
+      "signal_id": "A6-S04:prediction-api",
+      "status": "HIGH_RECURRENCE_RISK",
+      "summary": "3 incident(s) DEPENDENCY en 30 j, probabilité de récurrence à 7 j 0.503",
+      "runbook_id": "RB-REC-01"
+     },
+     {
+      "signal_id": "A6-S07:prediction-api",
+      "status": "RECOVERY_NOT_READY",
+      "summary": "dépendance(s) absente(s) de la région de secours : redis; prediction-api : capacité de secours 2/6 réplicas; model-registry : dernier exercice de bascule il y a 210 jours (> 90)",
+      "runbook_id": "RB-DR-01"
+     },
+     {
+      "signal_id": "A6-S05:prediction-api",
+      "status": "BLAST_RADIUS_CRITICAL",
+      "summary": "si le service tombait, services exposés : web-checkout (business-critical, risque 0.6), reco-batch (low, risque 0.2)",
+      "runbook_id": "RB-CASC-01"
+     },
+     {
+      "signal_id": "A6-S06:prediction-api",
+      "status": "FRESH",
+      "summary": "tous les flux du modèle churn-xgb respectent leur contrat de fraîcheur",
+      "runbook_id": null
+     }
+    ],
+    "recommended_checks": [
+     "vérifier que timeouts et disjoncteurs sont actifs sur les services critiques en aval",
+     "mesurer la performance du modèle sur des labels récents avant toute décision de réentraînement",
+     "identifier les endpoints en erreur 5xx et rapprocher le début de la consommation d'un déploiement",
+     "consulter la courbe mémoire des pods sur la journée et la corréler avec la latence p95",
+     "redemander un feu vert quand la prévision de latence et le budget d'erreur ne sont plus en alerte"
+    ],
+    "audience": "sre"
+   },
+   "id": "call_fc0feaeeb4f2"
+  },
+  {
+   "t": 0.15,
+   "kind": "observation",
+   "step": 5,
+   "name": "submit_assessment",
+   "ok": true,
+   "latency_ms": 5.2,
+   "summary": "ASSESSMENT_READY",
+   "result": {
+    "accepted": true,
+    "status": "ASSESSMENT_READY",
+    "risk_level": "CRITICAL",
+    "deploy_recommendation": "HOLD",
+    "report_id": "A6_prediction-api_deploy_gate"
+   }
+  },
+  {
+   "t": 0.151,
+   "kind": "validation",
+   "step": 5,
+   "accepted": true
+  },
+  {
+   "t": 0.151,
+   "kind": "final",
+   "step": 5,
+   "status": "ASSESSMENT_READY"
+  }
+ ],
+ "artifacts": [],
+ "duration_s": 0.15,
+ "report_md": "# Évaluation de fiabilité — prediction-api (deploy_gate)\n**Niveau de risque :** CRITICAL · **Recommandation de déploiement :** HOLD\n**Plancher calculé par la politique :** CRITICAL / HOLD\n\n**Synthèse.** prediction-api : risque CRITICAL, 6 signal(aux) en alerte (cascade, drift, error_budget, latency, recovery, recurrence) · recommandation de déploiement : HOLD (tendance des évaluations passées : stable)\n\n## Constats (signaux calculés par les modèles A6)\n- **A6-S01:prediction-api** · `SLO_BREACH_LIKELY` — p95 actuelle 264.7 ms, prévue 305.7 ms à +15 min pour un SLO de 300 ms (modèle retenu : MLP (DL, repli)) → runbook RB-SLO-01\n- **A6-S03:prediction-api** · `AT_RISK` — burn rate 1 h 4.0 et 5 min 3.53, budget restant 46.2 % → runbook RB-BUDGET-01\n- **A6-S02:prediction-api** · `DRIFT_SUSPECTED` — modèle churn-xgb : features en dérive age, basket_amount ; AUC du classifieur référence/production 0.74 ; à confirmer sur labels récents → runbook RB-DRIFT-01\n- **A6-S04:prediction-api** · `HIGH_RECURRENCE_RISK` — 3 incident(s) DEPENDENCY en 30 j, probabilité de récurrence à 7 j 0.503 → runbook RB-REC-01\n- **A6-S07:prediction-api** · `RECOVERY_NOT_READY` — dépendance(s) absente(s) de la région de secours : redis; prediction-api : capacité de secours 2/6 réplicas; model-registry : dernier exercice de bascule il y a 210 jours (> 90) → runbook RB-DR-01\n- **A6-S05:prediction-api** · `BLAST_RADIUS_CRITICAL` — si le service tombait, services exposés : web-checkout (business-critical, risque 0.6), reco-batch (low, risque 0.2) → runbook RB-CASC-01\n- **A6-S06:prediction-api** · `FRESH` — tous les flux du modèle churn-xgb respectent leur contrat de fraîcheur\n\n## Vérifications recommandées (lecture seule)\n- vérifier que timeouts et disjoncteurs sont actifs sur les services critiques en aval\n- mesurer la performance du modèle sur des labels récents avant toute décision de réentraînement\n- identifier les endpoints en erreur 5xx et rapprocher le début de la consommation d'un déploiement\n- consulter la courbe mémoire des pods sur la journée et la corréler avec la latence p95\n- redemander un feu vert quand la prévision de latence et le budget d'erreur ne sont plus en alerte\n\n## Limites\n- Données de démonstration synthétiques ; prévisions = estimations, pas des certitudes\n- A6 n'exécute aucune action : décision par l'orchestrateur, A4 et la politique HITL"
+}

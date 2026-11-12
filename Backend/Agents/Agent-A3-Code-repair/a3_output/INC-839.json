@@ -1,0 +1,14 @@
+{
+  "incident_id": "INC-839",
+  "status": "needs_human",
+  "iterations": 3,
+  "confidence": 0.0,
+  "files_changed": [],
+  "explanation": "Aucun patch valide après 3 tentatives. Dernier retour : rtError while importing test module 'C:\\Users\\yassi\\AppData\\Local\\Temp\\a3_n_mj9hfr\\repo\\tests\\integration\\test_api.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n..\\..\\..\\Programs\\Python\\Python313\\Lib\\importlib\\__init__.py:88: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests\\integration\\test_api.py:8: in <module>\n    from src.api.main import app\nsrc\\api\\main.py:20: in <module>\n    import mlflow\nE   ModuleNotFoundError: No module named 'mlflow'\n=========================== short test summary info ===========================\nERROR tests/integration/test_api.py\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 error in 1.29s\n",
+  "tests": {},
+  "diff": "",
+  "applied": false,
+  "branch": null,
+  "rollback_hint": "",
+  "similar_fixes_used": 0
+}

@@ -1,0 +1,314 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Trace A6 · Reliability &amp; Drift Sentinel</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1d2433;--muted:#5d6b82;--line:#e3e7ef;--accent:#4f46e5;
+--ok:#0f9d58;--bad:#d93025;--warn:#c77700;--tool:#a15c00;--think:#0b7285;--code:#f1f3f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1320;--card:#171c2c;--ink:#e6e9f2;
+--muted:#9aa5bd;--line:#2a3147;--accent:#8b85ff;--ok:#3ddc84;--bad:#ff6b5e;--warn:#ffb74d;--tool:#ffb74d;
+--think:#5fd3e6;--code:#10162a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,
+"Segoe UI",Roboto,sans-serif}main{max-width:1040px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 12px}.sub{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font-size:20px}.kpi.wide{grid-column:span 2}.kpi span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;font-size:13px;border:1px solid currentColor}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{font:12px ui-monospace,Menlo,monospace;padding:3px 8px;
+border-radius:8px;background:var(--code);border:1px solid var(--line)}
+.tl{position:relative;margin-left:14px;border-left:2px solid var(--line);padding-left:18px}
+.ev{position:relative;margin:10px 0}.ev:before{content:attr(data-icon);position:absolute;left:-31px;top:2px;
+width:24px;height:24px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;
+place-items:center;font-size:13px}.ev .h{font-size:12px;color:var(--muted)}
+.thought{color:var(--think);font-style:italic}.call{font:13px ui-monospace,Menlo,monospace;color:var(--tool);
+word-break:break-word}details{margin-top:4px}summary{cursor:pointer;color:var(--muted);font-size:13px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;
+font:12px/1.45 ui-monospace,Menlo,monospace;max-height:420px;white-space:pre-wrap;word-break:break-word}
+.val{font-weight:600}.report h1{font-size:20px}.report h2{font-size:16px}.report code{background:var(--code);
+padding:1px 5px;border-radius:5px;font-size:13px}.report li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+a{color:var(--accent)}footer{margin-top:40px;color:var(--muted);font-size:12px}
+</style></head><body><main>
+<div class="sub">AgentDeploy · trace d'exécution d'agent</div>
+<h1>A6 · Reliability &amp; Drift Sentinel</h1>
+<div class="sub">Cerveau : <b>LLM openai:gpt-4.1-mini (function calling natif)</b></div>
+<div class="kpis"><div class="kpi wide"><span>statut</span><b><span class="pill ok">ASSESSMENT_READY</span></b></div><div class="kpi"><span>appels d&#x27;outils</span><b>11</b></div><div class="kpi"><span>tours</span><b>3</b></div><div class="kpi"><span>auto-corrections</span><b>0</b></div><div class="kpi"><span>durée</span><b>12.96 s</b></div><div class="kpi"><span>replis</span><b>0</b></div></div>
+<div class="card"><div class="sub">Tâche reçue</div><div>Le tableau de bord de ranking-api est tout vert. Tout va vraiment bien ?</div>
+<div class="chips"><span class="chip">1. get_service_profile <b>· S03</b></span><span class="chip">2. forecast_latency <b>· S01</b></span><span class="chip">3. get_error_budget <b>· S01</b></span><span class="chip">4. check_drift <b>· S02</b></span><span class="chip">5. check_data_freshness <b>· B02</b></span><span class="chip">6. get_recent_incidents <b>· B01</b></span><span class="chip">7. get_assessment_history <b>· mémoire</b></span><span class="chip">8. estimate_recurrence <b>· B01</b></span><span class="chip">9. search_knowledge <b>· RAG</b></span><span class="chip">10. search_knowledge <b>· RAG</b></span><span class="chip">11. submit_assessment <b>· S01</b></span></div><div class="sub" style="margin-top:8px">Idées mobilisées dans cet épisode : <b>B01, B02, RAG, S01, S02, S03, mémoire</b></div></div>
+<h2>Rapport produit</h2><div class="card report"><h2>Évaluation de fiabilité — ranking-api (health_check)</h2>
+<p><b>Niveau de risque :</b> MEDIUM</p>
+<p><b>Plancher calculé par la politique :</b> MEDIUM</p>
+<p><b>Synthèse.</b> ranking-api est globalement stable mais présente un risque moyen lié à des données critiques périmées et figées impactant la fraîcheur des entrées du modèle.</p>
+<h3>Constats (signaux calculés par les modèles A6)</h3>
+<ul>
+<li><b>A6-S01:ranking-api</b> · <code>OK</code> — La latence p95 actuelle (175 ms) et prévue à 15 min (165 ms) sont bien en dessous du SLO fixé à 300 ms, indiquant une bonne performance de réponse.</li>
+<li><b>A6-S03:ranking-api</b> · <code>OK</code> — Le budget d&#x27;erreur de disponibilité est sain avec 65 % restant et un burn rate faible, sans risque immédiat d&#x27;épuisement.</li>
+<li><b>A6-S02:ranking-api</b> · <code>STABLE</code> — Le drift des features d&#x27;entrée du modèle ranking-lambdamart est stable sans dérive détectée, mais cela ne garantit pas l&#x27;absence de problème de qualité.</li>
+<li><b>A6-S06:ranking-api</b> · <code>STALE_INPUT_RISK</code> — Le flux critique &#x27;item_popularity_1h&#x27; est périmé à plus de 6 fois son contrat d&#x27;âge maximal, avec des features figées (&#x27;popularity_1h&#x27;, &#x27;ctr_24h&#x27;), ce qui peut fausser la stabilité apparente du drift et impacter la qualité des prédictions. Voir runbook RB-FRESH-01 pour la gestion des données périmées.</li>
+<li><b>A6-S04:ranking-api</b> · <code>LOW_EVIDENCE</code> — Un incident DATA récent a été enregistré, avec une faible probabilité de récurrence à court terme (21 % sur 7 jours), ce qui justifie une vigilance continue.</li>
+</ul>
+<h3>Vérifications recommandées (lecture seule)</h3>
+<ul>
+<li>Vérifier les logs des flux critiques pour détecter d&#x27;autres anomalies de fraîcheur</li>
+<li>Surveiller les métriques de qualité des prédictions</li>
+<li>Confirmer la stabilité des labels récents pour valider l&#x27;impact du drift</li>
+<li>Préparer un plan d&#x27;action avec l&#x27;équipe data-platform en cas de persistance du problème</li>
+</ul>
+<h3>Limites</h3>
+<ul>
+<li>Données de démonstration synthétiques ; prévisions = estimations, pas des certitudes</li>
+<li>A6 n&#x27;exécute aucune action : décision par l&#x27;orchestrateur, A4 et la politique HITL</li>
+</ul></div>
+
+<h2>Raisonnement pas à pas</h2><div class="tl"><div class="ev" data-icon="🧠"><div class="h">tour 1 · t+2.3s · thought</div><div class="thought">Pour vérifier l&#x27;état réel de ranking-api, je vais d&#x27;abord récupérer son profil de service pour connaître sa criticité, le modèle servi et ses dépendances. Ensuite, je lancerai en parallèle les contrôles de latence, budget d&#x27;erreur, drift des données, fraîcheur des données, incidents récents et historique des évaluations. Cela permettra d&#x27;avoir une vision complète et objective de sa santé.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 1 · t+2.3s · tool_call</div><div class="call">get_service_profile({&quot;service&quot;: &quot;ranking-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 1 · t+2.3s · observation</div><div class="ok">ranking-api (medium, online) · modèle ranking-lambdamart · amont [&#x27;feature-store&#x27;] · aval [] <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;service&quot;: &quot;ranking-api&quot;,
+ &quot;criticality&quot;: &quot;medium&quot;,
+ &quot;tier&quot;: &quot;online&quot;,
+ &quot;owner&quot;: &quot;team-search&quot;,
+ &quot;model&quot;: &quot;ranking-lambdamart&quot;,
+ &quot;latency_slo_p95_ms&quot;: 300,
+ &quot;availability_slo&quot;: 0.999,
+ &quot;depends_on&quot;: [
+  &quot;feature-store&quot;
+ ],
+ &quot;used_by&quot;: [],
+ &quot;headline&quot;: &quot;ranking-api (medium, online) · modèle ranking-lambdamart · amont [&#x27;feature-store&#x27;] · aval []&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 1 · t+2.3s · tool_call</div><div class="call">forecast_latency({&quot;service&quot;: &quot;ranking-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 1 · t+2.3s · observation</div><div class="ok">ranking-api p95 175.1 ms → 165.2 ms à +15 min (SLO 300) · OLS → OK <span class="sub">(2.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S01:ranking-api&quot;,
+ &quot;kind&quot;: &quot;latency&quot;,
+ &quot;service&quot;: &quot;ranking-api&quot;,
+ &quot;status&quot;: &quot;OK&quot;,
+ &quot;current_p95_ms&quot;: 175.1,
+ &quot;forecast_p95_ms&quot;: 165.2,
+ &quot;forecast_upper95_ms&quot;: 177.9,
+ &quot;slo_p95_ms&quot;: 300,
+ &quot;horizon_min&quot;: 15,
+ &quot;decision_model&quot;: &quot;OLS&quot;,
+ &quot;backtest_mae_ms&quot;: 5.6,
+ &quot;headline&quot;: &quot;ranking-api p95 175.1 ms → 165.2 ms à +15 min (SLO 300) · OLS → OK&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 1 · t+2.3s · tool_call</div><div class="call">get_error_budget({&quot;service&quot;: &quot;ranking-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 1 · t+2.3s · observation</div><div class="ok">ranking-api burn 1 h 0.5 · budget restant 65.4 % → OK <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S03:ranking-api&quot;,
+ &quot;kind&quot;: &quot;error_budget&quot;,
+ &quot;service&quot;: &quot;ranking-api&quot;,
+ &quot;status&quot;: &quot;OK&quot;,
+ &quot;slo&quot;: 0.999,
+ &quot;burn_rate_5m&quot;: 0.33,
+ &quot;burn_rate_1h&quot;: 0.5,
+ &quot;budget_consumed_pct&quot;: 34.6,
+ &quot;budget_remaining_pct&quot;: 65.4,
+ &quot;hours_to_exhaustion_if_constant&quot;: 941.5,
+ &quot;headline&quot;: &quot;ranking-api burn 1 h 0.5 · budget restant 65.4 % → OK&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 1 · t+2.3s · tool_call</div><div class="call">check_drift({&quot;service&quot;: &quot;ranking-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 1 · t+5.0s · observation</div><div class="ok">ranking-lambdamart : STABLE (PSI : STABLE, AUC RF 0.506) <span class="sub">(2693.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S02:ranking-api&quot;,
+ &quot;kind&quot;: &quot;drift&quot;,
+ &quot;service&quot;: &quot;ranking-api&quot;,
+ &quot;status&quot;: &quot;STABLE&quot;,
+ &quot;model&quot;: &quot;ranking-lambdamart&quot;,
+ &quot;drifted_features&quot;: [],
+ &quot;features&quot;: [
+  {
+   &quot;feature&quot;: &quot;basket_amount&quot;,
+   &quot;psi&quot;: 0.006,
+   &quot;w1_norm&quot;: 0.018,
+   &quot;status&quot;: &quot;STABLE&quot;
+  },
+  {
+   &quot;feature&quot;: &quot;age&quot;,
+   &quot;psi&quot;: 0.005,
+   &quot;w1_norm&quot;: 0.028,
+   &quot;status&quot;: &quot;STABLE&quot;
+  },
+  {
+   &quot;feature&quot;: &quot;sessions_7d&quot;,
+   &quot;psi&quot;: 0.005,
+   &quot;w1_norm&quot;: 0.052,
+   &quot;status&quot;: &quot;STABLE&quot;
+  }
+ ],
+ &quot;classifier_auc&quot;: 0.506,
+ &quot;top_features_classifier&quot;: [
+  &quot;sessions_7d&quot;,
+  &quot;age&quot;
+ ],
+ &quot;detected_by&quot;: [],
+ &quot;caveat&quot;: &quot;data drift ≠ baisse de performance prouvée : confirmer sur labels récents&quot;,
+ &quot;headline&quot;: &quot;ranking-lambdamart : STABLE (PSI : STABLE, AUC RF 0.506)&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 1 · t+5.0s · tool_call</div><div class="call">check_data_freshness({&quot;service&quot;: &quot;ranking-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 1 · t+5.0s · observation</div><div class="ok">ranking-api : STALE_INPUT_RISK · pire flux item_popularity_1h à 6.31× son contrat · features figées [&#x27;popularity_1h&#x27;, &#x27;ctr_24h&#x27;] <span class="sub">(1.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S06:ranking-api&quot;,
+ &quot;kind&quot;: &quot;freshness&quot;,
+ &quot;service&quot;: &quot;ranking-api&quot;,
+ &quot;status&quot;: &quot;STALE_INPUT_RISK&quot;,
+ &quot;model&quot;: &quot;ranking-lambdamart&quot;,
+ &quot;feeds&quot;: [
+  {
+   &quot;feed&quot;: &quot;item_popularity_1h&quot;,
+   &quot;critical&quot;: true,
+   &quot;age_min&quot;: 568,
+   &quot;contract_min&quot;: 90,
+   &quot;age_over_contract&quot;: 6.31,
+   &quot;status&quot;: &quot;STALE&quot;,
+   &quot;frozen_features&quot;: [
+    &quot;popularity_1h&quot;,
+    &quot;ctr_24h&quot;
+   ]
+  },
+  {
+   &quot;feed&quot;: &quot;inventory_snapshot&quot;,
+   &quot;critical&quot;: true,
+   &quot;age_min&quot;: 17,
+   &quot;contract_min&quot;: 60,
+   &quot;age_over_contract&quot;: 0.28,
+   &quot;status&quot;: &quot;FRESH&quot;,
+   &quot;frozen_features&quot;: []
+  },
+  {
+   &quot;feed&quot;: &quot;user_embeddings_daily&quot;,
+   &quot;critical&quot;: false,
+   &quot;age_min&quot;: 283,
+   &quot;contract_min&quot;: 1500,
+   &quot;age_over_contract&quot;: 0.19,
+   &quot;status&quot;: &quot;FRESH&quot;,
+   &quot;frozen_features&quot;: []
+  }
+ ],
+ &quot;stale_critical_feeds&quot;: [
+  &quot;item_popularity_1h&quot;
+ ],
+ &quot;stale_noncritical_feeds&quot;: [],
+ &quot;aging_critical_feeds&quot;: [],
+ &quot;frozen_features&quot;: [
+  &quot;popularity_1h&quot;,
+  &quot;ctr_24h&quot;
+ ],
+ &quot;worst_feed&quot;: &quot;item_popularity_1h&quot;,
+ &quot;worst_age_over_contract&quot;: 6.31,
+ &quot;caveat&quot;: &quot;fraîcheur ≠ drift ≠ baisse de performance : à vérifier sur les prédictions récentes&quot;,
+ &quot;interplay_with_drift&quot;: &quot;le drift paraît STABLE alors que des features sont figées : stabilité trompeuse, pas une bonne nouvelle&quot;,
+ &quot;headline&quot;: &quot;ranking-api : STALE_INPUT_RISK · pire flux item_popularity_1h à 6.31× son contrat · features figées [&#x27;popularity_1h&#x27;, &#x27;ctr_24h&#x27;]&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 1 · t+5.0s · tool_call</div><div class="call">get_recent_incidents({&quot;service&quot;: &quot;ranking-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 1 · t+5.0s · observation</div><div class="ok">1 incident(s) en 30 j : {&#x27;DATA&#x27;: 1} <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;service&quot;: &quot;ranking-api&quot;,
+ &quot;days&quot;: 30,
+ &quot;incidents&quot;: [
+  {
+   &quot;id&quot;: &quot;INC-503&quot;,
+   &quot;date&quot;: &quot;2026-09-27&quot;,
+   &quot;service&quot;: &quot;ranking-api&quot;,
+   &quot;category&quot;: &quot;DATA&quot;
+  }
+ ],
+ &quot;by_category&quot;: {
+  &quot;DATA&quot;: 1
+ },
+ &quot;headline&quot;: &quot;1 incident(s) en 30 j : {&#x27;DATA&#x27;: 1}&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 1 · t+5.0s · tool_call</div><div class="call">get_assessment_history({&quot;service&quot;: &quot;ranking-api&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 1 · t+5.0s · observation</div><div class="ok">2 évaluation(s) passée(s) : MEDIUM → MEDIUM (stable) <span class="sub">(9.4 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;service&quot;: &quot;ranking-api&quot;,
+ &quot;assessments&quot;: [
+  {
+   &quot;date&quot;: &quot;2026-10-22 21:42&quot;,
+   &quot;task_type&quot;: &quot;health_check&quot;,
+   &quot;risk_level&quot;: &quot;MEDIUM&quot;,
+   &quot;deploy_recommendation&quot;: null,
+   &quot;alert_signals&quot;: [
+    &quot;A6-S06:ranking-api&quot;
+   ]
+  },
+  {
+   &quot;date&quot;: &quot;2026-10-22 21:44&quot;,
+   &quot;task_type&quot;: &quot;health_check&quot;,
+   &quot;risk_level&quot;: &quot;MEDIUM&quot;,
+   &quot;deploy_recommendation&quot;: null,
+   &quot;alert_signals&quot;: [
+    &quot;A6-S06:ranking-api&quot;
+   ]
+  }
+ ],
+ &quot;trend&quot;: &quot;stable&quot;,
+ &quot;headline&quot;: &quot;2 évaluation(s) passée(s) : MEDIUM → MEDIUM (stable)&quot;
+}</pre></details></div><div class="ev" data-icon="🧠"><div class="h">tour 2 · t+8.8s · thought</div><div class="thought">Le tableau de bord de ranking-api est globalement vert sur la latence (A6-S01:ranking-api OK) et le budget d&#x27;erreur (A6-S03:ranking-api OK), avec une latence p95 prévue bien en dessous du SLO et un budget d&#x27;erreur restant confortable.
+
+Le drift des données d&#x27;entrée du modèle ranking-lambdamart est stable (A6-S02:ranking-api STABLE), sans dérive détectée sur les features principales.
+
+Cependant, un signal important d&#x27;alerte vient de la fraîcheur des données (A6-S06:ranking-api STALE_INPUT_RISK) : le flux critique &quot;item_popularity_1h&quot; est périmé à plus de 6 fois son contrat d&#x27;âge maximal, avec des features figées (&quot;popularity_1h&quot;, &quot;ctr_24h&quot;). Cette situation peut fausser la stabilité apparente du drift et impacter la qualité des prédictions.
+
+Un incident récent de catégorie DATA a été enregistré il y a moins d&#x27;un mois, ce qui renforce la vigilance.
+
+L&#x27;historique des évaluations montre un risque moyen stable, principalement lié à ce problème de fraîcheur.
+
+Je vais maintenant estimer la probabilité de récurrence de cet incident DATA et rechercher les runbooks associés pour la gestion de la fraîcheur des données périmées et la politique de risque.
+
+Puis je soumettrai une évaluation complète.</div></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+8.8s · tool_call</div><div class="call">estimate_recurrence({&quot;service&quot;: &quot;ranking-api&quot;, &quot;category&quot;: &quot;DATA&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+8.8s · observation</div><div class="ok">ranking-api/DATA : 1 en 30 j → P(7 j) = 0.208 → LOW_EVIDENCE <span class="sub">(0.0 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;signal_id&quot;: &quot;A6-S04:ranking-api&quot;,
+ &quot;kind&quot;: &quot;recurrence&quot;,
+ &quot;service&quot;: &quot;ranking-api&quot;,
+ &quot;status&quot;: &quot;LOW_EVIDENCE&quot;,
+ &quot;category&quot;: &quot;DATA&quot;,
+ &quot;similar_last_30d&quot;: 1,
+ &quot;source_incidents&quot;: [
+  &quot;INC-503&quot;
+ ],
+ &quot;risk_7d&quot;: 0.208,
+ &quot;lambda_per_day&quot;: 0.0333,
+ &quot;backtest_brier&quot;: 0.169,
+ &quot;backtest_brier_baseline&quot;: 0.137,
+ &quot;warnings&quot;: [],
+ &quot;headline&quot;: &quot;ranking-api/DATA : 1 en 30 j → P(7 j) = 0.208 → LOW_EVIDENCE&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+8.8s · tool_call</div><div class="call">search_knowledge({&quot;query&quot;: &quot;ranking-api stale data freshness runbook&quot;, &quot;k&quot;: 3, &quot;doc_type&quot;: &quot;runbook&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+8.9s · observation</div><div class="ok">documents : RB-FRESH-01, RB-DEP-03, RB-DRIFT-01 <span class="sub">(6.5 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;results&quot;: [
+  {
+   &quot;doc_id&quot;: &quot;RB-FRESH-01&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Données périmées ou figées en entrée d&#x27;un modèle (staleness)&quot;,
+   &quot;section&quot;: &quot;Escalade&quot;,
+   &quot;categories&quot;: [
+    &quot;RELIABILITY&quot;,
+    &quot;DATA&quot;
+   ],
+   &quot;passage&quot;: &quot;Flux critique périmé (STALE_INPUT_RISK) : prévenir l&#x27;équipe data-platform propriétaire du flux et l&#x27;orchestrateur ;\nla relance du job ou le basculement sur une valeur par défaut sont des actions d&#x27;A4/A5 après approbation humaine.&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;RB-DEP-03&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;ImportError après montée de version d&#x27;une librairie (API supprimée)&quot;,
+   &quot;section&quot;: &quot;Remédiation (à planifier par A4, approbation humaine)&quot;,
+   &quot;categories&quot;: [
+    &quot;DEPENDENCY&quot;
+   ],
+   &quot;passage&quot;: &quot;Adapter l&#x27;import vers la nouvelle API ou épingler l&#x27;ancienne version le temps de la migration.&quot;
+  },
+  {
+   &quot;doc_id&quot;: &quot;RB-DRIFT-01&quot;,
+   &quot;type&quot;: &quot;runbook&quot;,
+   &quot;title&quot;: &quot;Data drift sur les features d&#x27;entrée d&#x27;un modèle&quot;,
+   &quot;section&quot;: &quot;Suite&quot;,
+   &quot;categories&quot;: [
+    &quot;DRIFT&quot;,
+    &quot;DATA&quot;
+   ],
+   &quot;passage&quot;: &quot;Si la performance baisse : proposer à A4 un réentraînement (champion/challenger) avec validation humaine.&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;documents : RB-FRESH-01, RB-DEP-03, RB-DRIFT-01&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 2 · t+8.9s · tool_call</div><div class="call">search_knowledge({&quot;query&quot;: &quot;POL-RISK-SCORING ranking-api&quot;, &quot;k&quot;: 1, &quot;doc_type&quot;: &quot;policy&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 2 · t+8.9s · observation</div><div class="ok">documents : POL-ERROR-BUDGET <span class="sub">(6.4 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;results&quot;: [
+  {
+   &quot;doc_id&quot;: &quot;POL-ERROR-BUDGET&quot;,
+   &quot;type&quot;: &quot;policy&quot;,
+   &quot;title&quot;: &quot;Politique de budget d&#x27;erreur (SLO de disponibilité)&quot;,
+   &quot;section&quot;: &quot;Seuils&quot;,
+   &quot;categories&quot;: [
+    &quot;RELIABILITY&quot;
+   ],
+   &quot;passage&quot;: &quot;- Burn rate 1 h &gt; 14,4 ET burn rate 5 min &gt; 14,4 → PAGE (astreinte immédiate).\n- Burn rate 1 h &gt; 1 → AT_RISK : au rythme actuel le budget sera épuisé avant la fin de la fenêtre.\n- Budget restant &lt; 25 % → gel des déploiements non urgents jusqu&#x27;au retour sous le seuil.&quot;
+  }
+ ],
+ &quot;headline&quot;: &quot;documents : POL-ERROR-BUDGET&quot;
+}</pre></details></div><div class="ev" data-icon="🔧"><div class="h">tour 3 · t+13.0s · tool_call</div><div class="call">submit_assessment({&quot;task_type&quot;: &quot;health_check&quot;, &quot;service&quot;: &quot;ranking-api&quot;, &quot;risk_level&quot;: &quot;MEDIUM&quot;, &quot;headline&quot;: &quot;ranking-api est globalement stable mais présente un risque moyen lié à des données critiques périmées et figées impactant la fraîcheur des entrées du modèle.&quot;, &quot;findings&quot;: [{&quot;signal_id&quot;: &quot;A6-S01:ranking-api&quot;, &quot;status&quot;: &quot;OK&quot;, &quot;summary&quot;: &quot;La latence p95 actuelle (175 ms) et prévue à 15 min (165 ms) sont bien en dessous du SLO fixé à 300 ms, indiquant une bonne performance de réponse.&quot;}, {&quot;signal_id&quot;: &quot;A6-S03:ranking-api&quot;, &quot;status&quot;: &quot;OK&quot;, &quot;summary&quot;: &quot;Le budget d&#x27;erreur de disponibilité est sain avec 65 % restant et un burn rate faible, sans risque immédiat d&#x27;épuisement.&quot;}, {&quot;signal_id&quot;: &quot;A6-S02:ranking-api&quot;, &quot;status&quot;: &quot;STABLE&quot;, &quot;summary&quot;: &quot;Le drift des features d&#x27;entrée du modèle ranking-lambdamart est stable sans dérive détectée, mais cela ne garantit pas l&#x27;absence de problème de qualité.&quot;}, {&quot;signal_id&quot;: &quot;A6-S06:ranking-api&quot;, &quot;status&quot;: &quot;STALE_INPUT_RISK&quot;, &quot;summary&quot;: &quot;Le flux critique &#x27;item_popularity_1h&#x27; est périmé à plus de 6 fois son contrat d&#x27;âge maximal, avec des features figées (&#x27;popularity_1h&#x27;, &#x27;ctr_24h&#x27;), ce qui peut fausser la stabilité apparente du drift et impacter la qualité des prédictions. Voir runbook RB-FRESH-01 pour la gestion des données périmées.&quot;}, {&quot;signal_id&quot;: &quot;A6-S04:ranking-api&quot;, &quot;status&quot;: &quot;LOW_EVIDENCE&quot;, &quot;summary&quot;: &quot;Un incident DATA récent a été enregistré, avec une faible probabilité de récurrence à court terme (21 % sur 7 jours), ce qui justifie une vigilance continue.&quot;}], &quot;runbook_id&quot;: &quot;RB-FRESH-01&quot;, &quot;recommended_checks&quot;: [&quot;Vérifier les logs des flux critiques pour détecter d&#x27;autres anomalies de fraîcheur&quot;, &quot;Surveiller les métriques de qualité des prédictions&quot;, &quot;Confirmer la stabilité des labels récents pour valider l&#x27;impact du drift&quot;, &quot;Préparer un plan d&#x27;action avec l&#x27;équipe data-platform en cas de persistance du problème&quot;], &quot;audience&quot;: &quot;sre&quot;})</div></div><div class="ev" data-icon="📦"><div class="h">tour 3 · t+13.0s · observation</div><div class="ok">ASSESSMENT_READY <span class="sub">(3.4 ms)</span></div><details><summary>observation complète</summary><pre>{
+ &quot;accepted&quot;: true,
+ &quot;status&quot;: &quot;ASSESSMENT_READY&quot;,
+ &quot;risk_level&quot;: &quot;MEDIUM&quot;,
+ &quot;deploy_recommendation&quot;: null,
+ &quot;report_id&quot;: &quot;A6_ranking-api_health_check&quot;
+}</pre></details></div><div class="ev" data-icon="🛡"><div class="h">tour 3 · t+13.0s · validation</div><div class="val ok">validateur : ACCEPTÉ</div></div><div class="ev" data-icon="✅"><div class="h">tour 3 · t+13.0s · final</div><div class="val ok">fin de l'épisode : ASSESSMENT_READY</div></div></div>
+<footer>Données SYNTHÉTIQUES · aucun outil n'a modifié la production (lecture seule) · trace JSON à côté de ce fichier.</footer>
+</main></body></html>

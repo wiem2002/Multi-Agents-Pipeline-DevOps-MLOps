@@ -1,0 +1,772 @@
+{
+ "agent": "A2 · Diagnostic & Root Cause Analysis",
+ "task": "A1 vient d'ouvrir l'incident INC-205. Diagnostique-le : cause racine probable, preuves, vérifications.",
+ "brain": "expert A2 (procédure v3 + catalogue de signatures)",
+ "meta": {
+  "status": "DIAGNOSIS_PROPOSED",
+  "accepted": true,
+  "agent_id": "A2",
+  "ideas": {
+   "get_incident": "S01",
+   "get_timeline": "S01",
+   "scan_logs": "S01",
+   "build_incident_context": "S03",
+   "classify_error": "S01",
+   "scout_unknown_cause": "B03",
+   "search_incident_memory": "S02",
+   "search_knowledge": "S02",
+   "ask_reliability_agent": "S01",
+   "ask_cicd_finops_agent": "A2A",
+   "rank_hypotheses": "S01",
+   "recommend_next_evidence": "B02",
+   "collect_evidence": "B02",
+   "build_causal_graph": "B01",
+   "submit_diagnosis": "S01"
+  }
+ },
+ "events": [
+  {
+   "t": 0.006,
+   "kind": "thought",
+   "step": 1,
+   "text": "Je lis d'abord l'alerte A1 : service touché, signal, sévérité et sources de preuves disponibles.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.007,
+   "kind": "tool_call",
+   "step": 1,
+   "name": "get_incident",
+   "args": {
+    "incident_id": "INC-205"
+   },
+   "id": "call_316d9d703ca8"
+  },
+  {
+   "t": 0.01,
+   "kind": "observation",
+   "step": 1,
+   "name": "get_incident",
+   "ok": true,
+   "latency_ms": 0.2,
+   "summary": "ranking-api : error_rate_5xx=0.16 (normal 0.002), SEV2 staging · 6 preuves, 305 lignes de logs",
+   "result": {
+    "incident": {
+     "incident_id": "INC-205",
+     "service_id": "ranking-api",
+     "detected_at": "2026-10-07T08:15:00Z",
+     "signal": "error_rate_5xx",
+     "value": 0.16,
+     "baseline": 0.002,
+     "severity": "SEV2",
+     "environment": "staging"
+    },
+    "available_sources": {
+     "deploy": 2,
+     "metric": 2,
+     "log": 2
+    },
+    "log_window_lines": 305,
+    "headline": "ranking-api : error_rate_5xx=0.16 (normal 0.002), SEV2 staging · 6 preuves, 305 lignes de logs"
+   }
+  },
+  {
+   "t": 0.011,
+   "kind": "thought",
+   "step": 2,
+   "text": "ranking-api est en anomalie (error_rate_5xx). Je récupère en parallèle la chronologie des changements et je réduis le bruit des 305 lignes de logs (Drain3 + LSTM).",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.012,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_timeline",
+   "args": {
+    "incident_id": "INC-205"
+   },
+   "id": "call_17b6fdef40d3"
+  },
+  {
+   "t": 0.017,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_timeline",
+   "ok": true,
+   "latency_ms": 1.4,
+   "summary": "5 preuve(s) dans la fenêtre de 60 min, 1 exclue(s)",
+   "result": {
+    "window_min": 60,
+    "n_events": 5,
+    "events": [
+     {
+      "id": "DEP-426",
+      "source": "deploy",
+      "minutes_before_detection": 18.0,
+      "text": "Deployment D-137 config change: model ranking-lambdamart v16 size 180MB -> 1.4GB loaded per worker"
+     },
+     {
+      "id": "LOG-176",
+      "source": "log",
+      "minutes_before_detection": 7.0,
+      "text": "ERROR request_id=96751 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "id": "MET-827",
+      "source": "metric",
+      "minutes_before_detection": 5.0,
+      "text": "node memory usage 63% (normal range 55-70%)"
+     },
+     {
+      "id": "LOG-145",
+      "source": "log",
+      "minutes_before_detection": 5.0,
+      "text": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+     },
+     {
+      "id": "MET-150",
+      "source": "metric",
+      "minutes_before_detection": 3.0,
+      "text": "container memory usage 99% of limit"
+     }
+    ],
+    "excluded": [
+     {
+      "id": "DEP-498",
+      "reason": "hors fenêtre (trop ancienne)"
+     }
+    ],
+    "headline": "5 preuve(s) dans la fenêtre de 60 min, 1 exclue(s)"
+   }
+  },
+  {
+   "t": 0.018,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "scan_logs",
+   "args": {
+    "incident_id": "INC-205",
+    "method": "both"
+   },
+   "id": "call_fefa2272c5a0"
+  },
+  {
+   "t": 0.035,
+   "kind": "observation",
+   "step": 2,
+   "name": "scan_logs",
+   "ok": true,
+   "latency_ms": 12.0,
+   "summary": "305 lignes → 5 rares (Drain3), 11 anomalies d'ordre (LSTM)",
+   "result": {
+    "lines_in_window": 305,
+    "rare_templates": {
+     "status": "SUSPICIOUS_LINES_FOUND",
+     "lines_to_inspect": 5,
+     "volume_reduction_pct": 98.4,
+     "suspect_lines": [
+      {
+       "evidence_id": "LOG-145",
+       "seen_before": 0,
+       "raw": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+       "evidence_id": "LOG-157",
+       "seen_before": 0,
+       "raw": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+       "evidence_id": "LOG-176",
+       "seen_before": 0,
+       "raw": "ERROR request_id=96751 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-201",
+       "seen_before": 0,
+       "raw": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+       "evidence_id": "LOG-206",
+       "seen_before": 0,
+       "raw": "ERROR request_id=96751 POST /predict status=503 upstream worker unavailable"
+      }
+     ]
+    },
+    "sequence_lstm": {
+     "status": "SEQUENCE_ANOMALIES_FOUND",
+     "anomalies": [
+      {
+       "evidence_id": "LOG-145",
+       "reason": "template jamais vu",
+       "raw": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+       "evidence_id": "LOG-146",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO model=churn-xgb version=14 predict latency_ms=49"
+      },
+      {
+       "evidence_id": "LOG-157",
+       "reason": "template jamais vu",
+       "raw": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+       "evidence_id": "LOG-158",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "WARNING slow request request_id=83922 latency_ms=736"
+      },
+      {
+       "evidence_id": "LOG-176",
+       "reason": "template jamais vu",
+       "raw": "ERROR request_id=96751 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-180",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO Starting gunicorn worker pid=6791"
+      }
+     ],
+     "n_anomalies": 11
+    },
+    "headline": "305 lignes → 5 rares (Drain3), 11 anomalies d'ordre (LSTM)"
+   }
+  },
+  {
+   "t": 0.038,
+   "kind": "thought",
+   "step": 3,
+   "text": "Avant de chercher une cause, j'assemble le dossier d'enquête : faits classés, données manquantes et contradictions.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.039,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "build_incident_context",
+   "args": {
+    "incident_id": "INC-205"
+   },
+   "id": "call_2214da2b12d9"
+  },
+  {
+   "t": 0.047,
+   "kind": "observation",
+   "step": 3,
+   "name": "build_incident_context",
+   "ok": true,
+   "latency_ms": 4.0,
+   "summary": "dossier CTX-INC-205 : 8 faits (1 changement(s), 5 symptôme(s), 2 métrique(s)) · 1 manque(s) · 2 point(s) de vigilance · cohérence OK",
+   "result": {
+    "context_id": "CTX-INC-205",
+    "question": "Pourquoi ranking-api présente-t-il error_rate_5xx=0.16 (normal 0.002) ?",
+    "facts": [
+     {
+      "evidence_id": "DEP-426",
+      "minutes_before_detection": 18.0,
+      "source": "deploy",
+      "role": "changement",
+      "text": "Deployment D-137 config change: model ranking-lambdamart v16 size 180MB -> 1.4GB loaded per worker"
+     },
+     {
+      "evidence_id": "LOG-176",
+      "minutes_before_detection": 7.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR request_id=96751 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "evidence_id": "MET-827",
+      "minutes_before_detection": 5.0,
+      "source": "metric",
+      "role": "métrique",
+      "text": "node memory usage 63% (normal range 55-70%)"
+     },
+     {
+      "evidence_id": "LOG-145",
+      "minutes_before_detection": 5.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+     },
+     {
+      "evidence_id": "MET-150",
+      "minutes_before_detection": 3.0,
+      "source": "metric",
+      "role": "métrique",
+      "text": "container memory usage 99% of limit"
+     },
+     {
+      "evidence_id": "LOG-157",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+     },
+     {
+      "evidence_id": "LOG-201",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+     },
+     {
+      "evidence_id": "LOG-206",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR request_id=96751 POST /predict status=503 upstream worker unavailable"
+     }
+    ],
+    "counts": {
+     "changes": 1,
+     "symptoms": 5,
+     "metrics": 2
+    },
+    "missing_data": [
+     "lignée du modèle (MLflow) absente : version d'entraînement inconnue"
+    ],
+    "contradictions": [
+     "MET-827 : métrique dans sa plage normale — contre-indice pour une saturation",
+     "preuves hors fenêtre écartées (postérieures ou trop anciennes) : DEP-498"
+    ],
+    "coherence": {
+     "ok": true,
+     "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+     }
+    },
+    "headline": "dossier CTX-INC-205 : 8 faits (1 changement(s), 5 symptôme(s), 2 métrique(s)) · 1 manque(s) · 2 point(s) de vigilance · cohérence OK"
+   }
+  },
+  {
+   "t": 0.049,
+   "kind": "thought",
+   "step": 4,
+   "text": "Je qualifie la famille de l'erreur la plus suspecte avec le classifieur ML.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.05,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "classify_error",
+   "args": {
+    "text": "ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)"
+   },
+   "id": "call_76b227fa6585"
+  },
+  {
+   "t": 0.097,
+   "kind": "observation",
+   "step": 4,
+   "name": "classify_error",
+   "ok": true,
+   "latency_ms": 43.6,
+   "summary": "INFRA (CLASSIFIED, score 0.958)",
+   "result": {
+    "status": "CLASSIFIED",
+    "label": "INFRA",
+    "score": 0.958,
+    "scores": {
+     "CODE": 0.013,
+     "DATA": 0.01,
+     "DEPENDENCY": 0.02,
+     "INFRA": 0.958
+    },
+    "top_terms": [
+     "container exceeded",
+     "limit oomkilled",
+     "killed container",
+     "memory"
+    ],
+    "reason": null,
+    "headline": "INFRA (CLASSIFIED, score 0.958)"
+   }
+  },
+  {
+   "t": 0.099,
+   "kind": "thought",
+   "step": 5,
+   "text": "Erreur classée INFRA. Je cherche des incidents similaires déjà résolus et les procédures associées.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.1,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "search_incident_memory",
+   "args": {
+    "query": "ranking-api ERROR worker 1 Killed: container exceeded memory limit (OOMKilled) INFRA",
+    "k": 3
+   },
+   "id": "call_db5a2546cb82"
+  },
+  {
+   "t": 0.113,
+   "kind": "observation",
+   "step": 5,
+   "name": "search_incident_memory",
+   "ok": true,
+   "latency_ms": 9.5,
+   "summary": "similaires : INC-019 (0.667)",
+   "result": {
+    "status": "CONTEXT_FOUND",
+    "incidents": [
+     {
+      "incident_id": "INC-019",
+      "category": "INFRA",
+      "service": "fraud-api",
+      "distance": 0.667,
+      "summary_and_fix": "Pods restarting with OOMKilled during batch scoring. Batch size too large for memory limit. Fix: lower batch size, raise limit after capacity review. Runbook RB-INF-04."
+     }
+    ],
+    "headline": "similaires : INC-019 (0.667)"
+   }
+  },
+  {
+   "t": 0.113,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "search_knowledge",
+   "args": {
+    "query": "ranking-api ERROR worker 1 Killed: container exceeded memory limit (OOMKilled) INFRA",
+    "k": 3
+   },
+   "id": "call_f43a9f65ca6d"
+  },
+  {
+   "t": 0.143,
+   "kind": "observation",
+   "step": 5,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 21.1,
+   "summary": "documents : RB-INF-04, RB-INF-02, RB-INF-09",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-INF-04",
+      "type": "runbook",
+      "title": "Pods tués par OOMKilled (mémoire du conteneur saturée)",
+      "section": "Symptômes",
+      "categories": [
+       "INFRA"
+      ],
+      "passage": "`Killed: container exceeded memory limit (OOMKilled)`, redémarrages de pods en boucle, métrique\n« container memory usage » proche de 100 % de la limite, erreurs 5xx pendant les redémarrages."
+     },
+     {
+      "doc_id": "RB-INF-02",
+      "type": "runbook",
+      "title": "CUDA out of memory sur un runner GPU",
+      "section": "Symptômes",
+      "categories": [
+       "INFRA"
+      ],
+      "passage": "`torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate N MiB` pendant l'entraînement,\nsouvent après un changement de configuration (taille d'image, batch size, modèle plus gros)."
+     },
+     {
+      "doc_id": "RB-INF-09",
+      "type": "runbook",
+      "title": "Plus d'espace disque sur un runner CI",
+      "section": "Symptômes",
+      "categories": [
+       "INFRA"
+      ],
+      "passage": "`Error response from daemon: no space left on device`, pods évincés (ephemeral-storage)."
+     }
+    ],
+    "headline": "documents : RB-INF-04, RB-INF-02, RB-INF-09"
+   }
+  },
+  {
+   "t": 0.148,
+   "kind": "thought",
+   "step": 6,
+   "text": "Le catalogue de signatures propose 1 hypothèse(s) : RESOURCE_EXHAUSTION. Je les fais valider et scorer.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.149,
+   "kind": "tool_call",
+   "step": 6,
+   "name": "rank_hypotheses",
+   "args": {
+    "incident_id": "INC-205",
+    "hypotheses": [
+     {
+      "type": "RESOURCE_EXHAUSTION",
+      "statement": "Saturation mémoire du conteneur / GPU (suspectée)",
+      "evidence_ids": [
+       "DEP-426",
+       "LOG-145",
+       "MET-150",
+       "LOG-157",
+       "LOG-201"
+      ]
+     }
+    ]
+   },
+   "id": "call_9994e68a2105"
+  },
+  {
+   "t": 0.155,
+   "kind": "observation",
+   "step": 6,
+   "name": "rank_hypotheses",
+   "ok": true,
+   "latency_ms": 2.6,
+   "summary": "CLEAR_LEADER · RESOURCE_EXHAUSTION 1.0",
+   "result": {
+    "verdict": "CLEAR_LEADER",
+    "margin": 1.0,
+    "ranked": [
+     {
+      "rank": 1,
+      "type": "RESOURCE_EXHAUSTION",
+      "statement": "Saturation mémoire du conteneur / GPU (suspectée)",
+      "support_share": 1.0,
+      "evidence_ids": [
+       "DEP-426",
+       "LOG-145",
+       "LOG-157",
+       "LOG-201",
+       "MET-150"
+      ],
+      "evidence_sources": [
+       "deploy",
+       "log",
+       "metric"
+      ]
+     }
+    ],
+    "rejected": [],
+    "unexplained_error_evidence": [],
+    "note": "support_share = part de soutien observable, PAS une probabilité calibrée",
+    "headline": "CLEAR_LEADER · RESOURCE_EXHAUSTION 1.0"
+   }
+  },
+  {
+   "t": 0.158,
+   "kind": "thought",
+   "step": 7,
+   "text": "Je construis le graphe causal candidat pour expliciter les chaînes changement → cause → symptôme et comparer les branches.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.161,
+   "kind": "tool_call",
+   "step": 7,
+   "name": "build_causal_graph",
+   "args": {
+    "incident_id": "INC-205"
+   },
+   "id": "call_1aa1ff3586e0"
+  },
+  {
+   "t": 0.174,
+   "kind": "observation",
+   "step": 7,
+   "name": "build_causal_graph",
+   "ok": true,
+   "latency_ms": 9.0,
+   "summary": "graphe 7 nœuds / 9 arêtes · branche la plus forte RESOURCE_EXHAUSTION (0.55) : DEP-426 → H1 → LOG-145 → INC-205-ALERT · validateur OK",
+   "result": {
+    "nodes": 7,
+    "edges": [
+     {
+      "from": "H1",
+      "to": "LOG-145",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.85,
+      "why": "motif « OOMKilled » attendu pour RESOURCE_EXHAUSTION"
+     },
+     {
+      "from": "H1",
+      "to": "LOG-157",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.5,
+      "why": "motif « OOMKilled » attendu pour RESOURCE_EXHAUSTION"
+     },
+     {
+      "from": "H1",
+      "to": "LOG-201",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.5,
+      "why": "motif « OOMKilled » attendu pour RESOURCE_EXHAUSTION"
+     },
+     {
+      "from": "H1",
+      "to": "MET-150",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.72,
+      "why": "motif « memory usage 9\\d% » attendu pour RESOURCE_EXHAUSTION"
+     },
+     {
+      "from": "DEP-426",
+      "to": "H1",
+      "relation": "pourrait contribuer à",
+      "status": "SOUTENU",
+      "support": 0.55,
+      "why": "motif « \\d+(\\.\\d+)?GB loaded » compatible avec RESOURCE_EXHAUSTION ; 18 min avant l'alerte"
+     },
+     {
+      "from": "LOG-145",
+      "to": "INC-205-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "observé avant la détection"
+     },
+     {
+      "from": "LOG-157",
+      "to": "INC-205-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "ligne de la fenêtre d'incident"
+     },
+     {
+      "from": "LOG-201",
+      "to": "INC-205-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "ligne de la fenêtre d'incident"
+     },
+     {
+      "from": "MET-150",
+      "to": "INC-205-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "observé avant la détection"
+     }
+    ],
+    "chains": [
+     {
+      "hypothesis": "H1",
+      "type": "RESOURCE_EXHAUSTION",
+      "path": [
+       "DEP-426",
+       "H1",
+       "LOG-145",
+       "INC-205-ALERT"
+      ],
+      "strength": 0.55,
+      "unproven_links": [],
+      "has_cause_node": true
+     }
+    ],
+    "validator": {
+     "acyclique (DAG)": true,
+     "chaque arête cite une preuve existante": true,
+     "ordre temporel cause → symptôme": true,
+     "aucune arête présentée comme prouvée": true
+    },
+    "temporal_violations": [],
+    "svg_file": "outputs/agents/A2_INC-205_causal_graph.svg",
+    "note": "graphe de CANDIDATS : une arête SOUTENUE reste une hypothèse, pas une causalité démontrée",
+    "headline": "graphe 7 nœuds / 9 arêtes · branche la plus forte RESOURCE_EXHAUSTION (0.55) : DEP-426 → H1 → LOG-145 → INC-205-ALERT · validateur OK"
+   }
+  },
+  {
+   "t": 0.176,
+   "kind": "thought",
+   "step": 8,
+   "text": "Verdict CLEAR_LEADER (RESOURCE_EXHAUSTION 1.0) : je propose ce diagnostic, sans le présenter comme confirmé.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.177,
+   "kind": "tool_call",
+   "step": 8,
+   "name": "submit_diagnosis",
+   "args": {
+    "incident_id": "INC-205",
+    "status": "DIAGNOSIS_PROPOSED",
+    "root_cause_type": "RESOURCE_EXHAUSTION",
+    "summary": "ranking-api : error_rate_5xx à 0.16 (normal 0.002). Hypothèse principale, à confirmer : Saturation mémoire du conteneur / GPU (suspectée) (DEP-426, LOG-145, LOG-157, LOG-201). Incident similaire : INC-019. Prochaine vérification : consulter la courbe mémoire du pod sur 1 h.",
+    "hypotheses": [
+     {
+      "type": "RESOURCE_EXHAUSTION",
+      "statement": "Saturation mémoire du conteneur / GPU (suspectée)",
+      "evidence_ids": [
+       "DEP-426",
+       "LOG-145",
+       "LOG-157",
+       "LOG-201",
+       "MET-150"
+      ],
+      "next_checks": [
+       "consulter la courbe mémoire du pod sur 1 h",
+       "comparer batch size / limites avant-après"
+      ]
+     }
+    ],
+    "similar_incidents": [
+     "INC-019"
+    ],
+    "runbooks": [
+     "RB-INF-04",
+     "RB-INF-02"
+    ],
+    "audience": "sre"
+   },
+   "id": "call_943e67570cca"
+  },
+  {
+   "t": 0.206,
+   "kind": "observation",
+   "step": 8,
+   "name": "submit_diagnosis",
+   "ok": true,
+   "latency_ms": 25.3,
+   "summary": "DIAGNOSIS_PROPOSED",
+   "result": {
+    "accepted": true,
+    "status": "DIAGNOSIS_PROPOSED",
+    "report_id": "A2_INC-205",
+    "published_to": "orchestrateur"
+   }
+  },
+  {
+   "t": 0.207,
+   "kind": "validation",
+   "step": 8,
+   "accepted": true
+  },
+  {
+   "t": 0.208,
+   "kind": "final",
+   "step": 8,
+   "status": "DIAGNOSIS_PROPOSED"
+  }
+ ],
+ "artifacts": [
+  {
+   "title": "Idée S03 · Dossier d'incident (IncidentContext)",
+   "md": "**CTX-INC-205** · Pourquoi ranking-api présente-t-il error_rate_5xx=0.16 (normal 0.002) ?\n\n**Faits (du plus ancien au plus récent)**\n- `DEP-426` [changement, deploy, -18 min] Deployment D-137 config change: model ranking-lambdamart v16 size 180MB -> 1.4GB loaded per worker\n- `LOG-176` [symptôme, log, -7 min] ERROR request_id=96751 POST /predict status=503 upstream worker unavailable\n- `MET-827` [métrique, metric, -5 min] node memory usage 63% (normal range 55-70%)\n- `LOG-145` [symptôme, log, -5 min] ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)\n- `MET-150` [métrique, metric, -3 min] container memory usage 99% of limit\n- `LOG-157` [symptôme (ligne rare), log] ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)\n- `LOG-201` [symptôme (ligne rare), log] ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)\n- `LOG-206` [symptôme (ligne rare), log] ERROR request_id=96751 POST /predict status=503 upstream worker unavailable\n\n**Données manquantes**\n- lignée du modèle (MLflow) absente : version d'entraînement inconnue\n\n**Points de vigilance / contradictions**\n- MET-827 : métrique dans sa plage normale — contre-indice pour une saturation\n- preuves hors fenêtre écartées (postérieures ou trop anciennes) : DEP-498\n\n**Test de cohérence :** OK — identifiants existants ✓, aucune preuve postérieure à la détection ✓, fenêtre respectée ✓, aucun doublon ✓"
+  },
+  {
+   "title": "Idée B01 · Graphe causal candidat",
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 346\" width=\"100%\" style=\"font-family:system-ui,sans-serif;max-width:1000px\"><defs><marker id=\"ar\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"9\" markerHeight=\"9\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\"><path d=\"M0,0L10,5L0,10z\" fill=\"#5f6368\"/></marker></defs><text x=\"15\" y=\"22\" font-size=\"15\" font-weight=\"700\" fill=\"#202124\">Graphe causal candidat · INC-205</text><text x=\"15\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Changements</text><text x=\"265\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Hypothèses (score)</text><text x=\"515\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Symptômes / métriques</text><text x=\"765\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Alerte</text><path d=\"M485,194.0 C525,194.0 475,98.0 515,98.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « OOMKilled » attendu pour RESOURCE_EXHAUSTION</title></path><path d=\"M485,194.0 C525,194.0 475,162.0 515,162.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « OOMKilled » attendu pour RESOURCE_EXHAUSTION</title></path><path d=\"M485,194.0 C525,194.0 475,226.0 515,226.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « OOMKilled » attendu pour RESOURCE_EXHAUSTION</title></path><path d=\"M485,194.0 C525,194.0 475,290.0 515,290.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « memory usage 9\\d% » attendu pour RESOURCE_EXHAUSTION</title></path><path d=\"M235,194.0 C275,194.0 225,194.0 265,194.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>pourrait contribuer à · SOUTENU · motif « \\d+(\\.\\d+)?GB loaded » compatible avec RESOURCE_EXHAUSTION ; 18 min avant l&#x27;alerte</title></path><path d=\"M735,98.0 C775,98.0 725,194.0 765,194.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · observé avant la détection</title></path><path d=\"M735,162.0 C775,162.0 725,194.0 765,194.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · ligne de la fenêtre d&#x27;incident</title></path><path d=\"M735,226.0 C775,226.0 725,194.0 765,194.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · ligne de la fenêtre d&#x27;incident</title></path><path d=\"M735,290.0 C775,290.0 725,194.0 765,194.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · observé avant la détection</title></path><g><rect x=\"765\" y=\"171.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#ede7f6\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"773\" y=\"190.0\" font-size=\"11.5\" fill=\"#202124\">Alerte A1 · error_rate_5xx=0.16</text><text x=\"773\" y=\"206.0\" font-size=\"11.5\" fill=\"#3c4043\"></text><title>Alerte A1 · error_rate_5xx=0.16</title></g><g><rect x=\"265\" y=\"171.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fef3e2\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"273\" y=\"190.0\" font-size=\"11.5\" fill=\"#202124\">H1 RESOURCE_EXHAUSTION (1.0)</text><text x=\"273\" y=\"206.0\" font-size=\"11.5\" fill=\"#3c4043\"></text><title>H1 RESOURCE_EXHAUSTION (1.0)</title></g><g><rect x=\"15\" y=\"171.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#e8f0fe\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"23\" y=\"190.0\" font-size=\"11.5\" fill=\"#202124\">DEP-426 · Deployment D-137 config</text><text x=\"23\" y=\"206.0\" font-size=\"11.5\" fill=\"#3c4043\">change: model …</text><title>DEP-426 · Deployment D-137 config change: model ranking-lambdamart v</title></g><g><rect x=\"515\" y=\"75.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"94.0\" font-size=\"11.5\" fill=\"#202124\">LOG-145 · ERROR worker 1 Killed:</text><text x=\"523\" y=\"110.0\" font-size=\"11.5\" fill=\"#3c4043\">container exceeded memory limit …</text><title>LOG-145 · ERROR worker 1 Killed: container exceeded memory limit (OO</title></g><g><rect x=\"515\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">LOG-157 · ERROR worker 1 Killed:</text><text x=\"523\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\">container exceeded memory limit …</text><title>LOG-157 · ERROR worker 1 Killed: container exceeded memory limit (OO</title></g><g><rect x=\"515\" y=\"203.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"222.0\" font-size=\"11.5\" fill=\"#202124\">LOG-201 · ERROR worker 1 Killed:</text><text x=\"523\" y=\"238.0\" font-size=\"11.5\" fill=\"#3c4043\">container exceeded memory limit …</text><title>LOG-201 · ERROR worker 1 Killed: container exceeded memory limit (OO</title></g><g><rect x=\"515\" y=\"267.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#eef7ee\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"286.0\" font-size=\"11.5\" fill=\"#202124\">MET-150 · container memory usage</text><text x=\"523\" y=\"302.0\" font-size=\"11.5\" fill=\"#3c4043\">99% of limit</text><title>MET-150 · container memory usage 99% of limit</title></g><line x1=\"15\" y1=\"328\" x2=\"45\" y2=\"328\" stroke=\"#1a73e8\" stroke-width=\"2.5\"/><text x=\"52\" y=\"332\" font-size=\"11.5\" fill=\"#3c4043\">SOUTENU</text><line x1=\"205\" y1=\"328\" x2=\"235\" y2=\"328\" stroke=\"#9aa0a6\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><text x=\"242\" y=\"332\" font-size=\"11.5\" fill=\"#3c4043\">NON PROUVÉ</text><line x1=\"395\" y1=\"328\" x2=\"425\" y2=\"328\" stroke=\"#c5221f\" stroke-width=\"2.5\"/><text x=\"432\" y=\"332\" font-size=\"11.5\" fill=\"#3c4043\">CORRÉLATION</text><line x1=\"585\" y1=\"328\" x2=\"615\" y2=\"328\" stroke=\"#e37400\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><text x=\"622\" y=\"332\" font-size=\"11.5\" fill=\"#3c4043\">CONTRE-PREUVE</text><text x=\"775\" y=\"332\" font-size=\"11.5\" fill=\"#3c4043\">trait épais = branche la plus forte</text></svg>"
+  }
+ ],
+ "duration_s": 0.21,
+ "report_md": "# Rapport d'incident INC-205 — ranking-api\n**Sévérité :** SEV2 · **Statut :** ⚠️ UNCONFIRMED (à confirmer par un humain)\n\n**Résumé.** ranking-api : error_rate_5xx à 0.16 (normal 0.002). Hypothèse principale, à confirmer : Saturation mémoire du conteneur / GPU (suspectée) (DEP-426, LOG-145, LOG-157, LOG-201). Incident similaire : INC-019. Prochaine vérification : consulter la courbe mémoire du pod sur 1 h.\n\n## Chronologie\n- `2026-10-07T07:57:00Z` [deploy] **DEP-426** — Deployment D-137 config change: model ranking-lambdamart v16 size 180MB -> 1.4GB loaded per worker\n- `2026-10-07T08:10:00Z` [log] **LOG-145** — ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)\n- `2026-10-07T08:12:00Z` [metric] **MET-150** — container memory usage 99% of limit\n- `2026-10-07T08:15:00Z` [log (fenêtre)] **LOG-157** — ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)\n- `2026-10-07T08:15:00Z` [log (fenêtre)] **LOG-201** — ERROR worker 1 Killed: container exceeded memory limit (OOMKilled)\n- `2026-10-07T08:15:00Z` [A1] **INC-205-DETECT** — A1 AnomalyEvent: error_rate_5xx=0.16 (baseline 0.002)\n\n## Hypothèses classées\n1. **RESOURCE_EXHAUSTION** (soutien 1.0) — Saturation mémoire du conteneur / GPU (suspectée)\n   - Preuves : DEP-426, LOG-145, LOG-157, LOG-201, MET-150\n   - Vérifications suivantes : consulter la courbe mémoire du pod sur 1 h; comparer batch size / limites avant-après\n\n**Incidents similaires (mémoire) :** INC-019\n\n## Limites\n- Corrélation temporelle ≠ causalité prouvée\n- support_share n'est pas une probabilité calibrée\n- Données de démonstration synthétiques\n\n**Dossier d'enquête (S03) :** CTX-INC-205 — 8 faits, 1 donnée(s) manquante(s), 2 point(s) de vigilance, cohérence OK\n**Graphe causal candidat (B01) :** branche la plus forte DEP-426 → H1 → LOG-145 → INC-205-ALERT (force 0.55) · fichier outputs/agents/A2_INC-205_causal_graph.svg\n**Procédures à suivre (RAG) :** RB-INF-04, RB-INF-02\n**Statut agent :** DIAGNOSIS_PROPOSED · **audience :** sre · **prochain destinataire :** orchestrateur → A3/A4 (aucune action exécutée par A2)"
+}

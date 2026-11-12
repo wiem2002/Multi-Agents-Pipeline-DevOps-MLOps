@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A6",
+  "idea_id": "A6-AGENT",
+  "message_type": "ReliabilityAssessment",
+  "input_id": "ranking-api/deploy_gate",
+  "status": "MEDIUM",
+  "model": "agent A6 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-11-05T19:57:54Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "task_type": "deploy_gate",
+    "service": "ranking-api",
+    "risk_level": "MEDIUM",
+    "deploy_recommendation": "PROCEED_WITH_GUARDRAILS",
+    "headline": "ranking-api : risque MEDIUM, 2 signal(aux) en alerte (freshness, recovery) · recommandation de déploiement : PROCEED_WITH_GUARDRAILS",
+    "findings": [
+      {
+        "signal_id": "A6-S06:ranking-api",
+        "status": "STALE_INPUT_RISK",
+        "summary": "modèle ranking-lambdamart : flux item_popularity_1h à 6.31 fois son âge maximal, features figées popularity_1h, ctr_24h; le drift paraît stable parce que les valeurs sont figées",
+        "runbook_id": "RB-FRESH-01"
+      },
+      {
+        "signal_id": "A6-S07:ranking-api",
+        "status": "RECOVERY_NOT_READY",
+        "summary": "dépendance(s) absente(s) de la région de secours : redis",
+        "runbook_id": "RB-DR-01"
+      },
+      {
+        "signal_id": "A6-S01:ranking-api",
+        "status": "OK",
+        "summary": "p95 actuelle 175.1 ms, prévue 165.2 ms à +15 min pour un SLO de 300 ms (modèle retenu : OLS)",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S03:ranking-api",
+        "status": "OK",
+        "summary": "burn rate 1 h 0.5 et 5 min 0.33, budget restant 65.4 %",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S02:ranking-api",
+        "status": "STABLE",
+        "summary": "modèle ranking-lambdamart : aucune feature au-dessus des seuils PSI ; AUC du classifieur référence/production 0.506",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S04:ranking-api",
+        "status": "LOW_EVIDENCE",
+        "summary": "1 incident(s) DATA en 30 j, probabilité de récurrence à 7 j 0.208",
+        "runbook_id": null
+      },
+      {
+        "signal_id": "A6-S05:ranking-api",
+        "status": "NO_CASCADE",
+        "summary": "si le service tombait, services exposés : aucun service",
+        "runbook_id": null
+      }
+    ],
+    "recommended_checks": [
+      "lire l'horodatage de la dernière exécution du job amont et ses logs, sans le relancer",
+      "lire l'état de réplication des dépendances bloquantes et le compte rendu du dernier exercice de bascule"
+    ],
+    "audience": "sre",
+    "policy_floors": {
+      "risk_floor": "MEDIUM",
+      "risk_reasons": [
+        "A6-S06:ranking-api = 2 pt",
+        "A6-S07:ranking-api = 2 pt"
+      ],
+      "deploy_floor": "PROCEED_WITH_GUARDRAILS",
+      "deploy_reasons": [
+        "STALE_INPUT_RISK",
+        "RECOVERY_NOT_READY"
+      ]
+    }
+  }
+}

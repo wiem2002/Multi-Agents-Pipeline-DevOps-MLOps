@@ -1,0 +1,498 @@
+# DEMO : scikit-learn (14 incidents reels), STUB hors ligne + KB factice. Le stub ne comprend pas ces alertes : seuls les chiffres avec un vrai LLM comptent.
+Backend LLM : stub | embeddings : tfidf | 855 commits | 14 alertes | base d'erreurs : 2 entrées
+
+Candidats par alerte (fenêtre 72 h) : moy 63.0, min 10, max 449
+Rappel de la fenêtre : 100%
+Rappel du plafond RAG : 93%
+
+Prompt : P2_fewshot
+Méthode                              top1 [IC95%]       top3  MRR   rangs du coupable (99 = absent)
+A1. Dernier commit avant l'alerte    0.50 [0.21-0.79]  0.50  0.58  (14 incidents)
+A2. Baseline manuelle (heuristique)  0.43 [0.21-0.71]  0.71  0.60  (14 incidents)
+B. RAG seul (similarité)             0.43 [0.21-0.71]  0.50  0.52  (14 incidents)
+C. LLM seul (sans RAG)               0.43 [0.21-0.71]  0.57  0.55  (14 incidents)
+D1. LLM + mémoire d'incidents        0.43 [0.21-0.71]  0.64  0.57  (14 incidents)
+D2. LLM + base d'erreurs (KB)        0.43 [0.21-0.71]  0.57  0.54  (14 incidents)
+D3. LLM + mémoire + KB               0.43 [0.21-0.71]  0.64  0.57  (14 incidents)
+E. D3 + self-consistency             0.00 [0.00-0.00]  0.21  0.14  (14 incidents)
+
+Appels LLM : 99 | JSON invalides : 1 | SHA inventés : 0/490
+
+==============================================================================
+EXEMPLE ALR-012 [2013-07-27 14:16] Apparently the behavior of the filter is not consistent across platforms and causes test to fail on some of them
+
+TIMELINE
+  07-24 15:27 9f365ee4afffe5a02eb085f8145154f179691a02 ENH added Restricted Boltzmann machines             
+  07-24 15:27 a4b4b43a188a0d86f76b637dd2e3f4ecc504bda2 transposed components_, no performance penalty      
+  07-24 15:27 0b23c07757c69762840fc2e4085e4e645b23c7e4 logistic_sigmoid moved to function                  
+  07-24 15:27 7ca5e305ab067d3ac1d1ea1f474ad6d44cb74ab5 use double backquotes around equations              
+  07-24 15:27 97c9760ce12acb225a55a1ca98d1b0fce2573046 renamed _sigmoid to _logistic_sigmoid               
+  07-24 15:27 78b128e197bfdc593dd8f27bce1bd9c6093da96d improved docstring for transform                    
+  07-24 15:27 3068e616bab091863096f98234211d4273938958 added URI for RBM reference                         
+  07-24 15:27 96a2834af2b6ef7f1f8eaa842384398b7e7161aa rename h_samples to h_samples_                      
+  07-24 15:27 3388b666a7903661ce4f0339c146c9df4b701bdb ENH 12% RBM speedup with ingenious ordering of opera
+  07-24 15:27 75c7cc59224fc58cf331b27237712899821b827e 30% speed-up thanks to in-place binomial            
+  07-24 15:27 ec58f98868b77d78f23d43accdfb2a8c5fc22993 trim whitespace                                     
+  07-24 15:27 a4655230ea0512412f2409ec663b70be986dc1b4 add tests for rbm                                   
+  07-24 15:27 cf4b9c305402315979eeaeb9c9471f23c6b10fb0 moved rbms to neural_networks module                
+  07-24 15:27 13a57a149e85e2a0f3e0156d9571437b1ec2d643 switched to digits                                  
+  07-24 15:27 2f17015f40de576c35f31e31b199d42b15b17fd0 ENH RBM example                                     
+  07-24 15:27 0651905e655fe0d05b2a4ffd9eb48da5628afd41 added epoch time                                    
+  07-24 15:27 b22c0ca5e1d903b0884ed91d55d577695e0297ad clarify some method names (ex: mean_h -> mean_hidden
+  07-24 15:27 b784c4cec4c9a42af4549846710b0a95e66b5e33 default n_components from 1024 to 256               
+  07-24 15:27 e0490a4e57d8f27b149aeb345d637476643bba7e use iteration terminology instead of epochs in RBM  
+  07-24 15:27 fd2867b37567e5d6191231a7e3cb5e944737faae more accurate pseudo-likelihood                     
+  07-24 15:27 90c6fe8f9e6a4dfa9a7dfa37f898305cf599cc0a only compute pseudolikelihood if verbose=True       
+  07-24 15:27 db373c2c4c0a9a2b3229fc6e9c721ab63355935c DOC: first attempt at RBM documentation             
+  07-24 15:27 49c4a7aaaea8471f2cbbccac81a1967eb8bdc8ab FIX: validation in `BernoulliRBM.transform`         
+  07-24 15:27 71e058cd416350a3d040ffa20fa5e12ee01f3838 FIX: BernoulliRBM check random state in fit, not in 
+  07-24 15:27 cd79faf83aec4ad3c8cd09cad59747d2951be8c6 FIX: make BernoulliRBM doctest pass                 
+  07-24 15:27 2d86899f0e85893f40a1c7aae2c1fee668c4a85a ENH Rename RestrictedBolzmannMachine to BernoulliRBM
+  07-24 15:27 e8b0f950244aef89f7fc29bf69f47a0362e1cc31 DOC Added skeleton for RBM documentation            
+  07-24 15:27 41fedd62e2e9ec0f4d9d9ae8e2dc30e0ba337923 Added RBM to whats_new.rst                          
+  07-24 15:27 a9a7ae7c81970f2e9e922f3e9b08c667b8ee8553 use train_test_split                                
+  07-24 15:27 4212444ba615d9fb16791a88fb5d8d3f162b1446 BUG + COSMIT + ENH RBMs                             
+  07-24 15:27 971360a63483252871a0f135e1321d2fc69f4858 COSMIT RBM test in usual nose style + moved to prope
+  07-24 15:27 0dd53f476e87621a495e7709c65a902e9a241137 PEP8 and indentation                                
+  07-24 15:27 ef16f951988e95db7349267b6b9132718098260c Fix typos in example                                
+  07-24 15:27 2ed3192e8551b9f46f1b04d04325df11a15f517b DOC: improve RBM example                            
+  07-24 15:27 2c905f2c0344c07f7c279b1974dd2c731c515d96 BUG: fix unsafe casting                             
+  07-24 15:27 44b7be193c698ea94f93e401ef555839db3f09b2 TST added more RBM tests                            
+  07-24 15:27 712f3cc86c770d1f8d9153dab6585a3ff10f3f1d ENH rename n_particles to batch_size in RBM         
+  07-24 15:27 3cafa9f6d6650432f8f184ad26220bc2c53c96de neural_networks -> neural_network                   
+  07-24 15:27 82cd51d0868a6259baeaf54323c249cf82cf5209 DOC: PCD details and references                     
+  07-24 15:27 0835af4cd8c06d5c21ef5fd368f9e5c2257d24ec FIX: uneven RBM image                               
+  07-24 15:27 36681abc9d94686f1334e9885952bbc72f6a7bed Link to RBM docs from the unsupervised toctree      
+  07-24 15:27 71ff60bc4c70af4c03e3931e743d7a1f40cddd84 DOCFIX spacing and clarification in RBM docstring   
+  07-24 15:27 9ba37e5390669718c474e5024ae170207d0417ac DOCFIX neural networks module                       
+  07-24 15:27 356ec100ab9646a5d758be10b569569ea2c4dbdb One space after dot                                 
+  07-24 15:27 e2ea85a17b4092eed0448b7ebe1927f3ab84e7a8 Update example params by grid search, and docstring 
+  07-24 15:27 e9e799dd748d5af1f2acd1881f2f72a89c94ad56 Pep8 example                                        
+  07-24 15:27 d3a749169ef256d311aebb6115fd303cd74ea487 nudging the digits dataset for BernouilliRBM example
+  07-24 15:27 8e7fd226095a9ad609e5df5c7662a28a7687a6b9 FIX handling of random state, hide some of API      
+  07-24 15:27 08a2a128e68ff94ee4314e815a577d350ee1df32 Set seed through params, not globally               
+  07-24 15:27 b7e7a68a2be0256488e27a8a7989b5ecf7de50e7 DOC rewrite BernoulliRBM example description        
+  07-24 15:27 2b17b4a1753a73c22e3ecd5468fc95bdc193f320 DOC add plot and example to docs                    
+  07-24 15:27 050fe379969e5d7640fa41d1b9676908c8a58ed1 Do not touch uncopied memory                        
+  07-24 15:27 89d0eafe0ac406f8dba260a7218ae2df54577c69 ENH Prevent memory copying in RBM's _fit            
+  07-24 15:27 0f11698eaa3ad7430fdfb42597bfa300bc8c89bb COSMIT refactoring rbm                              
+  07-24 15:27 00cf80c26c24eac0679c591048cf8bbf04f27ebc ENH Support sparse input in RBMs                    
+  07-24 15:27 e488649af4e02edddb0cb4cac945fddea2239e9e ENH Add fast and stable logistic sigmoid to utils an
+  07-24 15:27 d3c34fd9fb791479eed3abfa6d53f2dd3823b365 check for pseudo_likelihood clipping                
+  07-24 15:27 59631d6cb9c54d73a5e3acec267964af49558f6d replaced test_gibbs by a smoke test for NaNs        
+  07-24 15:27 110297dc017f1a2433c43cc8a1be94516139c158 TST added a 'fit [[0],[1]] + gibbs sample it' test f
+  07-24 15:27 38fca5aca4646fe8dbd213841832c7ffddae5eaf Use gen_even_slices instead of homebaked code       
+  07-24 15:27 8795ab3dc5212f2895afabff106edd90af177224 More stable implementation of logistic function and 
+  07-24 15:27 539bb3921549600cfd8bc7e0fcf2b3f8eee8a87d MISC: remove unecessary dtype                       
+  07-24 15:27 9b402467e74c516b72437aacd0cada0e1c8d992d Periods and other docstring issues                  
+  07-24 15:27 c7f96827d5414cf02a5e4b77da1cb800e81155b6 Clarify and python3 RBM example                     
+  07-24 15:27 beb4d73b26244c3a0361b87c56d1b92d1ab55f80 Clarify narrative docs                              
+  07-24 15:27 f37668f148e4460d3eb6892313845f8975e6c95a Nudge images using convolve, slower but more readabl
+  07-24 15:27 52eeb95ce354d97ea39a79940336d9ead8a0850f added neural_network to setup                       
+  07-24 15:27 f05c6c5a0602174f6fb33aed45f9fbec1288f72a changing free_energy to private in RBM              
+  07-24 15:27 31cac019ce867d440e889e34a559a1557aed1b70 adding a test for sparse matrices in RBM            
+  07-24 15:27 ac1e1a9c87a62c72fb2ddd055581a089139f0257 squeezing logistic_sigmoid result only on 1D arrays 
+  07-24 15:27 62763ea7ba6635916567bff3ca29ed672d895376 RBM example now verbose                             
+  07-24 15:27 3b1bd5931c362a82435cc73c57fcae03c692e113 TST RBM smoke-test verbosity                        
+  07-24 15:27 d497ec0e4465f1857f6263cdd4594e957294be38 Python3 support in RBM                              
+  07-24 15:27 5a1097e8d114c30d6f729c190da38d4a63cb5cd4 Remove redundant test                               
+  07-24 15:29 5bba0a845f36c1af6439e2a55f1a4a83671732ea Add a copy parameter to safe_asarray()              
+  07-24 15:36 e3d2ecf86bfb6c33377e6248496ab29139f43732 MAINT _logistic_sigmoid.c is "binary"               
+  07-24 15:47 de6e1a38ff1bbceb6c3660a26ea267d459f0964e cosmit : protect attributes in RBM for sphinx       
+  07-24 16:04 cec3061b9435372940dcfc68478437bca466d9f6 Imp readability                                     
+  07-24 16:07 24cb1f0102205c0ebed74885f2fedd17b8ab2df6 PY3 fix RBM test                                    
+  07-24 16:42 8336f78ac1cb56e1331398bbf8fde92513c03b15 GraphLassoCV works with alphas given as list.       
+  07-24 16:47 27e2b6ecf8196a1e75c9cae440feded25f9f289b Simplified GraphLassoCV code.                       
+  07-24 16:47 5c5890ac672a07568ce8ffb5712b3d89e9dc1f66 Removed unused import                               
+  07-24 16:47 f1eecf18430530c834205aab9a6c5905589f7e2a Speed up some tests                                 
+  07-24 16:47 f0858e3ddcee8db37de5ccce16789ea81fb17233 Put back cov_init parameter in graph_lasso_path_    
+  07-24 17:58 9ebdd086b870eee6b70fbb6371a317b7593402c4 pep8                                                
+  07-24 17:58 0626d737a90fbe3713ea43d280dec0645afb7e29 ENH: improve ICA memory profile by 40%              
+  07-24 17:58 86775a6f6117176d1c82b7e275a20ff6af845c4f ENH : use warning instead of print                  
+  07-24 17:58 a10bfd1a0b9d5371a1fa6eb020533e48b4f9c087 fix doctest                                         
+  07-24 17:58 e73b0b0a2ac2c70de69cdd150cce2cc0423f86d0 better coverage                                     
+  07-24 18:02 9eb94707c0c80140ee5c99edee70c025bb2ffd84 update what's new                                   
+  07-24 19:41 21615b22da8c529831da8dab47915f4eb318dd33 DOC/FIX affinity_propagation damping default value. 
+  07-24 23:24 81c7a7ac440f12beafb7491d40f8ea46176a92a4 FIX missing class attribute in ICA. Common test was 
+  07-25 07:40 20f5985d683ef3f7b4d5f7a5d34a43519ed09b51 DOC: some documentation for the Tree Cython structur
+  07-25 07:43 bc572f6faecd5749a1304b0503fa4d845b7b0070 FIX: fastica function dictionary default value      
+  07-25 07:45 b5d89dea1c50409f5c27ce0ed0ce8648fe38692f DOC copyedit RBM docstrings                         
+  07-25 08:09 02ae145ad5722c1747620b504aa7c8c2bdb2aac9 Deprecate FastICA.sources_                          
+  07-25 08:21 ef17c8b47e6f1de1d322028f82c2283c0a73b177 Add reference to the Manning text + restaure previou
+  07-25 08:21 dea7f3fcc381a4a2c3fafd6484d0fd4a1a1aed40 Incrementally is useless now                        
+  07-25 08:21 02cdd92f98c0e96f6fd02d81a1c57c7921e35273 WIP: started to factorized the raw count collection 
+  07-25 08:21 c9bd6eab5237d923695fdc13bcbfb036e01632d7 Remove the class_prior partial_fit param            
+  07-25 08:21 e44eb5428d0e330e3d12fda7fa1006f7f3fdacda WIP: partial fit for discrete naive Bayes models    
+  07-25 08:21 419c2beceb1a3c1dff93f0fa0f7ad704ce67f8dd Rename LabelBinarizer.multilabel to .multilabel_ + D
+  07-25 08:21 ae8a0c95df9be16a5d6604333c564f3c16e38017 One more input check test                           
+  07-25 08:21 1505af9832803c73eee7438ae04ae9a989796ee6 Add missing test for sample weight with partial_fit 
+  07-25 08:21 950bbfd66043281b1e126bd1e3f5befdb2e78505 Remove redundant shape check already done by check_a
+  07-25 08:21 3a0214fcdad1582f3649b547dc6c15b0cdf61901 Better test name                                    
+  07-25 08:21 47196700f651095fda0bea0fc347a3b2ca1315de More input checks                                   
+  07-25 08:21 fa47f2c0fcf4e655f7adf5e69064ffd31daad075 Use floats everywhere to get rid of warnings when us
+  07-25 08:21 87d2fcafc01fb80fe5200a9b399d1e2a61650167 More informative error message. Also CV now use inte
+  07-25 08:21 b6d59fed644403717225ec910adbc6c2cf5e9ba0 Add a note on performance tradeoffs in the docstring
+  07-25 08:21 7362e283cc9c185dc927230117f41e30a4ef6879 Add note on a possible future performance optimizati
+  07-25 08:21 84397fb09bc9fa6a287669b4d0e98f2ac144ffde Factorize common classes checks in partial_fit imple  <-- suspect n°1
+  07-25 08:21 6f6a6d2d874ddd71f44bcf20d9f0259c9175254e FIX shape issue when y has only one single class + s
+  07-25 08:21 2f42fd261519b37bfebd4e6e1285960b6e24c880 Fix docstring and add some usage examples           
+  07-25 08:21 e81b9f68a5e951c0cf808a45aec31c16fc8c634c Avoid raising a deprecation warning on label_binariz
+  07-25 08:21 f3b3a8727b2e1e23dcc12644aa4519f1769d5fe2 wording                                             
+  07-25 08:21 30464c7f6381224f48a3328210e56066bff15323 Add some doc for the new partial_fit method         
+  07-25 08:21 9fd25eb093c5b9f9c44a2563475aa1a2ae0408b2 Add a new whats_new entry                           
+  07-25 08:21 fc8e88cec14eebebbd64e3e1670e7c326a2900b2 Factorize label_binarize for binarizing a sequence o
+  07-25 08:21 bbba7873474bdeef65212c4aadc07c50b6644b0b Fix broken partial_fit test                         
+  07-25 08:21 aa44a2160c228ce0860e5f6c9d47d3b00d79bb6a Use unique_labels more consistently in the multiclas
+  07-25 08:21 1bbdeec2d506bb588360e92c9cb65cc6298263b6 Found a bug: add a failing test                     
+  07-25 08:21 ba69ce46b8efdd7f13bb7b5d293ec8cfbbb3dbe9 Add missing test for deprecation warning            
+  07-25 08:21 7d21296bd6d83efbb7eff93cd9fea417449f07a8 FIX: do not update feature_log_prob_ in _update_clas
+  07-25 08:22 4914657fdf1861b24dd212be7c34c27f87140f12 TEST remove deprecated stuff from fastica tests     
+  07-25 08:33 14f2b291a1363f4ba563991e5bd10fc080d23762 Document the deprecation                            
+  07-25 08:45 b00f12087b9b935ba97aa0f0f27579f68eea261b Add one more tests to check the performance on digit
+  07-25 08:49 edbeb6401e6a3bd283cad295f9830e895a8c8c05 DOC pep257 + c/e in sklearn.base                    
+  07-25 08:58 624454241aebd04c347dd376e05c0e605bfce614 FIX bug in test                                     
+  07-25 08:58 5d8caaba95759ea05a373a44da75fe84453234d9 Make test_deprecated_fit_param pass under python 3 a
+  07-25 09:01 67191aca3ac267873ce5fa5bf30b4f0363897003 TEST fixing pls tests failing:                      
+  07-25 09:01 0a42d7ac007052d6b166cbb6598774fc0d79ef80 MAINT moved the pls file based module to a folder   
+  07-25 09:01 a4efec5512f44558a460f6d17ddff3522a42fa6d FIX init methods of ABCMeta class also need to be ab
+  07-25 09:01 b732f4d1a7b065088c0017b145145fbb922f3de2 MAINT deprecated the pls module, moved CCA to cca_  
+  07-25 09:01 8b13a1fbc521396ec52a138a246c36712f2116b7 DOC improved docs/docstrings on cross_decomposition 
+  07-25 09:01 d045be02277a726546865beac74b176f25c4cc6f FIX added the new module to the setup.py installatio
+  07-25 09:01 6963725eb1b38ee035b66610a956fe3fedc38ef9 FIX removed the cca and pls modules                 
+  07-25 09:01 0cb1bc3f9c0531b6c32c3a0e2bb48f89c1ade242 FIX the example plots of the pls module did not impo
+  07-25 09:01 f93659b1dd11675464a888573ca6250788e75579 MAINT renamed pls to cross_decomposition in the docu
+  07-25 09:01 38e84c5fb99007dd04e661a1958ccb2fbef2766f MAINT Move the pls to the cca to a cross_decompositi
+  07-25 09:02 987cc91e543452e7d23dbf709e9b4d4c2c1c8480 Address wording and typos identified in review      
+  07-25 09:05 5cc9a6332abbf41b7357db3a5e81b7fabb74abb8 Better parameterization for test_check_accuracy_on_d
+  07-25 09:09 0a6c43910304d75d716437d2622a0de7b29b850d Add a whitespace in parameter docstring item        
+  07-25 09:12 b82601f6115ae212bb9d389199c26b0f70db32cd More accurate documentation for class_count_ and fea
+  07-25 09:16 08de819b2c4fdf2a4cf1d6664adbfb0975facc4d Rename helper partial_fit function                  
+  07-25 09:29 a702a35573423e8f7363f990d3161b3bc6dcbd1f DOC+ENH: fixes in least_angle + one vectorization   
+  07-25 09:35 c80b3e1f5f239c66426fd3a8968472da21ecb90c DOC: @amueller's comments                           
+  07-25 09:35 0da3477629ebd947608ff202c97bbe119ebb1f62 DOC: Address @larsman's comments                    
+  07-25 09:35 3d0fc04d49adaa1a1ed11520d7f672cb6421fbdf DOC: address remarks by @NelleV                     
+  07-25 09:35 c9a18085728c8a7b75341f294bd70e40b5dfa379 MISC: address comments and test failure             
+  07-25 09:35 2ef7ecedbccc8b29852131aa2e7a6ff925b3a45e DOC: reorganize model_evaluation                    
+  07-25 09:35 0c461e4bf3368ee6e0f17cdc7e3af15b0c6acb8f ENH: better error message on scoring                
+  07-25 09:44 2b8dc2d8b91600ab10594212567ad059ea9ebd2b DOC FIX typo on fbeta, closes #2219                 
+  07-25 09:48 a1b5553f24a0e8a79200f7f5d3c86a428f11bdfc FIX on py3k, we need explicit relative imports      
+  07-25 09:53 040ac7637dddb4fb0fe68e894ee937c9844c42f3 DOC : better doc of array shapes in fastica         
+  07-25 10:35 d651a913e7762d09f9612a0ef7f141c619d9dd40 MISC : use linalg from scipy                        
+  07-25 10:37 f49f6adf827d69582e6fed2ef590fe485b75780f Update mailmap                                      
+  07-25 10:44 4872496c2770c99a07b7d6ee254ffd8a5cf8396c doc: hedge the use of OOB estimates                 
+  07-25 11:04 b0bd203d1aa72ab8844944b6ead9a350c06d390a ENH : removing warnings from tests in cd linear mode
+  07-25 12:24 c38caacb3d4307d6ddd19b03cea2315fd4f07f53 Refactored verbose output in GBRT - output much more
+  07-25 12:33 3eccb93c289d38e5942bc032da91f8273524b73d DOC add missing datasets helper                     
+  07-25 12:37 6fc30affe881f215f993b80b470c6b6c4eb2d001 ENH remove deprecated                               
+  07-25 12:50 cb113b9aba258e4c8fd903e4c0c45ef06ae9c3af Benchmark: use specified dtype                      
+  07-25 13:33 20b4e4af0646a24e40cc2489f4f08d45bf1e2245 fix whitespace around new tree.pyx docstring        
+  07-25 13:57 ffc0d20ef478bacfced7ad9550a2d1093fc3b17b Add test with default value of copy + doc improvemen
+  07-25 13:57 6d79e598772caa81ceba62a627acef10364f2069 Fix tests + doc improvements + renaming             
+  07-25 13:57 fe5e2bf7da936022b8423ea81afa79b551df9501 Fix tests                                           
+  07-25 13:57 fabca84ab3c59a8cfb48ef3cd6802753c09cb405 Better error message                                
+  07-25 13:57 0df316c029cb5fa0e54ab35733df362ee6090159 FIX: doctest                                        
+  07-25 13:57 81857bf4a3a9c07ef39ee3774ca8d09034ff4ffb Raise an exception if rows are full of missing value
+  07-25 13:57 64efcd5a8e04a4be966066fcdc91284b444d206b TEST: cosmit on err_msg                             
+  07-25 13:57 b86071b403b2793b7443441e3705fcd66ddc0d17 Missing value imputation                            
+  07-25 13:57 5ad8bff562cf266e6ce6ec35372e01d2f9c0b188 Fix import names                                    
+  07-25 13:57 343ce5ecc2e7bfa97820e0716fe353fab1c10707 Fix use of mask                                     
+  07-25 13:57 3a0589c1603554d77d5aaba9dde22f9f5e7347f4 Del use of as_float_array + naming and documentation
+  07-25 13:57 8c1f77de185bea08d257db5f7e39cb80470e09ba Imp variables names                                 
+  07-25 13:57 e3a07ac3cd0fdce20b7d7f40ddb56dbf62033530 pep8                                                
+  07-25 13:57 a0b0dc7b2389bff6f86a3a7f138a532c6c510c4b Fix use of as_float_array                           
+  07-25 13:57 feea9a5c4b5bd5b486a7e877e726dedba09ee19d Imp readability                                     
+  07-25 14:03 aac47a20fc0dd605521eb4170e38f420d7c9242d ENH remove deprecated things (2)                    
+  07-25 14:14 9efd24cb6e6abe8b25964b24a5d2c19299ad9fb9 Update what's thanks @NicolasTr                     
+  07-25 14:25 e15f7682849cfc1b116966adfb9e30190f0d5c3a FIX: use range instead of xrange                    
+  07-25 14:52 fa03e729262a84d2f7a2810cb917bcf8c85fd62f TST with labels arguments                           
+  07-25 14:52 62018d96ad08a1789001cfae346d6ebbfc913806 DOC state that string is possible                   
+  07-25 14:52 c165b3994df69a27fbeff730ab6839659122b511 Update what's new                                   
+  07-25 14:52 d87c4f7b0bb91b7ad2e096ed1c0f69a8710e650b COSMIT                                              
+  07-25 14:52 541e44e1824e74cd7508277caea881c85d17ec5d TST fix string labels in metrics tests              
+  07-25 14:52 a8d4956571e3361bce34b09a0bd9730e29efc1ee ENH remove inspect                                  
+  07-25 14:52 90f062a8ce1b6132c3d420eef7a3b992d5b5ba89 ENH use the new format syntax                       
+  07-25 14:52 f1ac2e0d6071ecda6cdf4c324577d53cb8fad899 ENH add support for string input with classification
+  07-25 14:52 0d0a932f8de277c05c69f59ab8b44b4f82e5b472 FIX what's new...                                   
+  07-25 15:14 e1fd0dcd27c318442e5513c7758d1c73977ae710 use new virtualenv features of travis, so we don't h
+  07-25 15:28 96a24e5953eb9e064cbf17b1f537f327ad4b0994 DOC copyedit preprocessing docs                     
+  07-25 15:38 7f5462c3d5102c677cfec56914b65f56ac8d3307 Trying to enable python 3.3 too.                    
+  07-25 15:39 060bab99e3199fee41224ca9e51a3472c6ff9de3 Update .travis.yml                                  
+  07-25 15:50 025c25f54f0d9c04bfe0a992b0e78e36d475ce14 MAINT ignore profiling results from kernprof.py     
+  07-25 15:58 55d266868f4b4dac21b73b61c137556e0bf475ff DOC copyedit KernelCenterer docstring               
+  07-25 15:58 9d893548aad5c143e7596029ae92bb03c118ac82 DOC minimal kernel centering narrative docs         
+  07-25 16:06 1da5058f09957300dd3cb40bdd8e820746ccd901 fix: newest numpy doesn't like all-indexing non-exis
+  07-25 16:06 1a6383fd27ebc70b7b109842f98e6bcac9059449 DOC let some example for prf metrics                
+  07-25 16:06 6c89eb86e1f57041de06063e3c3ddcb11f016fba ENH remove bad examples                             
+  07-25 16:22 cb868ecc48aaf44adb6439be7427dc45cea53edd FIX: Newer numpy causes scipy to issue a Deprecation
+  07-25 16:24 8436201deeaa330371a85482baf4e52e911417be ENH allows make_multilabel_classification to return 
+  07-25 16:33 0bce8a1698baaa4ffe0fc85d7b1d85763f24739e TST grid_search_cv works with multioutput data      
+  07-25 16:36 7f95b85da31a068333a3e34fa4db78aed5474b45 TST cross_val_score with multoutput data            
+  07-25 16:40 bd6c7411750616d3d77471b489b1c2117da044d2 FIX missing deprecation release information.        
+  07-25 17:08 3f0751f7fa7f928dfa1cd62e656f36d4587c961d DOC expand feature selection docs with an example   
+  07-25 17:08 38b87559e414b0378725fcd81a9126705023093f DOC recommend understanding NumPy in the tutorial   
+  07-25 17:10 89012aaf5fc6257540e662d52820799638c75961 DOC minor copyedit to FS docs                       
+  07-25 17:19 19033bd9e5f32e81367f0a46827ee522ffe676a3 ENH: Add the hungarian algorithm                    
+  07-25 17:19 941e60c7735da0225a645d8bbdbdffa067967ce6 This should make the hungarian algorithm accept rect
+  07-25 17:19 47c643c84873169874ff00c1c98561a1047acf3c ENH: More speedups on Hungarian                     
+  07-25 17:19 7026c7f8e6c2309fe8783c9602f59bd0f62993fb ENH: Still more speed ups in Hungarian              
+  07-25 17:19 5fdfede7aaeda41cb67d83c46ecfbcfc6b8b6b57 ENH: More speedups in hungarian                     
+  07-25 17:19 1e06e497c7fa359e0b0e774b591e802f1454e03b ENH: More speedups in hungarian                     
+  07-25 17:19 dab7e50b97337fe62bf0245a6709bd7a7f320f42 ENH: Speed up in hungarian                          
+  07-25 17:19 c5417e7130222331478b7e6723ae3a686dd705b1 MISC: cosmit in hungarian                           
+  07-25 17:19 16e48ab42a0ba3991e352e7f290ee151a58df598 TEST: Increase testing of hungarian                 
+  07-25 17:19 e0b64025b227855e3513a0a2efc812a252e162d7 implement spectral biclustering and spectral co-clus
+  07-25 17:19 4fc652bbc7a22f0689c0c8cd11200ae001f1428e Updating namespace usage from scikits.learn to sklea
+  07-25 17:19 e14fff07fe67965596dc0e4fe98279ba942a66e1 API: scikits.learn -> sklearn                       
+  07-25 17:19 fd74a4658b9572f28ca78ed4215d589b5e1dc0a9 Some minor changes to docs, and small simplification
+  07-25 17:19 e59ae98f1c9b39fe1d5da54edc23a6c3f898035d hungarian() now returns a 2-D array of indices inste
+  07-25 17:19 bd53545156abd8d9a1f5dce2c7b200b6e6ad4359 Created an alternative hungarian solver for rectangu
+  07-25 17:19 4157f20f2910bd0ce424ec227f274fe2935bfdda Added support for hungarian assignment problems wher
+  07-25 17:19 00249b1fb94bd083cd859206601d2c2612671205 An additional check needed in case where there are f
+  07-25 17:19 2fc53d32d529bfb2434da484df334f36a3ee82bf removed pickle test                                 
+  07-25 17:19 55d54fc62df2cd69cffecb7add28337b556df1af use random state in test                            
+  07-25 17:19 125ee1aa6639c85b9acabf536724d172f15bb717 made internal functions private                     
+  07-25 17:19 39e65cc21293e3283725d54344c8279926dff17d cast data in fit()                                  
+  07-25 17:19 cb66caace43046ace8aeb7d66460d91f60423bce added option to return piecewise vectors            
+  07-25 17:19 ca902adcaa767ed2989710cec2db93597d8a70b9 wrote methods for generating bicluster data         
+  07-25 17:19 789d8d154d66dc49d73b570a91bcd96382736fcf wrote tests                                         
+  07-25 17:19 ce5496e4b274221774e79d2f9f7397caab3cbb81 user may select svd method                          
+  07-25 17:19 7f025cfbdee82b9794c093fd92d1158a6463cc49 tests reuse data generators                         
+  07-25 17:19 ddf82eef142ce72dd4f8f6c5f076e93a5ec8dc45 use random state in data generator                  
+  07-25 17:19 f3a4c242e70f1501f29c1a3d25d15563b4d9e07c better array validation                             
+  07-25 17:19 216b71b8c2f96f4ca9a0e72a48bc069b4c52c2d1 updated svd()                                       
+  07-25 17:19 316c1b6929189ed5db68169630232683b7ff04f1 fixed exceptions and their messages                 
+  07-25 17:19 9f5bad33d2d50ea48985b96c01b1cfb193f918a6 duck typing, minor corrections: spacing and typos   
+  07-25 17:19 53ac215768db427a2260c65904daf2b07b6106bc use random state in preprocess tests                
+  07-25 17:19 ab93c0a5155b3c95d915f451b344c4a2f41780ec shorten first lines of test docstrings              
+  07-25 17:19 34caec676bf34e541171d950ab5b8d5736ee15f9 checkerboard panels may have arbitary values.       
+  07-25 17:19 d51697ae344395af8cc037a76360e8b4b593d332 made base class an abstract class                   
+  07-25 17:19 76143b2f45928fe7c24643d2b17df465c2975746 check n_clusters parameter more thoroughly          
+  07-25 17:19 268b7ee29263b85685fe28bba1a8e43556d48661 now supports sparse data                            
+  07-25 17:19 4ae9c2c19a48c0ac0f72ae092913262ba8a20723 test bad arguments                                  
+  07-25 17:19 5ebd11b2772ebad2446c4e6e711f97cc23a02adb removed unused code                                 
+  07-25 17:19 0eb5c0658e9c1ca568bc901a99ab0739de9dade6 split spectral biclustering into two classes        
+  07-25 17:19 2c960832f109c0d6c352dbaed9a05e385ac912e3 Added to docstring                                  
+  07-25 17:19 820473139c5ac4104f28848b73654e429c4d96fd use np.random.RandomState directly                  
+  07-25 17:19 64ce386991ffccbecb26e661357fde3c3d6e933d use safe_sparse_dot()                               
+  07-25 17:19 a421e5e28c1a906ee2857ae844dd8675dbdc597d named arguments                                     
+  07-25 17:19 98566878477f010cf21850045e125b0d0a74defd cleaner use of check_arrays()                       
+  07-25 17:19 89fbea589b1e74c88791e3ad299126a40e0d49b0 made some methods into private methods              
+  07-25 17:19 0248fc79a3864761693a65a479d8cd2eec7fe18a shorter array slicing                               
+  07-25 17:19 b218edc793d0e396089ebc00dc10eb8f5f259d8c started biclustering documentation and examples     
+  07-25 17:19 d53f470d55f12d9a88946963df9a278da3f0456d removed empty mixin                                 
+  07-25 17:19 c1df6bced6bbbad3eb8460a459ccae9f759bd39e fixed exception type                                
+  07-25 17:19 bfaf21d3d8efad94ca94db5f0b14ba661bd3a857 raise exception instead of converting sparse arrays 
+  07-25 17:19 836f3f0817e5fabd26aecf656ef68fc0b4972d44 fixed some errors reported by pyflakes              
+  07-25 17:19 d6d635aa00f9cf7b97a45c4a09cae2415807e666 skip permutation test for now                       
+  07-25 17:19 2e78d1003cb77176c19ba450e098cb8bca9dbc65 use assert_all_finite                               
+  07-25 17:19 36daa8bbc81206bb94e1ed799f5e05bd1b75bfdb fixed bug in make_checkerboard(), so tests pass agai
+  07-25 17:19 642be4899a2624f83e073fd30e85d14889bbcbb3 added new tests for sample data generators          
+  07-25 17:19 6b92b4c286229e554fe73068c9af4e5c130935a4 do not use mutable default arguments                
+  07-25 17:19 9510c20ad29be8f57afaa0aa41ff0f228f9a03f5 do not do any checks during __init__()              
+  07-25 17:19 ae3d61a5ba61d7c2feee8b6afa5df33887948f87 use sklearn.utils.extmath.norm                      
+  07-25 17:19 5694d34022693e4df469c568bb60a9ef47656bec renamed 'preprocess' to 'normalize'                 
+  07-25 17:19 470b4937d0d80105aba307258721eb30049a8d40 use dia_matrix                                      
+  07-25 17:19 3ca7b70bd001a11dbee346fa3b445432ba7c799c added option to use mini-batch k-means              
+  07-25 17:19 395b23177450d4a0d8375cf7fe9e97763f6b1872 moved and renamed _make_nonnegative() and _safe_min(
+  07-25 17:19 fe5f3cd03605e558f34eb89dcae1a3894ac0b19f rearranged imports from general to specific         
+  07-25 17:19 0533dccd736bfdb749218737df1c6105e494083d corrected k_means in docstring                      
+  07-25 17:19 18c305d5f77e5fde6af3c203cf708237ec09bc99 expanded biclustering documentation                 
+  07-25 17:19 ba6823393215d121d4dfd3ca9bcf2d7aafc10f12 tests use ParameterGrid to avoid deep nesting       
+  07-25 17:19 9d32afa29690a591973ad10d7e12fcecef75ac58 added n_svd_vecs parameter                          
+  07-25 17:19 08e5c35ce54b6deeb7548534a868d906c722c760 removed svd_kwargs argument                         
+  07-25 17:19 9c20a9e2abb5a7ba3b2f4e80fbd2b2155adaa200 made 'bicluster' a submodule of 'cluster'           
+  07-25 17:19 d34cb3180558601e8dcffa353ff134b4f5026a2c make test more sparse                               
+  07-25 17:19 ec2254abcb0068d1c88bfde940b5c1f760d3f9ef also use norm in _project_and_cluster()             
+  07-25 17:19 135ee9b1f5b4780b5966944f755db1cf7d07a8bb added more information to error messages            
+  07-25 17:19 05dcd10173cec5cd13c059815786e5595ac18125 base class __init__ is no longer abstract           
+  07-25 17:19 45dafacc78c7d1afdf23aa46712b9c967a138601 removed some parameters to speed up test            
+  07-25 17:19 5ad0dfb69b22aecc0a3ea2c52fd16a2c17293805 wrote bicluster scoring using jaccard index and hung
+  07-25 17:19 a591ff9310456b5141770365ee3d2a2cfaa547b5 fixed a few things in examples, documentation, and d
+  07-25 17:19 1978d2fac656010893bfb7130c78fff763aee174 wrote newsgroup biclustering example                
+  07-25 17:19 871d92b6ee92acdb7428f1d14e74e112471e2c17 re-added bicluster mixin, this time with some functi
+  07-25 17:19 8b2b8e55798f3202d36652f9d64df0bea606f403 renamed examples; added to example docstrings       
+  07-25 17:19 83a2850943ec1a188a8aabf2e42a6cc932848e9b keep biclustering algorithms in submodule           
+  07-25 17:19 3be95af2488a79c4dd4414f058a1673158495dcc updated documentation                               
+  07-25 17:19 202e6ee8fb4a151d05cbb28161757093174cb387 replaced kmeans_kwargs with some useful k-means para
+  07-25 17:19 108d1bce65fc4e5541118fe48fb2d185c594ea48 index in one go. added sparse test.                 
+  07-25 17:19 9308d4a7dec53d2a2e5518f14ae3b1fa76a8ef0c made bicluster utilities for dealing with indicator 
+  07-25 17:19 b0a9f92c5335ecb4d656f100acf98dbaf49f6d83 renamed example to get output to work               
+  07-25 17:19 e74801817292dd395d93833be09d3777e53cfa64 added consensus score to bicluster examples         
+  07-25 17:19 96e0264ede33d8076738ad1ffc7bab3441bc7ffb moved shuffle functionality to utility function     
+  07-25 17:19 f3cf6307ddc6f0a244e041e074d9abd8ec7eada9 added documentation for bicluster evaluation        
+  07-25 17:19 4657ea245894da49c59745c19ce9882f7cd48d4f test_make_checkerboard was wrong after api change   
+  07-25 17:19 ecc96d9856e6d11e66eebc699b1960d01ec5357e added default arguments to base class's__init__ to m
+  07-25 17:19 6a35a9384c4f2124c6fda9bab8b64e9a5b7cfe54 a fix for nan values in singular vectors.           
+  07-25 17:19 2137016d4b254d605b8438a77c5b55837213ae66 check value of n_components and n_best              
+  07-25 17:19 8984ce4be308b5f1967ebbfffedd25424cbef650 added n_discard parameter to _svd()                 
+  07-25 17:19 b95b9c4b8c783dd05b073587cdd495150d236d27 updated newsgroups example                          
+  07-25 17:19 269eeb06bfb587f37490e38f906e1a9b39d9cd27 reduced noise in spectral coclustering example      
+  07-25 17:19 cbdd485df248ddaa6fc6d7416dfb22e3652d8d6c moved bicluster examples to their own category      
+  07-25 17:19 510d86079e3509176fe819389dd9b98da9c62459 merged newsgroup example with Vlad's                
+  07-25 17:19 4fda1a2d1ad6af77ee0b87a6ee0c9939ad0686a8 documentation and docstring fixes                   
+  07-25 17:19 2442b84dbe1e6746aa9ce1252ac2a90a2e6b55e3 added myself to authors; added biclustering to whats
+  07-25 17:19 89be3d5699448db144c869c382731219096f156c updated setup.py                                    
+  07-25 17:19 f9efd1bfab723f179050391fab6c77ade99c477d fixed some docstrings: backticks and missing paramet
+  07-25 17:19 0dadefe235d8c616b8baf6cd1f58d976b1177364 changes to newsgroups example: - only print the best
+  07-25 17:19 2fa858687fe049fc2888fdbc1ce8dc49a11be445 misc. fixes                                         
+  07-25 17:19 479d327475bb06747dbfec8a1a98b9ca2cd3c978 put biclustering section after clustering section in
+  07-25 17:19 18934774b331dfc6ad6b12cab005a97621f042e8 redundant phrase in docstring                       
+  07-25 17:19 3c23903da450e7f52489d01b1030536f41a64f95 wrote tests to ensure svd works on perfect checkerbo
+  07-25 17:19 0442d00ee3d4d9d43d53122e4737800fa434c985 removed plot_ from newsgroups example file          
+  07-25 17:19 56d97286aa724d952735dc5f0949a4119c13d776 Add warning in private _Hungarian docstring just in 
+  07-25 17:19 41438e0b1040f03e581ae4447c5067cc70279f6b Consistency for floats in consensus score           
+  07-25 17:19 0749e5722159092ac10b08cac13ec5842c461f27 Remove print in Hungarian tests                     
+  07-25 17:19 bbccabcc05342296ea521e358106ffebc92ff646 Clarify and clean up example                        
+  07-25 17:19 6789f59fe053ecd8fb68a509cef84bdef8939ffb Clean up and rename Hungarian algorithm             
+  07-25 17:19 f9670d860a786834564656aeab0ca6c0f22b2849 consistency changes: - renamed maxiter to max_iter -
+  07-25 17:19 af8abde7214cd104a3942a1c5a891e63b77120b6 examples use matplotlib.pyplot instead of pylab     
+  07-25 17:19 c0a0e31fa20a8e2b6c6a17c8cacfdb2c5ccdd0c4 ENH make spectral clustering test more stable to ran
+  07-25 17:19 76ae2fa1f908d22356069d1689e60b08b9103f1e import biclustering methods in sklearn.cluster and s
+  07-25 22:36 95d9c638b4264ed3702b7299b51aaf10027b95b3 FIX: imputation example                             
+  07-26 07:27 04c132b2b5fa407226fcc85c7aec43f440155975 remove negative indices from neighbors cython code  
+  07-26 07:30 88fd2304397fca5ddc2676242cd4ee828c03103a MAINT charset is deprecated in favor of encoding    
+  07-26 07:50 4ce4863fc7e634daa19bd97a131a9f007af498ae API : deprecate a lot of extra parameters in OMP obj
+  07-26 07:50 e4172212aa120f0dfe4800446969d977df2e678e use pre_fit in OMP                                  
+  07-26 07:50 bad053852a079b801c1d7a84cbcb8eddbe8d82d8 DOC : more docstring fixes                          
+  07-26 07:50 cc4b4a1767b91ee10e892b963d0bae4ce5f15f06 DOC : docstring fixes                               
+  07-26 07:50 372ca2249233f6d162ca3ddfed5bb9014d67a1de ENH OrthogonalMatchingPursuitCV estimator           
+  07-26 07:50 31c6ff57e2cd8ce192826d7ec8c269c4a5dd81e1 TEST for omp path feature                           
+  07-26 07:50 6f030d90ec8f43c01b12ca86c186ecff30070ee9 ENH add return_path in orthogonal matching pursuit  
+  07-26 07:50 c4df8ed0df622c1f16f57469216da095f7e668c0 FIX respect conventions in OMP init                 
+  07-26 07:50 a6cb73612f7eebb63c8e5a1c5f496198a86a3c06 ENH : update example of OMP                         
+  07-26 07:50 1e408aaaada24482a6b0acfa8c7e702e4ea21a0b API : deprecations in orthogonal_mp                 
+  07-26 07:51 4d3a7ffdb1d540d97c7b5aab9979848a2e6ae54e update what's new + classes.rst                     
+  07-26 08:01 8c9dbc99dc83b16b87f30b497b2309f5de372704 TST added tests for encoding/charset deprecation    
+  07-26 08:14 0498af7d3160dde6763ed67b17adcbd5aed5be76 DOC better deprecation warning messages.            
+  07-26 08:17 a29392eaa8a0d50274637c76be30ea612d7b8110 TST catch deprecation warning in feature_extraction.
+  07-26 08:24 8367727d6a1a2b9f4e602e7d298f817e603f8654 COSMIT                                              
+  07-26 08:30 a4fa80fbe1551b62623ca668c927b412b8a7b60e [DOC] fixed a typo in an warning message.           
+  07-26 08:30 d634db822a1ed3936f0a3f5a2d467763be46f685 [DOC] Corrected errors in clustering documentation  
+  07-26 08:30 ef1d3bdc2dd58e37e0de9e9573be6c900a025d14 Added GraphLassoCV changes to whatsnew.rst          
+  07-26 08:40 9ad4e8f52f2c8bc47ed0c3020e826c13e2356149 One more typo fixed                                 
+  07-26 09:00 2109b1be6d8d887c9c446dab3f09572404047ca1 ENH consistency mse=> mean_squared_error ari => adju
+  07-26 09:00 bc7571ca9f912cd8758735d9d942cae71b7c430b FIX docstring                                       
+  07-26 09:21 0da99d4aee16b4c29824bcbc21ce38b800a4e808 FIX hopefully fixing travis.                        
+  07-26 09:38 a4e53a6a3c59d2e1a5db906f52f8fcb2d6cc5517 FIX hopefully fixing travis.                        
+  07-26 10:08 86d7afbd50323a5776db32ea9fd33bcff3f76856 FIX OrthogonalMatchingPursuit normalized twice      
+  07-26 10:24 a8f5b04e1c61a666d981e868d648d9bb4a584e82 DOC correct/copyedit linear model docstrings        
+  07-26 10:39 a48207c4a8747308029b590b34b1c977ad099dcf One more Python 3 fix in feature_extraction.rst     
+  07-26 10:41 c9df3ad83cc3d8dbd09af2f694c1d50c52a51d2c Update what's new                                   
+  07-26 11:13 e63bc7ada8cc87334d3c16cd39a73e5f937b7be1 BUG: numpy 1.6 compat                               
+  07-26 11:13 c1c9e6a80f12f6768e90f255a42be40618463047 BUG: fix some numpy 1.3 compat issue                
+  07-26 11:23 3abd51bcfb9ae6107c0421736fc7dadeb6a6acd6 :                                                   
+  07-26 12:11 daa051edab7760fa7e114a2f457dc0c9836d3a1b Py3 fix                                             
+  07-26 13:06 b54ecb6e8cdb725794868df6ef47296d3fe61d51 TST small improvement of test for sample weight in s
+  07-26 13:06 c2575435b6681d0ceb23184eabe918750493ed29 DOC improve documentation of sample_weight, add to d
+  07-26 13:06 dd097e748f81e5a3bdca72448dc2895d728dfe93 DOC improve svm sample weight example               
+  07-26 13:20 006c4346c9d20e94eed57a2b86458e376544e1c5 BUG: fix kde tests                                  
+  07-26 13:32 f7555a17e385497d002206e4c4ffdf428c8760e9 DOC add missing links to the scorer and classication
+  07-26 13:36 9f8eb14e59bcc8db8b940328804af1f917f4ff03 TST better testing of the PLS module                
+  07-26 13:36 9d85c99fddc2f6d86d7dbe58b1e63388260246d6 FIX PLSSVD now returns the correct number of compone
+  07-26 13:41 f08ee94b65e5769465861cec2b72f432e835c8eb COSMIT small documentation tweaks                   
+  07-26 13:48 dc7091b5b8dc7b00def4c8c167323f92d000118e Add pycharm files in .gitignore                     
+  07-26 13:50 01e99d0d312be227a147e2505bae4bf1ce0b4ad0 cosmit typo                                         
+  07-26 13:57 85f4905e70cd4909fe389f9117c9bd212b142d61 ENH add multioutput support for KNeighborsClassifier
+  07-26 13:57 ee514a93123d13c1377dd58884e5ed54a2fa8984 ENH add multioutput support to RadiusNeighborsRegres
+  07-26 13:57 d8e00eb8c800109ad8ff1fd1572650c826d5ce7f ENH add multioutput support to KNeighborsRegressor  
+  07-26 13:57 2be42f0aa1862ec8ee4566b94cddfae02d2e96b4 DOC more information about which classifier support 
+  07-26 13:57 9fbc07212f73910ce4ae9b394cc5e6cf21dad76c TST cross_val_score with multioutput data           
+  07-26 13:57 60267d2c5653b23f2eac31ecf0081350fef20110 DOC gridsearch support mulioutput data              
+  07-26 13:57 7e3f7ba37664049bd3548546031e8af538a53167 ENH TST random search with multioutput data         
+  07-26 13:57 351784a843a58874717e68dfabde4572e20e8880 ENH TST grid search with multioutput                
+  07-26 13:57 c6fa3a0318ce54de1e090391e63069748f3e6a2a ENH allows make_multilabel_classification to return 
+  07-26 13:57 aeaffe5f0a79a0feeb7192f2fb12d3189162060c DOC + example with multioutput regression face compl
+  07-26 13:57 9a1c01014a4d8153c205e6c94fd2c4d1672d44a2 ENH add multioutput support to RadiusNeighborsClassi
+  07-26 13:57 629483d736fd1dbdd2939a53d958d2476386ecf7 DOC unveil that some estimators support multilabel c
+  07-26 14:01 f4eded634d994927b295c2b7624ef766d63b40c9 DOC overall improvements                            
+  07-26 14:01 387951da0f2564e6e8086b53b41d2ede593c5dcf DOC credit + fix typo + wording + use mathplotlib.py
+  07-26 14:01 def7af69445a375ca82f20043041669e87c8f540 pep8                                                
+  07-26 14:01 1d6ce2c86eb6cbe9e1c7b97eff62f5e0e4f6c349 FIX small title issue                               
+  07-26 14:01 e25abf73fe05c78f2acffc1d1a4108b62db3251b ENH take @glouppe comments into account             
+  07-26 14:07 2f71e90dd4e5d23fe2e7167a60b14cb96066be26 DOC update what's knn and radius-nn support multiout
+  07-26 14:18 f4fe3fdc7b2a881c8bc5774b3249af97f89d771c Show 95% confidence interval, not 40% confidence ^^ 
+  07-26 14:26 7b6a808ff77ab2f86e6e182595595c234e10b03d FIX whoops sorry!                                   
+  07-26 15:07 4a60dcf191fd767093d93d0c53c619580823dc79 fix pycharm file ending                             
+  07-26 15:08 bc36ad03996ae0d2343a647faeae67d42a802e56 Fix imports                                         
+  07-26 15:08 15984d9a55c7ec03dda444ac3814f23e36e8cf0d Del unused imports in preprocessing + pep8          
+  07-26 15:08 b8201b452f7b689b20739f384b10b79e792fc043 Imp splitting of test_preprocessing.py              
+  07-26 15:08 ec6057a384fd95a510220c7a62b8a9ac73ec2964 Imp splitting of preprocessing.py                   
+  07-26 15:08 f7139968823d8baeab36657ae2c4f9181ce99fe9 pyflakes and pep8                                   
+  07-26 15:08 9cb320dd6d4aaf5768949589eb57d1d6922a5b7f Imp move OneHotEncoder to preprocessing/data.py     
+  07-26 15:11 107a0c8b374c1370c1af37d02ae50ecb1d6f2226 ENH: update joblib to 0.7.1                         
+  07-26 15:11 0db387f0810f2b117e75ce64fe4d8b08401c0653 MAINT: update copy_joblib script                    
+  07-26 15:11 7ba0d2790c1a77632d668349c027f7fe631557ea MAINT: misc change to copy_joblib                   
+  07-26 15:16 1c133e8eb5d07a7f56f1592ec9c8dd8fc184e9da ENH add "make_y_1d" to utils, use it in estimators w
+  07-26 15:16 d8f90d137d943803fe082cb2a46f245ec9158c40 use column_or_1d, move it to utils                  
+  07-26 15:16 1cc11479aebe45e313e1a2b0174485f98a302db4 fix make ``make_y_1d`` save for lists.              
+  07-26 15:37 32c1fc90f1a8f4980c027fcaf6e98271dc91f8a4 Fix self.statistics_ souldn't be set if axis==1     
+  07-26 15:55 2c02ab0e9a57a0d6fe5ddd083f8eff7d17c5bbc8 FIX inline rand_r to fix build on Windows           
+  07-26 16:02 30f06b16f90fc55e31abc46687c1f2a6147b2a66 DOC add an extremely simple classifier code example 
+  07-26 16:20 b661cb7cb7324dc0d30580659f1d47401c825d5a DOC ignoring gen_rst's parsing errors               
+  07-26 17:03 8d5e142326aa748223613bd5e1c54b178d9b8624 Fix use of self                                     
+  07-26 17:40 377c61e8994c979ce2356d66a2100e38061607da ENH add log_likelihood_score as -log_loss           
+  07-26 17:40 d0474aeb47c5c3484d33bfba6a173d318a2b35b4 ENH Scorer object for log loss                      
+  07-26 17:40 808799c1469c6becfefe61495d6212e145a6d2a6 ENH rewrite multiclass_log_loss, rename log_loss, do
+  07-26 17:40 620ce4ac9207299fbae69ac64939cc361ca7b481 ENH added multiclass_log_loss metric                
+  07-26 18:24 7164e33a8dff6de200697e69cb622137d65b23ae BUG: add new preprocessing module to setup.py       
+  07-26 19:50 8fe71213f36c41ef713e88bcf6c4dd35b40ee962 ENH: make bdist_rpm work                            
+  07-26 21:32 32eb8b57f8af07daffaa5c70cabb77380f03e747 ENH rename eval / pseudolikelihood to score_samples 
+  07-26 23:04 857f9185a020a9120b017257c66acec4a9219708 PY3 new overfit prevention stuff in 20newsgroups loa
+  07-27 10:38 f0721083d0c72b23df61078854d549bc5ea7b3d4 FIX: remove blank lines                             
+  07-27 11:30 fd8bef992bc963900847d43f8a68a7ff1ce16185 TST add regression test for label_binarizer         
+  07-27 11:30 090ba25f5a1d42643e26d203640e9e8d09de8666 FIX make neighbors y prediction shape consistent    
+  07-27 11:30 57963598ac2e470177afe5a08bb281c272d86650 fixing ridge and label binarizer... I'm pretty sure 
+  07-27 11:41 2c5ea34e208032a55851731819cd940bed7dd256 More explicit tests in test_label_binarizer_column_y
+  07-27 11:45 0bad1ab83a153b335ea2657432b6283244739e73 fix: check for impurity ties                        
+  07-27 11:45 572600b75b980aeb52234ac93dc184199761e567 added 32bit 64bit equality test case                
+  07-27 11:45 961ac0a08ea53a9ca5149ca5aa7b13a36448c98c adapt OOB regression test to change in tree module  
+  07-27 11:46 71e59b7bbc91c53307f55e597a969a7de6fc36d2 Use epsilon=1e-7                                    
+  07-27 13:01 1fad3e86551c1280fa2684521ca30152b1199689 TST silence warning                                 
+  07-27 13:01 5a1c5651d2f13b66eea9217528538480ac80448d ENH set warning to stacklevel 2                     
+  07-27 13:01 b9593f825d019376034f33d700249c8d8f5c331c flake8                                              
+  07-27 13:01 76bc601e49dac13dfd4262ce1e76a78e2a4d3045 FIX TST with warnings thx to @jnothman              
+  07-27 13:01 d62b21c4244154d489d07b66cb67dd517376aae8 TST test warning + ENH Add warning average=samples  
+  07-27 13:01 cdfaa825f574399b5af72238c4f26834e4a6cffc Backport assert_warns and assert_no_warnings from np
+  07-27 13:01 94ba088eed3156ae1cc1cf4c7c00ee13f943a564 ENH raise warning with ill define precision, recall 
+  07-27 13:01 16a409a7eab58b273aed3d00facdbf8d7f955d82 FIX set same default behavior for precision, recall 
+  07-27 13:01 d6d876efc4ca6b21c9d7aedd005ee7f2073da864 FIX formula inversion for sample-based precision/rec
+  07-27 13:01 25b5b9688e73ad8ddb6e98d73d768943d50dc72f FIX bug in f_score with beta !=1                    
+  07-27 13:01 43bff76bbe92f8493ecf0db82e5ed2774115672b FIX warning tests in preprocessing                  
+  07-27 13:01 1fb634c6279edfe2d1bb605473ebdd0bdbfe057f FIX warning test                                    
+  07-27 13:01 2660a3b777235afde07d550b0bb982d2707a1294 DOC TST correct comment                             
+  07-27 13:01 fc226657ff46a681a6c79f13e5a20c10cb1e2c44 ENH use with np.errstate                            
+  07-27 13:12 3a0af032257410546d3104df457901fd90c1d9f3 FIX: partial dependence test                        
+  07-27 13:19 47c9a0754866c46f0eea252fc5f2c37f5cf0397e addressing @ogrisel's comments: catch warnings in te
+  07-27 13:19 8b54e2337056316fb0e2e1e81b0a5ec006d95f21 DOC adjust docstring as suggested by @gvaroquaux    
+  07-27 13:19 0c82974f7c202581da5e0d1c81cbf55fcd8be59e FIX/ENH make StandardScaler convert int input to flo
+  07-27 13:44 5a1fde1194958d0fd030b43da9c7fba8d3b73533 COSMIT fixing some unused imports, adding stuff to _
+  07-27 13:54 12d1b66e7b80ccbdf89c49f63569298bd0d4090c TEST: skip test_oob_multilcass_iris for now         
+  07-27 13:55 b9cc3a72342dcac515bce8f49e02c23db3daf1be Catch expected warning in sklearn/tests/test_naive_b
+  07-27 14:12 7aac367666bf5c7d2421dd06cafc11e0109ab175 Use scipy.nnls.optimize for dense data              
+  07-27 14:12 ae74c9df866e8453f2db9f0def5491d189c8e566 Use same parameters when solving the transform      
+  07-27 14:12 206d22793de427f7a8ecef8467e99f79a325efa3 Use projected gradient solver in transform to suppor
+
+DIFF DU COMMIT SUSPECT
+  +from ..utils.multiclass import _check_partial_fit_classes_consistency
+  -
+  -        if self.classes_ is None and classes is None:
+  -            raise ValueError("classes must be passed on the first call "
+  -                             "to partial_fit.")
+  -        elif classes is not None and self.classes_ is not None:
+
+JSON POUR L'AGENT DÉCISION
+{
+  "alert_id": "ALR-012",
+  "suspect_commit": "84397fb09bc9fa6a287669b4d0e98f2ac144ffde",
+  "author": "Olivier Grisel",
+  "suspicion_score": 0.347,
+  "agreement": 0.67,
+  "reason": "same files as a past incident culprit",
+  "top3": [
+    "84397fb09bc9fa6a287669b4d0e98f2ac144ffde",
+    "b00f12087b9b935ba97aa0f0f27579f68eea261b",
+    "e488649af4e02edddb0cb4cac945fddea2239e9e"
+  ],
+  "routing_hint": "escalade avec ticket",
+  "ground_truth_ok": false
+}

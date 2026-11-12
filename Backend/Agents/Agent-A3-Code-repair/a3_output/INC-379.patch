@@ -1,0 +1,11 @@
+--- a/.github/workflows/main_recommendationsystems.yml
++++ b/.github/workflows/main_recommendationsystems.yml
+@@ -16,7 +16,7 @@
+       run:
+         working-directory: /home/runner/work/MLOps-Recommendation/MLOps-Recommendation
+     steps:
+-    - uses: actions/checkout@v2
++    - uses: actions/checkout@v4
+     - name: Run python code
+       env:
+         repo_token: ${{ secrets.GITHUB_TOKEN }}

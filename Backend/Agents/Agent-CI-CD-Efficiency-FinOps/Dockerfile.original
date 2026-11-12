@@ -1,0 +1,20 @@
+# Exemple de Dockerfile applicatif classique non-optimisé
+FROM python:3.11
+
+WORKDIR /app
+
+# MAUVAISE PRATIQUE 1 : Copie de tout le code source AVANT l'installation des dépendances
+# Conséquence : toute modification de code (ex: modif d'une virgule) invalide le cache des couches suivantes
+COPY . /app
+
+# MAUVAISE PRATIQUE 2 : apt-get sans --no-install-recommends et sans nettoyage des listes apt
+# Conséquence : téléchargement de paquets recommandés inutiles + ~40 Mo de listes résiduelles dans l'image
+RUN apt-get update && apt-get install -y curl git libpq-dev
+
+# MAUVAISE PRATIQUE 3 : pip install sans --no-cache-dir
+# Conséquence : stockage inutile des roues .whl et tarballs dans ~/.cache/pip (~50-150 Mo gaspillés)
+RUN pip install -r requirements.txt
+
+EXPOSE 8000
+
+CMD ["python", "app.py"]

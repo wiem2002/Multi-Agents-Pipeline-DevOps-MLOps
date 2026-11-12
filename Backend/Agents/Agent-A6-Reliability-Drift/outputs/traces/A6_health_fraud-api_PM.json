@@ -1,0 +1,542 @@
+{
+ "agent": "A6 · Reliability & Drift Sentinel",
+ "task": "Je suis la PM du produit : est-ce que fraud-api va bien ? Réponds sans jargon.",
+ "brain": "expert A6 (procédure d'astreinte fiabilité)",
+ "meta": {
+  "status": "ASSESSMENT_READY",
+  "accepted": true,
+  "agent_id": "A6",
+  "ideas": {
+   "list_services": "S01",
+   "get_service_profile": "S03",
+   "forecast_latency": "S01",
+   "get_error_budget": "S01",
+   "check_drift": "S02",
+   "check_data_freshness": "B02",
+   "get_recent_incidents": "B01",
+   "estimate_recurrence": "B01",
+   "simulate_cascade": "S03",
+   "assess_recovery_readiness": "B03",
+   "get_assessment_history": "mémoire",
+   "search_knowledge": "RAG",
+   "submit_assessment": "S01"
+  }
+ },
+ "events": [
+  {
+   "t": 0.003,
+   "kind": "thought",
+   "step": 1,
+   "text": "Pour ce bilan, je lis le profil de fraud-api : criticité, modèle servi, dépendances.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.004,
+   "kind": "tool_call",
+   "step": 1,
+   "name": "get_service_profile",
+   "args": {
+    "service": "fraud-api"
+   },
+   "id": "call_6d4f9ee4a18f"
+  },
+  {
+   "t": 0.004,
+   "kind": "observation",
+   "step": 1,
+   "name": "get_service_profile",
+   "ok": true,
+   "latency_ms": 0.0,
+   "summary": "fraud-api (high, online) · modèle fraud-lgbm · amont ['feature-store', 'model-registry'] · aval ['web-checkout']",
+   "result": {
+    "service": "fraud-api",
+    "criticality": "high",
+    "tier": "online",
+    "owner": "team-risk",
+    "model": "fraud-lgbm",
+    "latency_slo_p95_ms": 300,
+    "availability_slo": 0.999,
+    "depends_on": [
+     "feature-store",
+     "model-registry"
+    ],
+    "used_by": [
+     "web-checkout"
+    ],
+    "headline": "fraud-api (high, online) · modèle fraud-lgbm · amont ['feature-store', 'model-registry'] · aval ['web-checkout']"
+   }
+  },
+  {
+   "t": 0.004,
+   "kind": "thought",
+   "step": 2,
+   "text": "Je lance en parallèle les mesures : prévision de latence, budget d'erreur, drift et fraîcheur des données du modèle, incidents récents et évaluations passées.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.004,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "forecast_latency",
+   "args": {
+    "service": "fraud-api"
+   },
+   "id": "call_9d74ec4b040b"
+  },
+  {
+   "t": 0.009,
+   "kind": "observation",
+   "step": 2,
+   "name": "forecast_latency",
+   "ok": true,
+   "latency_ms": 3.6,
+   "summary": "fraud-api p95 175.1 ms → 165.2 ms à +15 min (SLO 300) · OLS → OK",
+   "result": {
+    "signal_id": "A6-S01:fraud-api",
+    "kind": "latency",
+    "service": "fraud-api",
+    "status": "OK",
+    "current_p95_ms": 175.1,
+    "forecast_p95_ms": 165.2,
+    "forecast_upper95_ms": 177.9,
+    "slo_p95_ms": 300,
+    "horizon_min": 15,
+    "decision_model": "OLS",
+    "backtest_mae_ms": 5.6,
+    "headline": "fraud-api p95 175.1 ms → 165.2 ms à +15 min (SLO 300) · OLS → OK"
+   }
+  },
+  {
+   "t": 0.009,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_error_budget",
+   "args": {
+    "service": "fraud-api"
+   },
+   "id": "call_6623d0999bcc"
+  },
+  {
+   "t": 0.01,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_error_budget",
+   "ok": true,
+   "latency_ms": 0.0,
+   "summary": "fraud-api burn 1 h 0.5 · budget restant 65.4 % → OK",
+   "result": {
+    "signal_id": "A6-S03:fraud-api",
+    "kind": "error_budget",
+    "service": "fraud-api",
+    "status": "OK",
+    "slo": 0.999,
+    "burn_rate_5m": 0.33,
+    "burn_rate_1h": 0.5,
+    "budget_consumed_pct": 34.6,
+    "budget_remaining_pct": 65.4,
+    "hours_to_exhaustion_if_constant": 941.5,
+    "headline": "fraud-api burn 1 h 0.5 · budget restant 65.4 % → OK"
+   }
+  },
+  {
+   "t": 0.011,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "check_drift",
+   "args": {
+    "service": "fraud-api"
+   },
+   "id": "call_bf20b6618345"
+  },
+  {
+   "t": 3.098,
+   "kind": "observation",
+   "step": 2,
+   "name": "check_drift",
+   "ok": true,
+   "latency_ms": 3085.8,
+   "summary": "fraud-lgbm : DRIFT_SUSPECTED (PSI : STABLE, AUC RF 0.778)",
+   "result": {
+    "signal_id": "A6-S02:fraud-api",
+    "kind": "drift",
+    "service": "fraud-api",
+    "status": "DRIFT_SUSPECTED",
+    "model": "fraud-lgbm",
+    "drifted_features": [],
+    "features": [
+     {
+      "feature": "basket_amount",
+      "psi": 0.013,
+      "w1_norm": 0.066,
+      "status": "STABLE"
+     },
+     {
+      "feature": "sessions_7d",
+      "psi": 0.005,
+      "w1_norm": 0.029,
+      "status": "STABLE"
+     },
+     {
+      "feature": "account_age_days",
+      "psi": 0.004,
+      "w1_norm": 0.016,
+      "status": "STABLE"
+     }
+    ],
+    "classifier_auc": 0.778,
+    "top_features_classifier": [
+     "basket_amount",
+     "account_age_days"
+    ],
+    "detected_by": [
+     "classifieur RF"
+    ],
+    "caveat": "data drift ≠ baisse de performance prouvée : confirmer sur labels récents",
+    "headline": "fraud-lgbm : DRIFT_SUSPECTED (PSI : STABLE, AUC RF 0.778)"
+   }
+  },
+  {
+   "t": 3.098,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "check_data_freshness",
+   "args": {
+    "service": "fraud-api"
+   },
+   "id": "call_1a6f4d988fad"
+  },
+  {
+   "t": 3.099,
+   "kind": "observation",
+   "step": 2,
+   "name": "check_data_freshness",
+   "ok": true,
+   "latency_ms": 1.2,
+   "summary": "fraud-api : FRESH · pire flux account_profile_daily à 0.53× son contrat",
+   "result": {
+    "signal_id": "A6-S06:fraud-api",
+    "kind": "freshness",
+    "service": "fraud-api",
+    "status": "FRESH",
+    "model": "fraud-lgbm",
+    "feeds": [
+     {
+      "feed": "orders_stream",
+      "critical": true,
+      "age_min": 7,
+      "contract_min": 15,
+      "age_over_contract": 0.47,
+      "status": "FRESH",
+      "frozen_features": []
+     },
+     {
+      "feed": "account_profile_daily",
+      "critical": true,
+      "age_min": 801,
+      "contract_min": 1500,
+      "age_over_contract": 0.53,
+      "status": "FRESH",
+      "frozen_features": []
+     },
+     {
+      "feed": "device_reputation",
+      "critical": false,
+      "age_min": 172,
+      "contract_min": 360,
+      "age_over_contract": 0.48,
+      "status": "FRESH",
+      "frozen_features": []
+     }
+    ],
+    "stale_critical_feeds": [],
+    "stale_noncritical_feeds": [],
+    "aging_critical_feeds": [],
+    "frozen_features": [],
+    "worst_feed": "account_profile_daily",
+    "worst_age_over_contract": 0.53,
+    "caveat": "fraîcheur ≠ drift ≠ baisse de performance : à vérifier sur les prédictions récentes",
+    "headline": "fraud-api : FRESH · pire flux account_profile_daily à 0.53× son contrat"
+   }
+  },
+  {
+   "t": 3.099,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_recent_incidents",
+   "args": {
+    "service": "fraud-api",
+    "days": 30
+   },
+   "id": "call_6cfc8bb7f5e2"
+  },
+  {
+   "t": 3.1,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_recent_incidents",
+   "ok": true,
+   "latency_ms": 0.0,
+   "summary": "0 incident(s) en 30 j : aucun",
+   "result": {
+    "service": "fraud-api",
+    "days": 30,
+    "incidents": [],
+    "by_category": {},
+    "headline": "0 incident(s) en 30 j : aucun"
+   }
+  },
+  {
+   "t": 3.101,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_assessment_history",
+   "args": {
+    "service": "fraud-api"
+   },
+   "id": "call_b42ca8877384"
+  },
+  {
+   "t": 3.11,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_assessment_history",
+   "ok": true,
+   "latency_ms": 7.9,
+   "summary": "aucune évaluation antérieure de fraud-api en mémoire",
+   "result": {
+    "service": "fraud-api",
+    "assessments": [],
+    "headline": "aucune évaluation antérieure de fraud-api en mémoire"
+   }
+  },
+  {
+   "t": 3.11,
+   "kind": "thought",
+   "step": 3,
+   "text": "J'estime le risque de récurrence, le rayon d'impact si le service tombait.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 3.11,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "simulate_cascade",
+   "args": {
+    "service": "fraud-api",
+    "mode": "blast_radius"
+   },
+   "id": "call_432cecc96713"
+  },
+  {
+   "t": 3.112,
+   "kind": "observation",
+   "step": 3,
+   "name": "simulate_cascade",
+   "ok": true,
+   "latency_ms": 0.0,
+   "summary": "blast_radius de fraud-api : 1 service(s) en aval exposé(s) → BLAST_RADIUS_CONTAINED",
+   "result": {
+    "signal_id": "A6-S05:fraud-api",
+    "kind": "cascade",
+    "service": "fraud-api",
+    "status": "BLAST_RADIUS_CONTAINED",
+    "mode": "blast_radius",
+    "at_risk_services": [
+     {
+      "service": "web-checkout",
+      "risk": 0.5,
+      "criticality": "business-critical",
+      "path": "fraud-api → web-checkout",
+      "flag": "AT_RISK"
+     }
+    ],
+    "business_critical_exposed": [],
+    "headline": "blast_radius de fraud-api : 1 service(s) en aval exposé(s) → BLAST_RADIUS_CONTAINED"
+   }
+  },
+  {
+   "t": 3.112,
+   "kind": "thought",
+   "step": 4,
+   "text": "1 signal(aux) en alerte : je récupère les runbooks correspondants et la politique applicable.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 3.112,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "search_knowledge",
+   "args": {
+    "query": "drift de corrélation entre variables AUC classifieur",
+    "k": 2,
+    "doc_type": "runbook"
+   },
+   "id": "call_097010d46627"
+  },
+  {
+   "t": 3.121,
+   "kind": "observation",
+   "step": 4,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 5.4,
+   "summary": "documents : RB-DRIFT-02, RB-CFG-01",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-DRIFT-02",
+      "type": "runbook",
+      "title": "Drift de corrélation entre variables (invisible au PSI)",
+      "section": "Symptômes",
+      "categories": [
+       "DRIFT",
+       "DATA"
+      ],
+      "passage": "Chaque variable garde sa distribution (PSI faible) mais leur relation change : le détecteur par classifieur\n(référence vs production) obtient une AUC > 0,6. Exemple fraude : les gros paniers viennent désormais de\ncomptes très récents."
+     },
+     {
+      "doc_id": "RB-CFG-01",
+      "type": "runbook",
+      "title": "Erreur de configuration (variable d'environnement ou chemin manquant)",
+      "section": "Diagnostic (lecture seule)",
+      "categories": [
+       "CONFIG"
+      ],
+      "passage": "- Comparer les valeurs Helm / ConfigMap entre la révision actuelle et la précédente.\n- Lister les variables d'environnement attendues par le service (settings) et celles présentes dans le pod.\n- Vérifier que l'URI du modèle pointe vers une version existante du registre."
+     }
+    ],
+    "headline": "documents : RB-DRIFT-02, RB-CFG-01"
+   }
+  },
+  {
+   "t": 3.121,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "search_knowledge",
+   "args": {
+    "query": "grille de niveau de risque fiabilité points par signal",
+    "k": 1,
+    "doc_type": "policy"
+   },
+   "id": "call_72bb96b45c00"
+  },
+  {
+   "t": 3.129,
+   "kind": "observation",
+   "step": 4,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 6.3,
+   "summary": "documents : POL-RISK-SCORING",
+   "result": {
+    "results": [
+     {
+      "doc_id": "POL-RISK-SCORING",
+      "type": "policy",
+      "title": "Grille de niveau de risque fiabilité (A6)",
+      "section": "Niveau",
+      "categories": [
+       "RELIABILITY",
+       "GOVERNANCE"
+      ],
+      "passage": "Niveau = maximum des points : 4 → CRITICAL, 3 → HIGH, 2 → MEDIUM, 0-1 → LOW.\nEscalade : si au moins trois signaux valent 2 points ou plus, le niveau monte d'un cran (plafond CRITICAL)."
+     }
+    ],
+    "headline": "documents : POL-RISK-SCORING"
+   }
+  },
+  {
+   "t": 3.13,
+   "kind": "thought",
+   "step": 5,
+   "text": "Niveau calculé selon POL-RISK-SCORING : MEDIUM (A6-S02:fraud-api = 2 pt).",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 3.13,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "submit_assessment",
+   "args": {
+    "task_type": "health_check",
+    "service": "fraud-api",
+    "risk_level": "MEDIUM",
+    "deploy_recommendation": null,
+    "headline": "fraud-api présente un risque modéré pour les utilisateurs ; points à surveiller : drift.",
+    "findings": [
+     {
+      "signal_id": "A6-S02:fraud-api",
+      "status": "DRIFT_SUSPECTED",
+      "summary": "modèle fraud-lgbm : aucune feature au-dessus des seuils PSI mais relation entre variables modifiée (basket_amount, account_age_days) ; AUC du classifieur référence/production 0.778 ; à confirmer sur labels récents",
+      "runbook_id": "RB-DRIFT-02"
+     },
+     {
+      "signal_id": "A6-S01:fraud-api",
+      "status": "OK",
+      "summary": "p95 actuelle 175.1 ms, prévue 165.2 ms à +15 min pour un SLO de 300 ms (modèle retenu : OLS)",
+      "runbook_id": null
+     },
+     {
+      "signal_id": "A6-S03:fraud-api",
+      "status": "OK",
+      "summary": "burn rate 1 h 0.5 et 5 min 0.33, budget restant 65.4 %",
+      "runbook_id": null
+     },
+     {
+      "signal_id": "A6-S05:fraud-api",
+      "status": "BLAST_RADIUS_CONTAINED",
+      "summary": "si le service tombait, services exposés : web-checkout (business-critical, risque 0.5)",
+      "runbook_id": null
+     },
+     {
+      "signal_id": "A6-S06:fraud-api",
+      "status": "FRESH",
+      "summary": "tous les flux du modèle fraud-lgbm respectent leur contrat de fraîcheur",
+      "runbook_id": null
+     }
+    ],
+    "recommended_checks": [
+     "mesurer la performance du modèle sur des labels récents avant toute décision de réentraînement"
+    ],
+    "audience": "product"
+   },
+   "id": "call_27b461a938dd"
+  },
+  {
+   "t": 3.134,
+   "kind": "observation",
+   "step": 5,
+   "name": "submit_assessment",
+   "ok": true,
+   "latency_ms": 3.3,
+   "summary": "ASSESSMENT_READY",
+   "result": {
+    "accepted": true,
+    "status": "ASSESSMENT_READY",
+    "risk_level": "MEDIUM",
+    "deploy_recommendation": null,
+    "report_id": "A6_fraud-api_health_check"
+   }
+  },
+  {
+   "t": 3.134,
+   "kind": "validation",
+   "step": 5,
+   "accepted": true
+  },
+  {
+   "t": 3.135,
+   "kind": "final",
+   "step": 5,
+   "status": "ASSESSMENT_READY"
+  }
+ ],
+ "artifacts": [],
+ "duration_s": 3.13,
+ "report_md": "# Évaluation de fiabilité — fraud-api (health_check)\n**Niveau de risque :** MEDIUM\n**Plancher calculé par la politique :** MEDIUM\n\n**Synthèse.** fraud-api présente un risque modéré pour les utilisateurs ; points à surveiller : drift.\n\n## Constats (signaux calculés par les modèles A6)\n- **A6-S02:fraud-api** · `DRIFT_SUSPECTED` — modèle fraud-lgbm : aucune feature au-dessus des seuils PSI mais relation entre variables modifiée (basket_amount, account_age_days) ; AUC du classifieur référence/production 0.778 ; à confirmer sur labels récents → runbook RB-DRIFT-02\n- **A6-S01:fraud-api** · `OK` — p95 actuelle 175.1 ms, prévue 165.2 ms à +15 min pour un SLO de 300 ms (modèle retenu : OLS)\n- **A6-S03:fraud-api** · `OK` — burn rate 1 h 0.5 et 5 min 0.33, budget restant 65.4 %\n- **A6-S05:fraud-api** · `BLAST_RADIUS_CONTAINED` — si le service tombait, services exposés : web-checkout (business-critical, risque 0.5)\n- **A6-S06:fraud-api** · `FRESH` — tous les flux du modèle fraud-lgbm respectent leur contrat de fraîcheur\n\n## Vérifications recommandées (lecture seule)\n- mesurer la performance du modèle sur des labels récents avant toute décision de réentraînement\n\n## Limites\n- Données de démonstration synthétiques ; prévisions = estimations, pas des certitudes\n- A6 n'exécute aucune action : décision par l'orchestrateur, A4 et la politique HITL"
+}

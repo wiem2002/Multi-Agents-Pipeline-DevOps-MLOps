@@ -1,0 +1,96 @@
+{
+  "context_id": "CTX-INC-204",
+  "incident_id": "INC-204",
+  "question": "Pourquoi reco-batch présente-t-il error_rate_5xx=0.06 (normal 0.002) ?",
+  "service": "reco-batch",
+  "window": {
+    "lookback_min": 60,
+    "detected_at": "2026-10-11T13:30:00Z",
+    "severity": "SEV3",
+    "environment": "staging"
+  },
+  "facts": [
+    {
+      "evidence_id": "LOG-169",
+      "ts": "2026-10-11T13:19:00Z",
+      "minutes_before_detection": 11.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR pydantic_core.ValidationError: 1 validation error for Settings REDIS_URL Field required"
+    },
+    {
+      "evidence_id": "CFG-809",
+      "ts": "2026-10-11T13:21:00Z",
+      "minutes_before_detection": 9.0,
+      "source": "config",
+      "role": "changement",
+      "text": "Secret reco-batch-env r47 rotated: REDIS_URL key renamed to REDIS_DSN"
+    },
+    {
+      "evidence_id": "LOG-165",
+      "ts": "2026-10-11T13:24:00Z",
+      "minutes_before_detection": 6.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR request_id=12910 POST /predict status=503 upstream worker unavailable"
+    },
+    {
+      "evidence_id": "MET-745",
+      "ts": "2026-10-11T13:26:00Z",
+      "minutes_before_detection": 4.0,
+      "source": "metric",
+      "role": "métrique",
+      "text": "node memory usage 59% (normal range 55-70%)"
+    },
+    {
+      "evidence_id": "LOG-203",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR request_id=12910 POST /predict status=503 upstream worker unavailable"
+    },
+    {
+      "evidence_id": "LOG-227",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR pydantic_core.ValidationError: 1 validation error for Settings REDIS_URL Field required"
+    },
+    {
+      "evidence_id": "LOG-235",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR pydantic_core.ValidationError: 1 validation error for Settings REDIS_URL Field required"
+    }
+  ],
+  "attachments": {
+    "log_window_lines": 305,
+    "rare_log_lines": 5,
+    "sources": [
+      "config",
+      "log",
+      "metric"
+    ]
+  },
+  "missing_data": [
+    "lignée du modèle (MLflow) absente : version d'entraînement inconnue"
+  ],
+  "contradictions": [
+    "MET-745 : métrique dans sa plage normale — contre-indice pour une saturation",
+    "une erreur précède tous les changements de la fenêtre : cause possiblement antérieure ou externe",
+    "preuves hors fenêtre écartées (postérieures ou trop anciennes) : DEP-913"
+  ],
+  "coherence": {
+    "ok": true,
+    "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+    }
+  }
+}

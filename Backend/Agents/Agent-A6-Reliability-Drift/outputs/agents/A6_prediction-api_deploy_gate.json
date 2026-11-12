@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A6",
+  "idea_id": "A6-AGENT",
+  "message_type": "ReliabilityAssessment",
+  "input_id": "prediction-api/deploy_gate",
+  "status": "CRITICAL",
+  "model": "agent A6 · cerveau expert A6 (procédure d'astreinte fiabilité) · outils S01-S05 + RAG",
+  "computed_at": "2026-11-10T07:55:00Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "task_type": "deploy_gate",
+    "service": "prediction-api",
+    "risk_level": "CRITICAL",
+    "deploy_recommendation": "HOLD",
+    "headline": "prediction-api : risque CRITICAL, 6 signal(aux) en alerte (cascade, drift, error_budget, latency, recovery, recurrence) · recommandation de déploiement : HOLD (tendance des évaluations passées : stable)",
+    "findings": [
+      {
+        "signal_id": "A6-S01:prediction-api",
+        "status": "SLO_BREACH_LIKELY",
+        "summary": "p95 actuelle 264.7 ms, prévue 305.7 ms à +15 min pour un SLO de 300 ms (modèle retenu : MLP (DL, repli))",
+        "runbook_id": "RB-SLO-01"
+      },
+      {
+        "signal_id": "A6-S03:prediction-api",
+        "status": "AT_RISK",
+        "summary": "burn rate 1 h 4.0 et 5 min 3.53, budget restant 46.2 %",
+        "runbook_id": "RB-BUDGET-01"
+      },
+      {
+        "signal_id": "A6-S02:prediction-api",
+        "status": "DRIFT_SUSPECTED",
+        "summary": "modèle churn-xgb : features en dérive age, basket_amount ; AUC du classifieur référence/production 0.74 ; à confirmer sur labels récents",
+        "runbook_id": "RB-DRIFT-01"
+      },
+      {
+        "signal_id": "A6-S04:prediction-api",
+        "status": "HIGH_RECURRENCE_RISK",
+        "summary": "3 incident(s) DEPENDENCY en 30 j, probabilité de récurrence à 7 j 0.503",
+        "runbook_id": "RB-REC-01"
+      },
+      {
+        "signal_id": "A6-S07:prediction-api",
+        "status": "RECOVERY_NOT_READY",
+        "summary": "dépendance(s) absente(s) de la région de secours : redis; prediction-api : capacité de secours 2/6 réplicas; model-registry : dernier exercice de bascule il y a 210 jours (> 90)",
+        "runbook_id": "RB-DR-01"
+      },
+      {
+        "signal_id": "A6-S05:prediction-api",
+        "status": "BLAST_RADIUS_CRITICAL",
+        "summary": "si le service tombait, services exposés : web-checkout (business-critical, risque 0.6), reco-batch (low, risque 0.2)",
+        "runbook_id": "RB-CASC-01"
+      },
+      {
+        "signal_id": "A6-S06:prediction-api",
+        "status": "FRESH",
+        "summary": "tous les flux du modèle churn-xgb respectent leur contrat de fraîcheur",
+        "runbook_id": null
+      }
+    ],
+    "recommended_checks": [
+      "vérifier que timeouts et disjoncteurs sont actifs sur les services critiques en aval",
+      "mesurer la performance du modèle sur des labels récents avant toute décision de réentraînement",
+      "identifier les endpoints en erreur 5xx et rapprocher le début de la consommation d'un déploiement",
+      "consulter la courbe mémoire des pods sur la journée et la corréler avec la latence p95",
+      "redemander un feu vert quand la prévision de latence et le budget d'erreur ne sont plus en alerte"
+    ],
+    "audience": "sre",
+    "policy_floors": {
+      "risk_floor": "CRITICAL",
+      "risk_reasons": [
+        "A6-S01:prediction-api = 3 pt",
+        "A6-S03:prediction-api = 2 pt",
+        "A6-S02:prediction-api = 2 pt",
+        "A6-S04:prediction-api = 2 pt",
+        "A6-S05:prediction-api = 1 pt",
+        "A6-S07:prediction-api = 2 pt",
+        "escalade : 5 signaux ≥ 2 pts"
+      ],
+      "deploy_floor": "HOLD",
+      "deploy_reasons": [
+        "violation du SLO de latence probable"
+      ]
+    }
+  }
+}

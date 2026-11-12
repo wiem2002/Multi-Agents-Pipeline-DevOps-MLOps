@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-102",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau expert A2 (procédure v3 + catalogue de signatures) · outils S01-S05 + RAG",
+  "computed_at": "2026-11-04T10:54:39Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-102",
+    "service_id": "fraud-api",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "fraud-api : error_rate_5xx à 0.18 (normal 0.002). Hypothèse principale, à confirmer : Un changement de configuration (variable, chemin ou secret) a cassé le démarrage du service (suspecté) (CFG-807, LOG-165). Prochaine vérification : comparer les valeurs Helm / ConfigMap / Secret avant et après le changement de configuration.",
+    "timeline": [
+      {
+        "ts": "2026-10-16T12:15:00Z",
+        "source": "config",
+        "evidence_id": "CFG-807",
+        "text": "Secret fraud-api-env r45 rotated: REDIS_URL key renamed to REDIS_DSN"
+      },
+      {
+        "ts": "2026-10-16T12:24:00Z",
+        "source": "log",
+        "evidence_id": "LOG-165",
+        "text": "ERROR pydantic_core.ValidationError: 1 validation error for Settings REDIS_URL Field required"
+      },
+      {
+        "ts": "2026-10-16T12:30:00Z",
+        "source": "A1",
+        "evidence_id": "INC-102-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.18 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "CONFIG_ERROR",
+        "statement": "Un changement de configuration (variable, chemin ou secret) a cassé le démarrage du service (suspecté)",
+        "support_share": 1.0,
+        "evidence_ids": [
+          "CFG-807",
+          "LOG-165"
+        ],
+        "next_checks": [
+          "comparer les valeurs Helm / ConfigMap / Secret avant et après le changement de configuration",
+          "lire les variables d'environnement attendues par le code de démarrage"
+        ]
+      }
+    ],
+    "similar_incidents": [],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-CFG-01"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-102",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "CONFIG_ERROR",
+          "path": [
+            "CFG-807",
+            "H1",
+            "LOG-165",
+            "INC-102-ALERT"
+          ],
+          "strength": 0.61,
+          "unproven_links": [],
+          "has_cause_node": true
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

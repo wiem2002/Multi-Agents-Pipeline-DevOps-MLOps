@@ -1,0 +1,153 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-413",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T22:05:33Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-413",
+    "service_id": "fraud-api",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "L'incident INC-413 sur fraud-api est probablement dû à une saturation mémoire du container, avec une utilisation à 96% de la limite et plusieurs erreurs OOMKilled (LOG-143, LOG-189, LOG-208) observées avant l'alerte. Un changement de configuration batch_size (DEP-586) est suspecté d'avoir contribué à cette charge accrue, mais son impact reste à vérifier. Prochaines vérifications recommandées : analyser l'historique mémoire du container et comparer la charge avant/après déploiement.",
+    "timeline": [
+      {
+        "ts": "2026-10-06T16:43:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-586",
+        "text": "Deployment D-911 config change: batch_size 256 -> 1024"
+      },
+      {
+        "ts": "2026-10-06T16:53:00Z",
+        "source": "metric",
+        "evidence_id": "MET-168",
+        "text": "container memory usage 96% of limit"
+      },
+      {
+        "ts": "2026-10-06T16:55:00Z",
+        "source": "log",
+        "evidence_id": "LOG-143",
+        "text": "ERROR worker 2 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-06T16:57:00Z",
+        "source": "log",
+        "evidence_id": "LOG-084",
+        "text": "ERROR request_id=50523 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-06T17:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-189",
+        "text": "ERROR worker 2 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-06T17:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-208",
+        "text": "ERROR worker 2 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-06T17:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-169",
+        "text": "ERROR request_id=50523 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-06T17:00:00Z",
+        "source": "A1",
+        "evidence_id": "INC-413-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.2 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "La mémoire container proche de la limite (96%) et les erreurs OOMKilled (LOG-143, LOG-189, LOG-208) suggèrent une saturation mémoire causant les erreurs 503 (suspecté).",
+        "support_share": 0.66,
+        "evidence_ids": [
+          "MET-168",
+          "LOG-143",
+          "LOG-189",
+          "LOG-208"
+        ],
+        "next_checks": [
+          "memory_history"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "CONFIG_ERROR",
+        "statement": "Le changement de configuration batch_size de 256 à 1024 (DEP-586) pourrait avoir augmenté la charge mémoire ou CPU, provoquant les erreurs 503 (suspecté).",
+        "support_share": 0.34,
+        "evidence_ids": [
+          "DEP-586",
+          "LOG-084",
+          "LOG-169"
+        ],
+        "next_checks": [
+          "config_diff"
+        ]
+      }
+    ],
+    "similar_incidents": [],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-DEP-02",
+      "RB-INF-09",
+      "RB-BUDGET-01"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-413",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "H1",
+            "LOG-143",
+            "INC-413-ALERT"
+          ],
+          "strength": 0.56,
+          "unproven_links": [],
+          "has_cause_node": false
+        },
+        {
+          "hypothesis": "H2",
+          "type": "CONFIG_ERROR",
+          "path": [
+            "DEP-586",
+            "H2",
+            "LOG-084",
+            "INC-413-ALERT"
+          ],
+          "strength": 0.12,
+          "unproven_links": [
+            "DEP-586→H2",
+            "H2→LOG-084"
+          ],
+          "has_cause_node": true
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+secret.env
+.env
+ws*/
+__pycache__/
+*.jsonl

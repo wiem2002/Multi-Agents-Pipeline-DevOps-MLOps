@@ -1,0 +1,14 @@
+{
+  "incident_id": "INC-708",
+  "status": "skip",
+  "iterations": 0,
+  "confidence": 0.0,
+  "files_changed": [],
+  "explanation": "fichier introuvable : .github/workflows/aws.yaml",
+  "tests": {},
+  "diff": "",
+  "applied": false,
+  "branch": null,
+  "rollback_hint": "",
+  "similar_fixes_used": 0
+}

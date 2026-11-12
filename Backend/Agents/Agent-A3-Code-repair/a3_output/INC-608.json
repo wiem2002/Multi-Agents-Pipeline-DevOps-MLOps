@@ -1,0 +1,14 @@
+{
+  "incident_id": "INC-608",
+  "status": "skip",
+  "iterations": 0,
+  "confidence": 0.0,
+  "files_changed": [],
+  "explanation": "fichier introuvable : mlops-project-template-main\\.github\\ISSUE_TEMPLATE\\config.yml",
+  "tests": {},
+  "diff": "",
+  "applied": false,
+  "branch": null,
+  "rollback_hint": "",
+  "similar_fixes_used": 0
+}

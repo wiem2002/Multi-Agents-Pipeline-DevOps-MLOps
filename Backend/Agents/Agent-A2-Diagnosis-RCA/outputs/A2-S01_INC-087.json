@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-S01",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-087",
+  "status": "HUMAN_REVIEW",
+  "model": "temporal-correlation + LLM openai:gpt-4.1-mini (PE few-shot + RAG mémoire S02, JSON) + deterministic evidence validator",
+  "computed_at": "2026-10-22T21:41:52Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "CODE_REGRESSION",
+        "statement": "La mise à jour de pandas vers la version 2.2.3 introduit une incompatibilité causant une ImportError et des erreurs 5xx (suspecté)",
+        "support_share": 0.51,
+        "evidence_ids": [
+          "DEP-402",
+          "LOG-305"
+        ],
+        "evidence_sources": [
+          "deploy",
+          "log"
+        ],
+        "next_checks": [
+          "vérifier la compatibilité des fonctions utilisées avec pandas 2.2.3",
+          "examiner les logs d'import avant et après le déploiement"
+        ],
+        "confidence_label": "SUSPECTED"
+      },
+      {
+        "rank": 2,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "La mémoire du conteneur est saturée, provoquant des OOMKilled et des erreurs 5xx (suspecté)",
+        "support_share": 0.49,
+        "evidence_ids": [
+          "LOG-301",
+          "MET-31"
+        ],
+        "evidence_sources": [
+          "log",
+          "metric"
+        ],
+        "next_checks": [
+          "analyser l'évolution de la consommation mémoire avant et après le déploiement"
+        ],
+        "confidence_label": "SUSPECTED"
+      }
+    ],
+    "rejected": [],
+    "memory_refs": [],
+    "abstention_reason": "hypothèses concurrentes trop proches (0.51 vs 0.49)",
+    "generation": {
+      "llm": "openai:gpt-4.1-mini",
+      "latency_s": 2.0,
+      "prompt_chars": 521,
+      "rag_context_ids": []
+    },
+    "evidence_window_min": 60,
+    "note": "support_share = part de soutien observable, PAS une probabilité calibrée"
+  }
+}

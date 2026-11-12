@@ -1,0 +1,173 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-486",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T21:58:42Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-486",
+    "service_id": "ranking-api",
+    "severity": "SEV3",
+    "status": "UNCONFIRMED",
+    "summary": "L'incident INC-486 sur ranking-api est très probablement dû à une erreur de configuration suite au renommage de la clé REDIS_URL en REDIS_DSN dans le secret ranking-api-env (CFG-218). Cette modification n'a pas été propagée dans la configuration du service, provoquant des erreurs de validation pydantic_core indiquant l'absence du champ REDIS_URL (LOG-121, LOG-168, LOG-226) et des erreurs 503 upstream worker unavailable (LOG-171, LOG-207). La métrique mémoire normale (MET-298) affaiblit une saturation. Prochaine vérification recommandée : comparer la configuration effective du service avec le secret actuel pour valider la propagation du renommage.",
+    "timeline": [
+      {
+        "ts": "2026-10-19T09:45:00Z",
+        "source": "config",
+        "evidence_id": "CFG-218",
+        "text": "Secret ranking-api-env r29 rotated: REDIS_URL key renamed to REDIS_DSN"
+      },
+      {
+        "ts": "2026-10-19T09:53:00Z",
+        "source": "log",
+        "evidence_id": "LOG-121",
+        "text": "ERROR pydantic_core.ValidationError: 1 validation error for Settings REDIS_URL Field required"
+      },
+      {
+        "ts": "2026-10-19T09:53:00Z",
+        "source": "log",
+        "evidence_id": "LOG-171",
+        "text": "ERROR request_id=33745 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-19T10:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-168",
+        "text": "ERROR pydantic_core.ValidationError: 1 validation error for Settings REDIS_URL Field required"
+      },
+      {
+        "ts": "2026-10-19T10:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-226",
+        "text": "ERROR pydantic_core.ValidationError: 1 validation error for Settings REDIS_URL Field required"
+      },
+      {
+        "ts": "2026-10-19T10:00:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-207",
+        "text": "ERROR request_id=33745 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-19T10:00:00Z",
+        "source": "A1",
+        "evidence_id": "INC-486-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.14 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "CONFIG_ERROR",
+        "statement": "Renommage de la clé REDIS_URL en REDIS_DSN dans le secret non propagé dans la configuration du service (suspecté)",
+        "support_share": 0.75,
+        "evidence_ids": [
+          "CFG-218",
+          "LOG-121",
+          "LOG-168",
+          "LOG-226"
+        ],
+        "next_checks": [
+          "config_diff"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "DEPENDENCY_CONFLICT",
+        "statement": "Conflit ou régression dans les dépendances Python provoquant une erreur de validation pydantic_core (suspecté)",
+        "support_share": 0.19,
+        "evidence_ids": [
+          "LOG-121",
+          "LOG-168",
+          "LOG-226"
+        ],
+        "next_checks": [
+          "code_diff"
+        ]
+      },
+      {
+        "rank": 3,
+        "type": "INFRA_OUTAGE",
+        "statement": "Saturation ou indisponibilité de Redis provoquant des erreurs 503 upstream worker unavailable (suspecté)",
+        "support_share": 0.07,
+        "evidence_ids": [
+          "LOG-171",
+          "LOG-207"
+        ],
+        "next_checks": [
+          "pod_events"
+        ]
+      }
+    ],
+    "similar_incidents": [],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-CFG-01",
+      "RB-DEP-03",
+      "RB-INF-07"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-486",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "CONFIG_ERROR",
+          "path": [
+            "CFG-218",
+            "H1",
+            "LOG-121",
+            "INC-486-ALERT"
+          ],
+          "strength": 0.46,
+          "unproven_links": [],
+          "has_cause_node": true
+        },
+        {
+          "hypothesis": "H2",
+          "type": "DEPENDENCY_CONFLICT",
+          "path": [
+            "H2",
+            "LOG-121",
+            "INC-486-ALERT"
+          ],
+          "strength": 0.06,
+          "unproven_links": [
+            "H2→LOG-121"
+          ],
+          "has_cause_node": false
+        },
+        {
+          "hypothesis": "H3",
+          "type": "INFRA_OUTAGE",
+          "path": [
+            "H3",
+            "LOG-171",
+            "INC-486-ALERT"
+          ],
+          "strength": 0.02,
+          "unproven_links": [
+            "H3→LOG-171"
+          ],
+          "has_cause_node": false
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

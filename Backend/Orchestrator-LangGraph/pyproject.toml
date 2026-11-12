@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentdeploy-orchestrator"
+dynamic = ["version"]
+description = "Orchestrateur LangGraph AgentDeploy : A2 -> A4 (provisoire) -> Policy/HITL -> A5"
+requires-python = ">=3.11"
+# Versions figées (D-043). Le paquet a5 est installé depuis Backend/Agents/Agent-A5-Execution-Recovery.
+dependencies = [
+    "pydantic==2.14.1",
+    "langgraph==1.2.18",
+    "langgraph-checkpoint-sqlite==3.1.2",
+    "fastapi==0.162.0",
+    "uvicorn==0.54.0",
+    "httpx==0.28.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.4.2",
+    "pytest-cov==7.1.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["orchestrator*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "orchestrator.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers --strict-config --cov=orchestrator --cov-report=term-missing"
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["orchestrator"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true

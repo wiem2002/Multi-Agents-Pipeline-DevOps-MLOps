@@ -1,0 +1,11 @@
+--- a/.github/workflows/deploy_production.yml
++++ b/.github/workflows/deploy_production.yml
+@@ -9,7 +9,7 @@
+ 
+     steps:
+       - name: Checkout repository
+-        uses: actions/checkout@v3
++        uses: actions/checkout@v4
+ 
+       - name: Slack - Production Deploy Started
+         run: |

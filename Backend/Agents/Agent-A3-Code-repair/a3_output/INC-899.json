@@ -1,0 +1,14 @@
+{
+  "incident_id": "INC-899",
+  "status": "needs_human",
+  "iterations": 3,
+  "confidence": 0.0,
+  "files_changed": [],
+  "explanation": "Aucun patch valide après 3 tentatives. Dernier retour : Your previous patch failed validation. Edits: [{\"file\": \".github/workflows/ci.yml\", \"search\": \"runs-on: ubuntu-latest\", \"replace\": \"runs-on: ubuntu-latest\\n    concurrency:\\n      group: ${{ github.workflow }}-${{ github.ref }}\\n      cancel-in-progress: true\"}]\nOutput:\nYAML error in .github/workflows/ci.yml: mapping values are not allowed here\n  in \"<unicode string>\", line 6, column 20:\n            concurrency:\n                       ^",
+  "tests": {},
+  "diff": "",
+  "applied": false,
+  "branch": null,
+  "rollback_hint": "",
+  "similar_fixes_used": 0
+}

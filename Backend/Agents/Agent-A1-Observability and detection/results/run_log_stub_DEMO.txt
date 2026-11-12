@@ -1,0 +1,67 @@
+# DEMO : execution avec le STUB hors ligne et une KB factice de 2 entrees. Ces chiffres valident la mecanique, PAS la qualite d un LLM.
+Backend LLM : stub | embeddings : tfidf | 489 commits | 50 alertes | base d'erreurs : 2 entrées
+
+Candidats par alerte (fenêtre 24 h) : moy 20.6, min 16, max 25
+Rappel de la fenêtre : 100%
+Rappel@5 du RAG      : 100%
+
+Prompt : P2_fewshot
+Méthode                              top1 [IC95%]       top3  MRR   rangs du coupable (99 = absent)
+A1. Dernier commit avant l'alerte    0.00 [0.00-0.00]  0.74  0.38  (50 incidents)
+A2. Baseline manuelle (heuristique)  0.16 [0.06-0.26]  0.98  0.52  (50 incidents)
+B. RAG seul (similarité)             0.88 [0.78-0.96]  0.92  0.90  (50 incidents)
+C. LLM seul (sans RAG)               1.00 [1.00-1.00]  1.00  1.00  (50 incidents)
+D1. LLM + mémoire d'incidents        1.00 [1.00-1.00]  1.00  1.00  (50 incidents)
+D2. LLM + base d'erreurs (KB)        1.00 [1.00-1.00]  1.00  1.00  (50 incidents)
+D3. LLM + mémoire + KB               1.00 [1.00-1.00]  1.00  1.00  (50 incidents)
+E. D3 + self-consistency             0.96 [0.90-1.00]  1.00  0.98  (50 incidents)
+
+Appels LLM : 360 | JSON invalides : 10 | SHA inventés : 0/1750
+
+==============================================================================
+EXEMPLE ALR-048 [2026-09-25 03:06] p95 latency up 5004% (0.14ms -> 7.18ms) on api-prod
+
+TIMELINE
+  09-24 03:11 12c1758 perf: raise batch size and workers                  
+  09-24 03:26 e7c3ec7 chore: update .gitignore                            
+  09-24 03:42 495d43a style: rename variables in preprocess helper        
+  09-24 03:59 bc4b26b feat: add structured logging to API                 
+  09-24 05:09 3c192e0 Revert "perf: raise batch size and workers"         
+  09-24 06:56 863ef31 chore: bump dependency versions                     
+  09-24 09:17 27e0c21 chore: update .gitignore                            
+  09-24 10:33 ddb4aa1 perf: tune learning rate                            
+  09-24 11:33 4d5df7c build: add label to Dockerfile                      
+  09-24 13:35 25bd70a test: add cache ttl test                            
+  09-24 13:50 ba70e8c test: add deterministic shape test                  
+  09-24 14:03 c252a26 perf: tune learning rate                            
+  09-24 15:20 94f139c Revert "test: add cache ttl test"                   
+  09-24 17:22 3afe565 perf: tune learning rate                            
+  09-24 18:43 620648c build: add label to Dockerfile                      
+  09-24 19:57 58b7788 chore: update .gitignore                            
+  09-24 20:59 ac22414 chore: bump dependency versions                     
+  09-24 21:30 6e73473 docs: add architecture notes                        
+  09-24 23:21 12fed9e chore: update .gitignore                            
+  09-25 00:23 912cc4d docs: add architecture notes                        
+  09-25 02:28 879dfd5 refactor: explicit clipping loop                      <-- suspect n°1
+  09-25 02:51 408cc9f chore: bump dependency versions                     
+
+DIFF DU COMMIT SUSPECT
+  -    feats = np.clip(feats, -5, 5)
+  +    feats = np.array([[min(5, max(-5, v)) for v in row] for row in feats])
+
+JSON POUR L'AGENT DÉCISION
+{
+  "alert_id": "ALR-048",
+  "suspect_commit": "879dfd5",
+  "author": "Karim Mejri",
+  "suspicion_score": 0.879,
+  "agreement": 1.0,
+  "reason": "symptom matches the changed area; diff changes behaviour related to the symptom; same files as a past incident culprit",
+  "top3": [
+    "879dfd5",
+    "495d43a",
+    "12c1758"
+  ],
+  "routing_hint": "automatique",
+  "ground_truth_ok": true
+}

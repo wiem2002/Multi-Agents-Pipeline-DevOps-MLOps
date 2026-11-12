@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-328",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau LLM openai:gpt-4.1-mini (function calling natif) · outils S01-S05 + RAG",
+  "computed_at": "2026-10-22T21:58:12Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-328",
+    "service_id": "reco-batch",
+    "severity": "SEV2",
+    "status": "UNCONFIRMED",
+    "summary": "Le déploiement DEP-822 a renommé un paramètre dans la fonction score_batch sans mise à jour complète, causant des erreurs TypeError indiquées dans les logs (LOG-109, LOG-203) et soutenues par la répartition des erreurs par worker (EVT-256). La mémoire node est normale, ce qui affaiblit l'hypothèse de saturation. Prochaines vérifications recommandées : lire le diff du code du déploiement et analyser les logs détaillés des workers.",
+    "timeline": [
+      {
+        "ts": "2026-10-01T13:36:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-822",
+        "text": "Deployment D-761 commit 7e525f: refactor score_batch signature (rename window -> lookback)"
+      },
+      {
+        "ts": "2026-10-01T13:38:00Z",
+        "source": "log",
+        "evidence_id": "LOG-109",
+        "text": "ERROR TypeError: score_batch() got an unexpected keyword argument 'window'"
+      },
+      {
+        "ts": "2026-10-01T13:40:00Z",
+        "source": "metric",
+        "evidence_id": "MET-702",
+        "text": "node memory usage 64% (normal range 55-70%)"
+      },
+      {
+        "ts": "2026-10-01T13:43:00Z",
+        "source": "log",
+        "evidence_id": "LOG-086",
+        "text": "ERROR request_id=51228 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-01T13:44:00Z",
+        "source": "log",
+        "evidence_id": "EVT-256",
+        "text": "ERROR TypeError / AttributeError only on the request path, all workers boot normally"
+      },
+      {
+        "ts": "2026-10-01T13:45:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-203",
+        "text": "ERROR TypeError: score_batch() got an unexpected keyword argument 'window'"
+      },
+      {
+        "ts": "2026-10-01T13:45:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-160",
+        "text": "ERROR request_id=51228 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+        "ts": "2026-10-01T13:45:00Z",
+        "source": "A1",
+        "evidence_id": "INC-328-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.35 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "CODE_REGRESSION",
+        "statement": "Refactor du déploiement DEP-822 a renommé un paramètre dans score_batch sans mise à jour complète, causant TypeError (suspecté)",
+        "support_share": 0.72,
+        "evidence_ids": [
+          "DEP-822",
+          "LOG-109",
+          "LOG-203",
+          "EVT-256"
+        ],
+        "next_checks": [
+          "code_diff"
+        ]
+      },
+      {
+        "rank": 2,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Erreur 503 et worker indisponible pourraient indiquer saturation ou indisponibilité des ressources, malgré mémoire normale (suspecté)",
+        "support_share": 0.14,
+        "evidence_ids": [
+          "LOG-086",
+          "LOG-160",
+          "MET-702"
+        ],
+        "next_checks": [
+          "pod_events"
+        ]
+      }
+    ],
+    "similar_incidents": [
+      "INC-034"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-CODE-03"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-328",
+    "evidence_collected": [
+      "worker_error_split"
+    ],
+    "causal_graph": null
+  }
+}

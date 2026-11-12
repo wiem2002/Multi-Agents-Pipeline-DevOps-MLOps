@@ -1,0 +1,86 @@
+{
+  "context_id": "CTX-INC-203",
+  "incident_id": "INC-203",
+  "question": "Pourquoi prediction-api présente-t-il pod_restarts=24 (normal 0) ?",
+  "service": "prediction-api",
+  "window": {
+    "lookback_min": 60,
+    "detected_at": "2026-10-12T08:15:00Z",
+    "severity": "SEV3",
+    "environment": "prod"
+  },
+  "facts": [
+    {
+      "evidence_id": "DEP-486",
+      "ts": "2026-10-12T08:06:00Z",
+      "minutes_before_detection": 9.0,
+      "source": "deploy",
+      "role": "changement",
+      "text": "Deployment D-422 commit 440be6: lazy model loading in postprocess"
+    },
+    {
+      "evidence_id": "LOG-093",
+      "ts": "2026-10-12T08:08:00Z",
+      "minutes_before_detection": 7.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR request_id=66005 POST /predict status=503 upstream worker unavailable"
+    },
+    {
+      "evidence_id": "LOG-087",
+      "ts": "2026-10-12T08:11:00Z",
+      "minutes_before_detection": 4.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+    },
+    {
+      "evidence_id": "LOG-126",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR request_id=66005 POST /predict status=503 upstream worker unavailable"
+    },
+    {
+      "evidence_id": "LOG-136",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+    },
+    {
+      "evidence_id": "LOG-211",
+      "ts": null,
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR AttributeError: 'NoneType' object has no attribute 'predict_proba' in postprocess()"
+    }
+  ],
+  "attachments": {
+    "log_window_lines": 305,
+    "rare_log_lines": 5,
+    "sources": [
+      "deploy",
+      "log"
+    ]
+  },
+  "missing_data": [
+    "aucune métrique de ressources (mémoire, CPU) : impossible de juger une saturation",
+    "lignée du modèle (MLflow) absente : version d'entraînement inconnue"
+  ],
+  "contradictions": [
+    "preuves hors fenêtre écartées (postérieures ou trop anciennes) : DEP-534"
+  ],
+  "coherence": {
+    "ok": true,
+    "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+    }
+  }
+}

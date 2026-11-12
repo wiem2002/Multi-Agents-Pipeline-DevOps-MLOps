@@ -1,0 +1,108 @@
+{
+  "schema_version": "1.0",
+  "source_agent": "A2",
+  "idea_id": "A2-AGENT",
+  "message_type": "DiagnosisReport",
+  "input_id": "INC-201",
+  "status": "DIAGNOSIS_PROPOSED",
+  "model": "agent A2 · cerveau expert A2 (procédure v3 + catalogue de signatures) · outils S01-S05 + RAG",
+  "computed_at": "2026-11-05T05:13:19Z",
+  "data_provenance": "SYNTHETIC_FIXTURE",
+  "payload": {
+    "incident_id": "INC-201",
+    "service_id": "reco-batch",
+    "severity": "SEV3",
+    "status": "UNCONFIRMED",
+    "summary": "reco-batch : error_rate_5xx à 0.34 (normal 0.002). Hypothèse principale, à confirmer : Saturation mémoire du conteneur / GPU (suspectée) (DEP-558, LOG-085, LOG-131, MET-907). Incident similaire : INC-019. Prochaine vérification : consulter la courbe mémoire du pod sur 1 h.",
+    "timeline": [
+      {
+        "ts": "2026-10-08T08:02:00Z",
+        "source": "deploy",
+        "evidence_id": "DEP-558",
+        "text": "Deployment D-723 config change: model reco-als v17 size 180MB -> 1.4GB loaded per worker"
+      },
+      {
+        "ts": "2026-10-08T08:11:00Z",
+        "source": "metric",
+        "evidence_id": "MET-907",
+        "text": "container memory usage 98% of limit"
+      },
+      {
+        "ts": "2026-10-08T08:12:00Z",
+        "source": "log",
+        "evidence_id": "LOG-085",
+        "text": "ERROR worker 4 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-08T08:15:00Z",
+        "source": "log (fenêtre)",
+        "evidence_id": "LOG-131",
+        "text": "ERROR worker 4 Killed: container exceeded memory limit (OOMKilled)"
+      },
+      {
+        "ts": "2026-10-08T08:15:00Z",
+        "source": "A1",
+        "evidence_id": "INC-201-DETECT",
+        "text": "A1 AnomalyEvent: error_rate_5xx=0.34 (baseline 0.002)"
+      }
+    ],
+    "hypotheses": [
+      {
+        "rank": 1,
+        "type": "RESOURCE_EXHAUSTION",
+        "statement": "Saturation mémoire du conteneur / GPU (suspectée)",
+        "support_share": 1.0,
+        "evidence_ids": [
+          "DEP-558",
+          "LOG-085",
+          "LOG-131",
+          "MET-907"
+        ],
+        "next_checks": [
+          "consulter la courbe mémoire du pod sur 1 h",
+          "comparer batch size / limites avant-après"
+        ]
+      }
+    ],
+    "similar_incidents": [
+      "INC-019"
+    ],
+    "limits": [
+      "Corrélation temporelle ≠ causalité prouvée",
+      "support_share n'est pas une probabilité calibrée",
+      "Données de démonstration synthétiques"
+    ],
+    "produced_by": "A2-S03",
+    "agent_status": "DIAGNOSIS_PROPOSED",
+    "runbooks": [
+      "RB-INF-04",
+      "RB-INF-02"
+    ],
+    "audience": "sre",
+    "incident_context": "CTX-INC-201",
+    "evidence_collected": [],
+    "causal_graph": {
+      "chains": [
+        {
+          "hypothesis": "H1",
+          "type": "RESOURCE_EXHAUSTION",
+          "path": [
+            "DEP-558",
+            "H1",
+            "LOG-085",
+            "INC-201-ALERT"
+          ],
+          "strength": 0.65,
+          "unproven_links": [],
+          "has_cause_node": true
+        }
+      ],
+      "validator": {
+        "acyclique (DAG)": true,
+        "chaque arête cite une preuve existante": true,
+        "ordre temporel cause → symptôme": true,
+        "aucune arête présentée comme prouvée": true
+      }
+    }
+  }
+}

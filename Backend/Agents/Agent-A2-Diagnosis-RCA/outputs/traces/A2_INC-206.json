@@ -1,0 +1,762 @@
+{
+ "agent": "A2 · Diagnostic & Root Cause Analysis",
+ "task": "A1 vient d'ouvrir l'incident INC-206. Diagnostique-le : cause racine probable, preuves, vérifications.",
+ "brain": "expert A2 (procédure v3 + catalogue de signatures)",
+ "meta": {
+  "status": "DIAGNOSIS_PROPOSED",
+  "accepted": true,
+  "agent_id": "A2",
+  "ideas": {
+   "get_incident": "S01",
+   "get_timeline": "S01",
+   "scan_logs": "S01",
+   "build_incident_context": "S03",
+   "classify_error": "S01",
+   "scout_unknown_cause": "B03",
+   "search_incident_memory": "S02",
+   "search_knowledge": "S02",
+   "ask_reliability_agent": "S01",
+   "ask_cicd_finops_agent": "A2A",
+   "rank_hypotheses": "S01",
+   "recommend_next_evidence": "B02",
+   "collect_evidence": "B02",
+   "build_causal_graph": "B01",
+   "submit_diagnosis": "S01"
+  }
+ },
+ "events": [
+  {
+   "t": 0.005,
+   "kind": "thought",
+   "step": 1,
+   "text": "Je lis d'abord l'alerte A1 : service touché, signal, sévérité et sources de preuves disponibles.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.006,
+   "kind": "tool_call",
+   "step": 1,
+   "name": "get_incident",
+   "args": {
+    "incident_id": "INC-206"
+   },
+   "id": "call_2c8df3ed5456"
+  },
+  {
+   "t": 0.008,
+   "kind": "observation",
+   "step": 1,
+   "name": "get_incident",
+   "ok": true,
+   "latency_ms": 0.1,
+   "summary": "fraud-api : error_rate_5xx=0.21 (normal 0.002), SEV3 staging · 3 preuves, 304 lignes de logs",
+   "result": {
+    "incident": {
+     "incident_id": "INC-206",
+     "service_id": "fraud-api",
+     "detected_at": "2026-10-19T19:00:00Z",
+     "signal": "error_rate_5xx",
+     "value": 0.21,
+     "baseline": 0.002,
+     "severity": "SEV3",
+     "environment": "staging"
+    },
+    "available_sources": {
+     "data": 1,
+     "log": 2
+    },
+    "log_window_lines": 304,
+    "headline": "fraud-api : error_rate_5xx=0.21 (normal 0.002), SEV3 staging · 3 preuves, 304 lignes de logs"
+   }
+  },
+  {
+   "t": 0.009,
+   "kind": "thought",
+   "step": 2,
+   "text": "fraud-api est en anomalie (error_rate_5xx). Je récupère en parallèle la chronologie des changements et je réduis le bruit des 304 lignes de logs (Drain3 + LSTM).",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 0.009,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "get_timeline",
+   "args": {
+    "incident_id": "INC-206"
+   },
+   "id": "call_4fc5e11b9a65"
+  },
+  {
+   "t": 0.011,
+   "kind": "observation",
+   "step": 2,
+   "name": "get_timeline",
+   "ok": true,
+   "latency_ms": 0.7,
+   "summary": "3 preuve(s) dans la fenêtre de 60 min, 0 exclue(s)",
+   "result": {
+    "window_min": 60,
+    "n_events": 3,
+    "events": [
+     {
+      "id": "DATA-691",
+      "source": "data",
+      "minutes_before_detection": 36.0,
+      "text": "New upstream CRM export ingested into feature-store (41k rows)"
+     },
+     {
+      "id": "LOG-097",
+      "source": "log",
+      "minutes_before_detection": 6.0,
+      "text": "ERROR request_id=67013 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "id": "LOG-096",
+      "source": "log",
+      "minutes_before_detection": 4.0,
+      "text": "ERROR ValueError: Input X contains NaN in column 'income'"
+     }
+    ],
+    "excluded": [],
+    "headline": "3 preuve(s) dans la fenêtre de 60 min, 0 exclue(s)"
+   }
+  },
+  {
+   "t": 0.012,
+   "kind": "tool_call",
+   "step": 2,
+   "name": "scan_logs",
+   "args": {
+    "incident_id": "INC-206",
+    "method": "both"
+   },
+   "id": "call_3d46ab86381c"
+  },
+  {
+   "t": 3.287,
+   "kind": "observation",
+   "step": 2,
+   "name": "scan_logs",
+   "ok": true,
+   "latency_ms": 3274.6,
+   "summary": "304 lignes → 4 rares (Drain3), 7 anomalies d'ordre (LSTM)",
+   "result": {
+    "lines_in_window": 304,
+    "rare_templates": {
+     "status": "SUSPICIOUS_LINES_FOUND",
+     "lines_to_inspect": 4,
+     "volume_reduction_pct": 98.7,
+     "suspect_lines": [
+      {
+       "evidence_id": "LOG-096",
+       "seen_before": 0,
+       "raw": "ERROR ValueError: Input X contains NaN in column 'income'"
+      },
+      {
+       "evidence_id": "LOG-097",
+       "seen_before": 0,
+       "raw": "ERROR request_id=67013 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-109",
+       "seen_before": 0,
+       "raw": "ERROR request_id=67013 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-140",
+       "seen_before": 0,
+       "raw": "ERROR ValueError: Input X contains NaN in column 'income'"
+      }
+     ]
+    },
+    "sequence_lstm": {
+     "status": "SEQUENCE_ANOMALIES_FOUND",
+     "anomalies": [
+      {
+       "evidence_id": "LOG-096",
+       "reason": "template jamais vu",
+       "raw": "ERROR ValueError: Input X contains NaN in column 'income'"
+      },
+      {
+       "evidence_id": "LOG-097",
+       "reason": "template jamais vu",
+       "raw": "ERROR request_id=67013 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-098",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "INFO model=churn-xgb version=14 predict latency_ms=107"
+      },
+      {
+       "evidence_id": "LOG-109",
+       "reason": "template jamais vu",
+       "raw": "ERROR request_id=67013 POST /predict status=503 upstream worker unavailable"
+      },
+      {
+       "evidence_id": "LOG-110",
+       "reason": "ordre inattendu (template connu)",
+       "raw": "DEBUG cache miss key=user:2545"
+      },
+      {
+       "evidence_id": "LOG-140",
+       "reason": "template jamais vu",
+       "raw": "ERROR ValueError: Input X contains NaN in column 'income'"
+      }
+     ],
+     "n_anomalies": 7
+    },
+    "headline": "304 lignes → 4 rares (Drain3), 7 anomalies d'ordre (LSTM)"
+   }
+  },
+  {
+   "t": 3.288,
+   "kind": "thought",
+   "step": 3,
+   "text": "Avant de chercher une cause, j'assemble le dossier d'enquête : faits classés, données manquantes et contradictions.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 3.288,
+   "kind": "tool_call",
+   "step": 3,
+   "name": "build_incident_context",
+   "args": {
+    "incident_id": "INC-206"
+   },
+   "id": "call_40b610f7da38"
+  },
+  {
+   "t": 3.293,
+   "kind": "observation",
+   "step": 3,
+   "name": "build_incident_context",
+   "ok": true,
+   "latency_ms": 2.9,
+   "summary": "dossier CTX-INC-206 : 5 faits (1 changement(s), 4 symptôme(s), 0 métrique(s)) · 2 manque(s) · 0 point(s) de vigilance · cohérence OK",
+   "result": {
+    "context_id": "CTX-INC-206",
+    "question": "Pourquoi fraud-api présente-t-il error_rate_5xx=0.21 (normal 0.002) ?",
+    "facts": [
+     {
+      "evidence_id": "DATA-691",
+      "minutes_before_detection": 36.0,
+      "source": "data",
+      "role": "changement",
+      "text": "New upstream CRM export ingested into feature-store (41k rows)"
+     },
+     {
+      "evidence_id": "LOG-097",
+      "minutes_before_detection": 6.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR request_id=67013 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "evidence_id": "LOG-096",
+      "minutes_before_detection": 4.0,
+      "source": "log",
+      "role": "symptôme",
+      "text": "ERROR ValueError: Input X contains NaN in column 'income'"
+     },
+     {
+      "evidence_id": "LOG-109",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR request_id=67013 POST /predict status=503 upstream worker unavailable"
+     },
+     {
+      "evidence_id": "LOG-140",
+      "minutes_before_detection": null,
+      "source": "log",
+      "role": "symptôme (ligne rare)",
+      "text": "ERROR ValueError: Input X contains NaN in column 'income'"
+     }
+    ],
+    "counts": {
+     "changes": 1,
+     "symptoms": 4,
+     "metrics": 0
+    },
+    "missing_data": [
+     "aucune métrique de ressources (mémoire, CPU) : impossible de juger une saturation",
+     "lignée du modèle (MLflow) absente : version d'entraînement inconnue"
+    ],
+    "contradictions": [],
+    "coherence": {
+     "ok": true,
+     "checks": {
+      "identifiants existants": true,
+      "aucune preuve postérieure à la détection": true,
+      "fenêtre respectée": true,
+      "aucun doublon": true
+     }
+    },
+    "headline": "dossier CTX-INC-206 : 5 faits (1 changement(s), 4 symptôme(s), 0 métrique(s)) · 2 manque(s) · 0 point(s) de vigilance · cohérence OK"
+   }
+  },
+  {
+   "t": 3.294,
+   "kind": "thought",
+   "step": 4,
+   "text": "Je qualifie la famille de l'erreur la plus suspecte avec le classifieur ML.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 3.294,
+   "kind": "tool_call",
+   "step": 4,
+   "name": "classify_error",
+   "args": {
+    "text": "ERROR ValueError: Input X contains NaN in column 'income'"
+   },
+   "id": "call_df51d09168f5"
+  },
+  {
+   "t": 8.834,
+   "kind": "observation",
+   "step": 4,
+   "name": "classify_error",
+   "ok": true,
+   "latency_ms": 5539.0,
+   "summary": "DATA (CLASSIFIED, score 0.955)",
+   "result": {
+    "status": "CLASSIFIED",
+    "label": "DATA",
+    "score": 0.955,
+    "scores": {
+     "CODE": 0.016,
+     "DATA": 0.955,
+     "DEPENDENCY": 0.018,
+     "INFRA": 0.011
+    },
+    "top_terms": [
+     "column",
+     "valueerror",
+     "nan column",
+     "valueerror input"
+    ],
+    "reason": null,
+    "headline": "DATA (CLASSIFIED, score 0.955)"
+   }
+  },
+  {
+   "t": 8.836,
+   "kind": "thought",
+   "step": 5,
+   "text": "Erreur classée DATA. Je cherche des incidents similaires déjà résolus et les procédures associées.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 8.836,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "search_incident_memory",
+   "args": {
+    "query": "fraud-api ERROR ValueError: Input X contains NaN in column 'income' DATA",
+    "k": 3
+   },
+   "id": "call_7b4926239907"
+  },
+  {
+   "t": 8.86,
+   "kind": "observation",
+   "step": 5,
+   "name": "search_incident_memory",
+   "ok": true,
+   "latency_ms": 22.7,
+   "summary": "similaires : INC-023 (0.585)",
+   "result": {
+    "status": "CONTEXT_FOUND",
+    "incidents": [
+     {
+      "incident_id": "INC-023",
+      "category": "DATA",
+      "service": "training-pipeline",
+      "distance": 0.585,
+      "summary_and_fix": "Training job fails: Input X contains NaN after new upstream source. New CRM export had empty income values. Fix: data contract + imputation step. Runbook RB-DATA-01."
+     }
+    ],
+    "headline": "similaires : INC-023 (0.585)"
+   }
+  },
+  {
+   "t": 8.86,
+   "kind": "tool_call",
+   "step": 5,
+   "name": "search_knowledge",
+   "args": {
+    "query": "fraud-api ERROR ValueError: Input X contains NaN in column 'income' DATA",
+    "k": 3
+   },
+   "id": "call_abbf125d5a4b"
+  },
+  {
+   "t": 8.874,
+   "kind": "observation",
+   "step": 5,
+   "name": "search_knowledge",
+   "ok": true,
+   "latency_ms": 11.2,
+   "summary": "documents : RB-DATA-01, PM-INC-040, RB-DATA-03",
+   "result": {
+    "results": [
+     {
+      "doc_id": "RB-DATA-01",
+      "type": "runbook",
+      "title": "Valeurs manquantes (NaN) après l'arrivée d'une nouvelle source de données",
+      "section": "Symptômes",
+      "categories": [
+       "DATA"
+      ],
+      "passage": "`ValueError: Input X contains NaN`, échec de validation Great Expectations (`expect_column_values_to_not_be_null`),\n`SchemaError` sur le type d'une colonne. Souvent après l'intégration d'un nouvel export amont (CRM, partenaire)."
+     },
+     {
+      "doc_id": "PM-INC-040",
+      "type": "postmortem",
+      "title": "Postmortem INC-040 — cascade Redis → feature-store → API d'inférence",
+      "section": "Résumé",
+      "categories": [
+       "INFRA"
+      ],
+      "passage": "Redis a atteint maxclients ; le feature store a renvoyé des timeouts ; prediction-api et fraud-api ont\nproduit des 5xx, puis web-checkout a été dégradé."
+     },
+     {
+      "doc_id": "RB-DATA-03",
+      "type": "runbook",
+      "title": "Désalignement du schéma de features entre entraînement et service",
+      "section": "Symptômes",
+      "categories": [
+       "DATA"
+      ],
+      "passage": "`ValueError: X has 33 features, but model is expecting 34 features`, colonnes renommées ou supprimées\ndans le pipeline de features alors que le modèle servi attend l'ancien schéma."
+     }
+    ],
+    "headline": "documents : RB-DATA-01, PM-INC-040, RB-DATA-03"
+   }
+  },
+  {
+   "t": 8.875,
+   "kind": "thought",
+   "step": 6,
+   "text": "Famille DATA : je demande à A6 si les données d'entrée du modèle ont dérivé.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 8.875,
+   "kind": "tool_call",
+   "step": 6,
+   "name": "ask_reliability_agent",
+   "args": {
+    "service": "fraud-api",
+    "check": "drift"
+   },
+   "id": "call_9aae6804a212"
+  },
+  {
+   "t": 8.875,
+   "kind": "bus",
+   "step": 6,
+   "src": "A2",
+   "dst": "A6",
+   "intent": "drift"
+  },
+  {
+   "t": 8.88,
+   "kind": "observation",
+   "step": 6,
+   "name": "ask_reliability_agent",
+   "ok": true,
+   "latency_ms": 3.8,
+   "summary": "fraud-lgbm : DRIFT_SUSPECTED (PSI : STABLE, AUC RF 0.778)",
+   "result": {
+    "answered_by": "A6 (outil déterministe, sans LLM)",
+    "signal_id": "A6-S02:fraud-api",
+    "kind": "drift",
+    "service": "fraud-api",
+    "status": "DRIFT_SUSPECTED",
+    "model": "fraud-lgbm",
+    "drifted_features": [],
+    "features": [
+     {
+      "feature": "basket_amount",
+      "psi": 0.013,
+      "w1_norm": 0.066,
+      "status": "STABLE"
+     },
+     {
+      "feature": "sessions_7d",
+      "psi": 0.005,
+      "w1_norm": 0.029,
+      "status": "STABLE"
+     },
+     {
+      "feature": "account_age_days",
+      "psi": 0.004,
+      "w1_norm": 0.016,
+      "status": "STABLE"
+     }
+    ],
+    "classifier_auc": 0.778,
+    "top_features_classifier": [
+     "basket_amount",
+     "account_age_days"
+    ],
+    "detected_by": [
+     "classifieur RF"
+    ],
+    "caveat": "data drift ≠ baisse de performance prouvée : confirmer sur labels récents",
+    "headline": "fraud-lgbm : DRIFT_SUSPECTED (PSI : STABLE, AUC RF 0.778)"
+   }
+  },
+  {
+   "t": 8.882,
+   "kind": "thought",
+   "step": 7,
+   "text": "Le catalogue de signatures propose 1 hypothèse(s) : DATA_ISSUE. Je les fais valider et scorer.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 8.883,
+   "kind": "tool_call",
+   "step": 7,
+   "name": "rank_hypotheses",
+   "args": {
+    "incident_id": "INC-206",
+    "hypotheses": [
+     {
+      "type": "DATA_ISSUE",
+      "statement": "Données d'entrée non conformes au contrat (suspecté)",
+      "evidence_ids": [
+       "DATA-691",
+       "LOG-096",
+       "LOG-140"
+      ]
+     }
+    ]
+   },
+   "id": "call_8f5bf2d85669"
+  },
+  {
+   "t": 8.885,
+   "kind": "observation",
+   "step": 7,
+   "name": "rank_hypotheses",
+   "ok": true,
+   "latency_ms": 0.6,
+   "summary": "CLEAR_LEADER · DATA_ISSUE 1.0",
+   "result": {
+    "verdict": "CLEAR_LEADER",
+    "margin": 1.0,
+    "ranked": [
+     {
+      "rank": 1,
+      "type": "DATA_ISSUE",
+      "statement": "Données d'entrée non conformes au contrat (suspecté)",
+      "support_share": 1.0,
+      "evidence_ids": [
+       "DATA-691",
+       "LOG-096",
+       "LOG-140"
+      ],
+      "evidence_sources": [
+       "data",
+       "log"
+      ]
+     }
+    ],
+    "rejected": [],
+    "unexplained_error_evidence": [],
+    "note": "support_share = part de soutien observable, PAS une probabilité calibrée",
+    "headline": "CLEAR_LEADER · DATA_ISSUE 1.0"
+   }
+  },
+  {
+   "t": 8.886,
+   "kind": "thought",
+   "step": 8,
+   "text": "Je construis le graphe causal candidat pour expliciter les chaînes changement → cause → symptôme et comparer les branches.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 8.887,
+   "kind": "tool_call",
+   "step": 8,
+   "name": "build_causal_graph",
+   "args": {
+    "incident_id": "INC-206"
+   },
+   "id": "call_5c76aa1654df"
+  },
+  {
+   "t": 10.117,
+   "kind": "observation",
+   "step": 8,
+   "name": "build_causal_graph",
+   "ok": true,
+   "latency_ms": 1229.5,
+   "summary": "graphe 5 nœuds / 5 arêtes · branche la plus forte DATA_ISSUE (0.27) : DATA-691 → H1 → LOG-096 → INC-206-ALERT · validateur OK",
+   "result": {
+    "nodes": 5,
+    "edges": [
+     {
+      "from": "H1",
+      "to": "LOG-096",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.88,
+      "why": "motif « contains NaN » attendu pour DATA_ISSUE"
+     },
+     {
+      "from": "H1",
+      "to": "LOG-140",
+      "relation": "expliquerait",
+      "status": "SOUTENU",
+      "support": 0.5,
+      "why": "motif « contains NaN » attendu pour DATA_ISSUE"
+     },
+     {
+      "from": "DATA-691",
+      "to": "H1",
+      "relation": "pourrait contribuer à",
+      "status": "SOUTENU",
+      "support": 0.27,
+      "why": "motif « upstream .*export » compatible avec DATA_ISSUE ; 36 min avant l'alerte"
+     },
+     {
+      "from": "LOG-096",
+      "to": "INC-206-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "observé avant la détection"
+     },
+     {
+      "from": "LOG-140",
+      "to": "INC-206-ALERT",
+      "relation": "précède",
+      "status": "CORRÉLATION",
+      "support": 1.0,
+      "why": "ligne de la fenêtre d'incident"
+     }
+    ],
+    "chains": [
+     {
+      "hypothesis": "H1",
+      "type": "DATA_ISSUE",
+      "path": [
+       "DATA-691",
+       "H1",
+       "LOG-096",
+       "INC-206-ALERT"
+      ],
+      "strength": 0.27,
+      "unproven_links": [],
+      "has_cause_node": true
+     }
+    ],
+    "validator": {
+     "acyclique (DAG)": true,
+     "chaque arête cite une preuve existante": true,
+     "ordre temporel cause → symptôme": true,
+     "aucune arête présentée comme prouvée": true
+    },
+    "temporal_violations": [],
+    "svg_file": "outputs/agents/A2_INC-206_causal_graph.svg",
+    "note": "graphe de CANDIDATS : une arête SOUTENUE reste une hypothèse, pas une causalité démontrée",
+    "headline": "graphe 5 nœuds / 5 arêtes · branche la plus forte DATA_ISSUE (0.27) : DATA-691 → H1 → LOG-096 → INC-206-ALERT · validateur OK"
+   }
+  },
+  {
+   "t": 10.118,
+   "kind": "thought",
+   "step": 9,
+   "text": "Verdict CLEAR_LEADER (DATA_ISSUE 1.0) : je propose ce diagnostic, sans le présenter comme confirmé.",
+   "model": null,
+   "latency_s": null
+  },
+  {
+   "t": 10.119,
+   "kind": "tool_call",
+   "step": 9,
+   "name": "submit_diagnosis",
+   "args": {
+    "incident_id": "INC-206",
+    "status": "DIAGNOSIS_PROPOSED",
+    "root_cause_type": "DATA_ISSUE",
+    "summary": "fraud-api : error_rate_5xx à 0.21 (normal 0.002). Hypothèse principale, à confirmer : Données d'entrée non conformes au contrat (suspecté) (DATA-691, LOG-096, LOG-140). Incident similaire : INC-023. Prochaine vérification : valider le schéma du dernier lot.",
+    "hypotheses": [
+     {
+      "type": "DATA_ISSUE",
+      "statement": "Données d'entrée non conformes au contrat (suspecté)",
+      "evidence_ids": [
+       "DATA-691",
+       "LOG-096",
+       "LOG-140"
+      ],
+      "next_checks": [
+       "valider le schéma du dernier lot",
+       "comparer les distributions de features avec l'agent A6 (drift)"
+      ]
+     }
+    ],
+    "similar_incidents": [
+     "INC-023"
+    ],
+    "runbooks": [
+     "RB-DATA-01",
+     "RB-DATA-03"
+    ],
+    "audience": "sre"
+   },
+   "id": "call_23b29c5f56b6"
+  },
+  {
+   "t": 10.128,
+   "kind": "observation",
+   "step": 9,
+   "name": "submit_diagnosis",
+   "ok": true,
+   "latency_ms": 7.7,
+   "summary": "DIAGNOSIS_PROPOSED",
+   "result": {
+    "accepted": true,
+    "status": "DIAGNOSIS_PROPOSED",
+    "report_id": "A2_INC-206",
+    "published_to": "orchestrateur"
+   }
+  },
+  {
+   "t": 10.128,
+   "kind": "validation",
+   "step": 9,
+   "accepted": true
+  },
+  {
+   "t": 10.128,
+   "kind": "final",
+   "step": 9,
+   "status": "DIAGNOSIS_PROPOSED"
+  }
+ ],
+ "artifacts": [
+  {
+   "title": "Idée S03 · Dossier d'incident (IncidentContext)",
+   "md": "**CTX-INC-206** · Pourquoi fraud-api présente-t-il error_rate_5xx=0.21 (normal 0.002) ?\n\n**Faits (du plus ancien au plus récent)**\n- `DATA-691` [changement, data, -36 min] New upstream CRM export ingested into feature-store (41k rows)\n- `LOG-097` [symptôme, log, -6 min] ERROR request_id=67013 POST /predict status=503 upstream worker unavailable\n- `LOG-096` [symptôme, log, -4 min] ERROR ValueError: Input X contains NaN in column 'income'\n- `LOG-109` [symptôme (ligne rare), log] ERROR request_id=67013 POST /predict status=503 upstream worker unavailable\n- `LOG-140` [symptôme (ligne rare), log] ERROR ValueError: Input X contains NaN in column 'income'\n\n**Données manquantes**\n- aucune métrique de ressources (mémoire, CPU) : impossible de juger une saturation\n- lignée du modèle (MLflow) absente : version d'entraînement inconnue\n\n**Points de vigilance / contradictions**\n- aucun\n\n**Test de cohérence :** OK — identifiants existants ✓, aucune preuve postérieure à la détection ✓, fenêtre respectée ✓, aucun doublon ✓"
+  },
+  {
+   "title": "Idée B01 · Graphe causal candidat",
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 218\" width=\"100%\" style=\"font-family:system-ui,sans-serif;max-width:1000px\"><defs><marker id=\"ar\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"9\" markerHeight=\"9\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\"><path d=\"M0,0L10,5L0,10z\" fill=\"#5f6368\"/></marker></defs><text x=\"15\" y=\"22\" font-size=\"15\" font-weight=\"700\" fill=\"#202124\">Graphe causal candidat · INC-206</text><text x=\"15\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Changements</text><text x=\"265\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Hypothèses (score)</text><text x=\"515\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Symptômes / métriques</text><text x=\"765\" y=\"46\" font-size=\"12\" fill=\"#5f6368\">Alerte</text><path d=\"M485,130.0 C525,130.0 475,98.0 515,98.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « contains NaN » attendu pour DATA_ISSUE</title></path><path d=\"M485,130.0 C525,130.0 475,162.0 515,162.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>expliquerait · SOUTENU · motif « contains NaN » attendu pour DATA_ISSUE</title></path><path d=\"M235,130.0 C275,130.0 225,130.0 265,130.0\" fill=\"none\" stroke=\"#1a73e8\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>pourrait contribuer à · SOUTENU · motif « upstream .*export » compatible avec DATA_ISSUE ; 36 min avant l&#x27;alerte</title></path><path d=\"M735,98.0 C775,98.0 725,130.0 765,130.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"3.2\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · observé avant la détection</title></path><path d=\"M735,162.0 C775,162.0 725,130.0 765,130.0\" fill=\"none\" stroke=\"#c5221f\" stroke-width=\"1.6\" marker-end=\"url(#ar)\"><title>précède · CORRÉLATION · ligne de la fenêtre d&#x27;incident</title></path><g><rect x=\"765\" y=\"107.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#ede7f6\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"773\" y=\"126.0\" font-size=\"11.5\" fill=\"#202124\">Alerte A1 · error_rate_5xx=0.21</text><text x=\"773\" y=\"142.0\" font-size=\"11.5\" fill=\"#3c4043\"></text><title>Alerte A1 · error_rate_5xx=0.21</title></g><g><rect x=\"265\" y=\"107.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fef3e2\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"273\" y=\"126.0\" font-size=\"11.5\" fill=\"#202124\">H1 DATA_ISSUE (1.0)</text><text x=\"273\" y=\"142.0\" font-size=\"11.5\" fill=\"#3c4043\"></text><title>H1 DATA_ISSUE (1.0)</title></g><g><rect x=\"15\" y=\"107.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#e8f0fe\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"23\" y=\"126.0\" font-size=\"11.5\" fill=\"#202124\">DATA-691 · New upstream CRM</text><text x=\"23\" y=\"142.0\" font-size=\"11.5\" fill=\"#3c4043\">export ingested into …</text><title>DATA-691 · New upstream CRM export ingested into feature-store (41k r</title></g><g><rect x=\"515\" y=\"75.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"94.0\" font-size=\"11.5\" fill=\"#202124\">LOG-096 · ERROR ValueError: Input</text><text x=\"523\" y=\"110.0\" font-size=\"11.5\" fill=\"#3c4043\">X contains NaN in column &#x27;income&#x27;</text><title>LOG-096 · ERROR ValueError: Input X contains NaN in column &#x27;income&#x27;</title></g><g><rect x=\"515\" y=\"139.0\" width=\"220\" height=\"46\" rx=\"9\" fill=\"#fde8e8\" stroke=\"#5f6368\" stroke-width=\"0.8\"/><text x=\"523\" y=\"158.0\" font-size=\"11.5\" fill=\"#202124\">LOG-140 · ERROR ValueError: Input</text><text x=\"523\" y=\"174.0\" font-size=\"11.5\" fill=\"#3c4043\">X contains NaN in column &#x27;income&#x27;</text><title>LOG-140 · ERROR ValueError: Input X contains NaN in column &#x27;income&#x27;</title></g><line x1=\"15\" y1=\"200\" x2=\"45\" y2=\"200\" stroke=\"#1a73e8\" stroke-width=\"2.5\"/><text x=\"52\" y=\"204\" font-size=\"11.5\" fill=\"#3c4043\">SOUTENU</text><line x1=\"205\" y1=\"200\" x2=\"235\" y2=\"200\" stroke=\"#9aa0a6\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><text x=\"242\" y=\"204\" font-size=\"11.5\" fill=\"#3c4043\">NON PROUVÉ</text><line x1=\"395\" y1=\"200\" x2=\"425\" y2=\"200\" stroke=\"#c5221f\" stroke-width=\"2.5\"/><text x=\"432\" y=\"204\" font-size=\"11.5\" fill=\"#3c4043\">CORRÉLATION</text><line x1=\"585\" y1=\"200\" x2=\"615\" y2=\"200\" stroke=\"#e37400\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><text x=\"622\" y=\"204\" font-size=\"11.5\" fill=\"#3c4043\">CONTRE-PREUVE</text><text x=\"775\" y=\"204\" font-size=\"11.5\" fill=\"#3c4043\">trait épais = branche la plus forte</text></svg>"
+  }
+ ],
+ "duration_s": 10.13,
+ "report_md": "# Rapport d'incident INC-206 — fraud-api\n**Sévérité :** SEV3 · **Statut :** ⚠️ UNCONFIRMED (à confirmer par un humain)\n\n**Résumé.** fraud-api : error_rate_5xx à 0.21 (normal 0.002). Hypothèse principale, à confirmer : Données d'entrée non conformes au contrat (suspecté) (DATA-691, LOG-096, LOG-140). Incident similaire : INC-023. Prochaine vérification : valider le schéma du dernier lot.\n\n## Chronologie\n- `2026-10-19T18:24:00Z` [data] **DATA-691** — New upstream CRM export ingested into feature-store (41k rows)\n- `2026-10-19T18:56:00Z` [log] **LOG-096** — ERROR ValueError: Input X contains NaN in column 'income'\n- `2026-10-19T19:00:00Z` [log (fenêtre)] **LOG-140** — ERROR ValueError: Input X contains NaN in column 'income'\n- `2026-10-19T19:00:00Z` [A1] **INC-206-DETECT** — A1 AnomalyEvent: error_rate_5xx=0.21 (baseline 0.002)\n\n## Hypothèses classées\n1. **DATA_ISSUE** (soutien 1.0) — Données d'entrée non conformes au contrat (suspecté)\n   - Preuves : DATA-691, LOG-096, LOG-140\n   - Vérifications suivantes : valider le schéma du dernier lot; comparer les distributions de features avec l'agent A6 (drift)\n\n**Incidents similaires (mémoire) :** INC-023\n\n## Limites\n- Corrélation temporelle ≠ causalité prouvée\n- support_share n'est pas une probabilité calibrée\n- Données de démonstration synthétiques\n\n**Dossier d'enquête (S03) :** CTX-INC-206 — 5 faits, 2 donnée(s) manquante(s), 0 point(s) de vigilance, cohérence OK\n**Graphe causal candidat (B01) :** branche la plus forte DATA-691 → H1 → LOG-096 → INC-206-ALERT (force 0.27) · fichier outputs/agents/A2_INC-206_causal_graph.svg\n**Procédures à suivre (RAG) :** RB-DATA-01, RB-DATA-03\n**Statut agent :** DIAGNOSIS_PROPOSED · **audience :** sre · **prochain destinataire :** orchestrateur → A3/A4 (aucune action exécutée par A2)"
+}
