@@ -1,33 +1,17 @@
-# AgentDeploy v2.0: Autonomous Multi-Agent Orchestration for Resilient MLOps & DevOps
+# AgentDeploy: Autonomous Multi-Agent Orchestration for Resilient MLOps & DevOps
 
 [![Architecture](https://img.shields.io/badge/Architecture-Multi--Agent_StateGraph-blue.svg)](./AgentDeploy_Technical_Report.pdf)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Proprietary-red.svg)]()
 [![Documentation](https://img.shields.io/badge/Technical_Report-22_Pages_PDF-green.svg)](./AgentDeploy_Technical_Report.pdf)
 
-**AgentDeploy v2.0** is an enterprise-grade autonomous multi-agent platform designed to monitor, diagnose, patch, optimize, and safely recover cloud-native and machine learning deployments. It bridges the gap between AI-driven operational assistance and mission-critical production safety through deterministic execution algorithms, strongly typed Agent-to-Agent (A2A) data contracts, and mandatory **Human-in-the-Loop (HITL)** policy gating.
-
----
-
-## 📑 Technical Deliverables
-
-1. **Comprehensive Technical Report (PDF):** [`AgentDeploy_Technical_Report.pdf`](./AgentDeploy_Technical_Report.pdf) (22 pages, publication-grade academic and technical document covering problem statement, state of the art, global architecture, detailed specifications for all 6 agents, LangGraph orchestration, empirical ablation benchmarks, statistical confidence intervals, and limitations).
-2. **Dedicated Individual Agent Technical Reports (PDF):**
-   - [`Report_Observability_and_Detection_Agent.pdf`](./Report_Observability_and_Detection_Agent.pdf): Telemetry normalization, 24h Git correlation, 3σ anomaly gating, and dense neural context retrieval.
-   - [`Report_Diagnosis_and_Root_Cause_Analysis_Agent.pdf`](./Report_Diagnosis_and_Root_Cause_Analysis_Agent.pdf): Drain3 log clustering, Bayesian evidence scoring, A2A drift probing, and episodic ChromaDB memory.
-   - [`Report_Automated_Code_Repair_Agent.pdf`](./Report_Automated_Code_Repair_Agent.pdf): AST triage, Qwen2.5-Coder QLoRA minimal diff generation, Pytest sandbox, and reflection loops.
-   - [`Report_Execution_and_Safe_Recovery_Agent.pdf`](./Report_Execution_and_Safe_Recovery_Agent.pdf): 100% deterministic execution (zero-LLM invariant), Saga compensations, canary evaluation, and HMAC receipts.
-   - [`Report_Reliability_and_Drift_Assessment_Agent.pdf`](./Report_Reliability_and_Drift_Assessment_Agent.pdf): PSI, 1st Wasserstein distance, Poisson recurrence, cascade DAGs, and `POL-DEPLOY-GATE`.
-   - [`Report_CICD_Efficiency_and_FinOps_Optimizer_Agent.pdf`](./Report_CICD_Efficiency_and_FinOps_Optimizer_Agent.pdf): Modules M1-M7, LightGBM pinball loss, Amdahl scaling, TIA AST pruning, NESO UK carbon, and Erlang C.
-3. **Dedicated Orchestration & Communication Protocol Technical Report (PDF):**
-   - [`Report_LangGraph_Orchestration_and_Communication_Protocols.pdf`](./Report_LangGraph_Orchestration_and_Communication_Protocols.pdf): LangGraph StateGraph, FlowState schema, SQLite checkpointer, native `interrupt()` HITL gate, A2A REST contracts, and forensic trace of `INC-042`.
-4. **Complete Source Code Repository:** Fully modularized codebase with reproducible benchmark scripts, FastAPI services, LangGraph StateGraph engine, and React/TypeScript web dashboard.
+**AgentDeploy** is an enterprise-grade autonomous multi-agent platform designed to monitor, diagnose, patch, optimize, and safely recover cloud-native and machine learning deployments. It bridges the gap between AI-driven operational assistance and mission-critical production safety through deterministic execution algorithms, strongly typed Agent-to-Agent (A2A) data contracts, and mandatory **Human-in-the-Loop (HITL)** policy gating.
 
 ---
 
 ## 🏛️ System Architecture
 
-AgentDeploy v2.0 orchestrates **six specialized autonomous agents** coordinated by a central **LangGraph StateGraph**:
+AgentDeploy orchestrates **six specialized autonomous agents** coordinated by a central **LangGraph StateGraph**:
 
 ```
 [ Sources: OTel / Git / K8s / CI Logs ]
@@ -64,14 +48,14 @@ AgentDeploy v2.0 orchestrates **six specialized autonomous agents** coordinated 
 
 ## 🤖 The Six Autonomous Agents
 
-| Agent Name | Primary Responsibility | Core Algorithms & Mechanisms | Models & Tools | Data Provenance |
-| :--- | :--- | :--- | :--- | :--- |
-| **Observability & Anomaly Detection** | Ingests OTel traces, metrics & Git history; detects 3σ deviations | Dense BGE Cosine Similarity, Z-score anomaly windowing | `bge-small-en-v1.5`, OTel SDK, Git CLI, SQLite | `[MESURÉ]` |
-| **Diagnosis & Root Cause Analysis** | Clusters logs, induces causal graphs, isolates failure causes | Drain3 prefix tree clustering, Bayesian evidence scoring | Drain3, ChromaDB episodic memory, Llama 3.1 | `[MESURÉ]` / `[CALCULÉ]` |
-| **Automated Code Repair** | Generates minimal unified diffs; verifies in isolated sandbox | Minimal edit distance, AST scoping, Pytest reflection loop | `Qwen/Qwen2.5-Coder` (QLoRA), Pytest, AST | `[CALCULÉ]` |
-| **Execution & Safe Recovery** | Executes approved rollouts, rollbacks & configuration restores | Canary sliding-window stabilization, Exponential backoff jitter | Kubernetes API, Docker API, HMAC-SHA256 Saga | `[CALCULÉ]` |
-| **Reliability & Drift Assessment** | Monitors feature drift, SLO burn rates, and cascading risks | PSI, Normalized 1st Wasserstein ($W_1$), Poisson $\lambda(t)$ | `scipy.stats`, RandomForest (Classifier AUC), NetworkX | `[CALCULÉ]` / `[ESTIMÉ]` |
-| **CI/CD Efficiency & FinOps Optimizer** | Predicts CI durations, selects tests, recommends spot runners | LightGBM Pinball Loss, Amdahl's Law, Erlang C, Little's Law | LightGBM, UK NESO API, Llama 3.1 Explainer + Regex | `[CALCULÉ]` / `[ESTIMÉ]` |
+| Agent Name | Primary Responsibility | Core Algorithms & Mechanisms | Models & Tools |
+| :--- | :--- | :--- | :--- |
+| **Observability & Anomaly Detection** | Ingests OTel traces, metrics & Git history; detects 3σ deviations | Dense BGE Cosine Similarity, Z-score anomaly windowing | `bge-small-en-v1.5`, OTel SDK, Git CLI, SQLite |
+| **Diagnosis & Root Cause Analysis** | Clusters logs, induces causal graphs, isolates failure causes | Drain3 prefix tree clustering, Bayesian evidence scoring | Drain3, ChromaDB episodic memory, Llama 3.1 |
+| **Automated Code Repair** | Generates minimal unified diffs; verifies in isolated sandbox | Minimal edit distance, AST scoping, Pytest reflection loop | `Qwen/Qwen2.5-Coder` (QLoRA), Pytest, AST |
+| **Execution & Safe Recovery** | Executes approved rollouts, rollbacks & configuration restores | Canary sliding-window stabilization, Exponential backoff jitter | Kubernetes API, Docker API, HMAC-SHA256 Saga |
+| **Reliability & Drift Assessment** | Monitors feature drift, SLO burn rates, and cascading risks | PSI, Normalized 1st Wasserstein ($W_1$), Poisson $\lambda(t)$ | `scipy.stats`, RandomForest (Classifier AUC), NetworkX |
+| **CI/CD Efficiency & FinOps Optimizer** | Predicts CI durations, selects tests, recommends spot runners | LightGBM Pinball Loss, Amdahl's Law, Erlang C, Little's Law | LightGBM, UK NESO API, Llama 3.1 Explainer + Regex |
 
 ---
 
@@ -79,9 +63,6 @@ AgentDeploy v2.0 orchestrates **six specialized autonomous agents** coordinated 
 
 ```
 AgentDeploy 2/
-├── AgentDeploy_Technical_Report.pdf    # 22-page formal technical report (PDF)
-├── PROGRESS.md                          # Engineering progress log and empirical benchmarks
-├── assumptions.yaml                     # Single source of truth for empirical assumptions
 ├── Multi-Agents-Pipeline-DevOps-MLOps/
 │   ├── installer.bat / installer.ps1   # Automated environment setup scripts
 │   ├── start_all.bat / start_all.ps1   # One-click startup script for all services
@@ -224,12 +205,10 @@ AgentDeploy enforces a strict mathematical provenance policy. Every metric displ
 If you utilize AgentDeploy in academic or industry research, please cite the technical report:
 ```bibtex
 @techreport{agentdeploy2026,
-  title       = {AgentDeploy v2.0: Autonomous Multi-Agent Orchestration for Resilient MLOps and DevOps Pipelines},
-  author      = {AgentDeploy Advanced Systems Engineering Team},
-  institution = {Autonomous Systems Research},
-  year        = {2026},
-  number      = {AD-TR-2026-V2},
-  url         = {./AgentDeploy_Technical_Report.pdf}
+  title       = {AgentDeploy: Autonomous Multi-Agent Orchestration for Resilient MLOps and DevOps Pipelines},
+  author      = {mohamed yassine abidi , rachid traroé , oussama ouerghi , wissal bahar , wissem bahar , wiem mhedhbi},
+  institution = {esprit},
+  year        = {2026}
 }
 ```
 *Licensed under the AgentDeploy Academic & Research Project Agreement.*
